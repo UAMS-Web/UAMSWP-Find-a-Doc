@@ -30,9 +30,24 @@ declare(strict_types=1);
  *
  * WIRING, in the consumer's composer.json:
  *     "scripts": {
- *         "post-install-cmd": ["@php .claude/skills/upstream-patch-lifecycle/scripts/ensure-patches-applied.php"],
- *         "post-update-cmd": ["@php .claude/skills/upstream-patch-lifecycle/scripts/ensure-patches-applied.php"]
+ *         "post-install-cmd": [
+ *             "Composer\\Config::disableProcessTimeout",
+ *             "@php .claude/skills/upstream-patch-lifecycle/scripts/ensure-patches-applied.php"
+ *         ],
+ *         "post-update-cmd": [
+ *             "Composer\\Config::disableProcessTimeout",
+ *             "@php .claude/skills/upstream-patch-lifecycle/scripts/ensure-patches-applied.php"
+ *         ]
  *     }
+ *
+ * TIMEOUT. Composer ends a script that outlasts its `process-timeout` (300 s by default), and the
+ * reinstall below runs inside this script, so a run that reinstalls several packages can pass the
+ * limit (UAMS-Web/uams-claude-skills#920). The `disableProcessTimeout` entry ahead of the script
+ * lifts the limit for the entries after it in that list, so the wiring above does not end this
+ * script early. The script does not bound its own run: it is as long as the reinstall it starts.
+ * Without that entry Composer stops the script with "The following exception is caused by a
+ * process timeout" and exits 1, which names the timeout and leaves `vendor/` as the interrupted
+ * reinstall left it; add the entry and run `composer install` again.
  *
  * USAGE
  *     php ensure-patches-applied.php [--check] [--root <dir>]
