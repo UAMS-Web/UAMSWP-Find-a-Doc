@@ -60,7 +60,8 @@ name: CI chain
 # `mutate: false`, those three jobs on, and `pest-command: composer test:unit` when its unit suite is
 # that script. A plugin that does not receive the `pest-testing` skill also passes `mutate: false`, which skips the
 # `mutate-ignore` job, and `global-test-symbols: false`. Its WordPress integration matrix (a MySQL service, a WordPress download, single and multisite) stays a
-# plain job in the caller beside the call, listed in the `needs:` of its `CI` job; this chain does not run it.
+# plain job in the caller beside the call, listed in the `needs:` of its `CI` job; this chain does not run it. That job can
+# stand the environment up with the same composite action the `mutate` job uses under `mutate-wordpress`.
 #
 # Two more optional jobs serve any repository (UAMS-Web/uams-claude-skills#620), each off until its boolean input is `true` and
 # Linux only: `guard` (input `guard-patterns`, extra patterns added to the built-in ones) fails when a tracked file looks like a
@@ -85,13 +86,35 @@ name: CI chain
 # own `ci.yml` (the caller template shows one). Any other event, and a pushed commit with no parent, mutates everything.
 #
 # Two inputs serve a caller that turns mutation on before its score can gate merges (UAMS-Web/uams-ci-workflows#68).
-# `mutate-advisory: true` runs the `mutate` job, every shard of it, and keeps its result out of the `result` job:
-# the job still reports its own status, and `result` prints a warning for it in place of failing. The `mutate-plan`
+# `mutate-advisory: true` runs the `mutate` job, every shard of it, and keeps its result out of the `result` job and
+# out of the caller's call job (UAMS-Web/uams-ci-workflows#87): `mutate` carries `continue-on-error` under it, so a
+# failing shard still reports its own check as failed, with its annotation, while `needs.mutate.result` reads
+# `success` for `result` and for the call job, which a caller's aggregate job and ruleset then see as green. `result`
+# prints its warning only for a result `continue-on-error` does not turn into `success`, a `skipped` or `cancelled`
+# shard. The `mutate-plan`
 # job still gates: it fails on a setup error (a `mutate-shards` value that is not a count, no tracked PHP file under
 # `mutate-paths`, a path the shard list cannot carry), not on a score. `mutate-submodules` names the caller's
 # submodules the `mutate` job checks out, by path, and `mutate-submodules-recursive` adds the ones nested in them. A
 # private submodule needs the `mutate-submodules-token` secret, passed by name, since the job's own token reads only
 # the calling repository.
+#
+# `mutate-wordpress: true` serves a caller whose `composer mutate` boots WordPress (UAMS-Web/uams-ci-workflows#78). Once
+# the job has files to mutate, it runs the composite action `.github/actions/wordpress-integration` of this repository
+# before `composer mutate`: a database container, a WordPress download, the Composer install under `tests/Integration`
+# and the `WP_TESTS_*` variables. `mutate-wordpress-version`, `mutate-wordpress-multisite`,
+# `mutate-wordpress-database-image` and `mutate-wordpress-env` pass through to it. Off by default, and the
+# action is then not run. The step names it as `$/...`, which resolves to this repository at the commit the caller's
+# pin runs, so the action and this file always come from one commit.
+#
+# `mutate-shared-coverage: true` serves a caller whose sharded full pass cannot finish because each shard starts with the
+# plugin's serial run of the whole suite under coverage (UAMS-Web/uams-ci-workflows#82). On a scheduled or manually
+# dispatched run the `mutate-coverage` job runs `mutate-coverage-command` (and `mutate-coverage-serial-command`, when
+# given) once, each writing a PHP coverage report to the path in `MUTATE_COVERAGE_OUT`, merges the reports with the
+# `merge-coverage` action of this repository, and uploads the result. Every `mutate` shard downloads it and exports
+# its path as `PEST_MUTATE_COVERAGE_REPORT`, with the suite's seconds as `PEST_MUTATE_SUITE_SECONDS`; the plugin patch UAMS-Web/patches-pest-plugin-mutate#138 is what makes the
+# mutation phase load that report in place of running the suite. A report that is missing fails the shard, naming the path.
+# The job runs, as a gate only, on every event, since the `result` job fails a skipped job no input switched off; with the
+# input off, or on a pull request or a push, nothing else in it runs and each shard runs as before.
 #
 # The `pest` job is on unless the caller passes `pest: false`. A repository whose suite needs what the called
 # chain cannot give it (private submodules, a secret, a sharded run with its own reports) keeps its own Pest
@@ -167,6 +190,46 @@ on:
         description: Check out the submodules nested inside the ones mutate-submodules names as well (UAMS-Web/uams-ci-workflows#68). It does nothing while mutate-submodules is empty.
         type: boolean
         default: false
+      mutate-wordpress:
+        description: Stand up a WordPress integration environment in the mutate job before composer mutate, for a caller whose mutation pass boots WordPress (UAMS-Web/uams-ci-workflows#78). It starts a database container, downloads WordPress, installs the Composer setup under tests/Integration and exports the WP_TESTS_* variables. The default, false, stands up nothing.
+        type: boolean
+        default: false
+      mutate-wordpress-version:
+        description: The WordPress version mutate-wordpress downloads. Empty reads the version of wp-phpunit/wp-phpunit in tests/Integration/composer.lock.
+        type: string
+        default: ''
+      mutate-wordpress-multisite:
+        description: With mutate-wordpress, `true` exports WP_MULTISITE=1 and `false` exports WP_MULTISITE=0. Empty exports neither and leaves the choice to the suite. `false` does not override a suite that defines WP_TESTS_MULTISITE or MULTISITE as true; set that suite's own switch in mutate-wordpress-env.
+        type: string
+        default: ''
+      mutate-wordpress-database-image:
+        description: The image of the database container mutate-wordpress starts, a mysql or mariadb tag.
+        type: string
+        default: mysql:8.0
+      mutate-wordpress-env:
+        description: More variables mutate-wordpress exports for the suite, one NAME=value a line, such as a variable a suite uses to choose between single site and multisite. The log shows them, so they are not for secrets.
+        type: string
+        default: ''
+      mutate-shared-coverage:
+        description: On a scheduled or manually dispatched run, produce one PHP coverage report of the whole suite in the mutate-coverage job and have every mutate shard load it, in place of each shard running the suite under coverage first (UAMS-Web/uams-ci-workflows#82). It needs a Pest mutate plugin that loads an existing report (UAMS-Web/patches-pest-plugin-mutate#138). The default, false, leaves every shard to run its own initial suite.
+        type: boolean
+        default: false
+      mutate-coverage-command:
+        description: The command the mutate-coverage job runs first, to write a PHP coverage report to the path in MUTATE_COVERAGE_OUT. The default runs the tests outside the `serial` group under --parallel.
+        type: string
+        default: vendor/bin/pest --parallel --exclude-group=serial --coverage-php="$MUTATE_COVERAGE_OUT"
+      mutate-coverage-serial-command:
+        description: A second command the mutate-coverage job runs after the first, for tests that cannot run in parallel, writing a second report to the path in MUTATE_COVERAGE_OUT. The two reports are merged into one. Empty runs no second command.
+        type: string
+        default: ''
+      mutate-coverage-suite-seconds:
+        description: The seconds one serial run of the whole suite takes, which every mutate shard hands the plugin as PEST_MUTATE_SUITE_SECONDS to size each mutant's time limit. 0, the default, estimates it from the coverage commands as the first command's seconds times the runner's CPUs, plus the serial command's seconds. That overstates a parallel run's serial work, which only lengthens the limit; pass a measured figure to set it.
+        type: number
+        default: 0
+      mutate-coverage-timeout-minutes:
+        description: The timeout, in minutes, of the mutate-coverage job, clamped to GitHub's 360-minute maximum. The measured coverage run of UAMS-Web/uams-statamic takes about 89 minutes on 4 CPUs.
+        type: number
+        default: 180
       encoding-guard:
         description: Run the encoding-guard job, which runs encoding-guard-command.
         type: boolean
@@ -651,10 +714,199 @@ jobs:
           echo "$count PHP file(s) under $MUTATE_PATHS split into $n shard(s) (asked for $SHARDS)."
           echo "shards=$json" >> "$GITHUB_OUTPUT"
 
+  # Produces one PHP coverage report of the whole suite for a scheduled or manually dispatched full pass, and has every
+  # `mutate` shard load it in place of running the suite itself (UAMS-Web/uams-ci-workflows#82). It runs whenever
+  # `mutate` does, because the `result` job fails a `skipped` job that no input switched off, and does its work only
+  # when `mutate-shared-coverage` is on and the event is a full pass; every other run passes through it in seconds
+  # and the shards run as before. Its setup repeats the `mutate` job's (checkout, the named checkouts, PHP, PCOV, WordPress), since
+  # the suite runs here exactly as it would in a shard.
+  mutate-coverage:
+    name: Coverage report for the mutation shards
+    if: inputs.mutate
+    needs: [rector, phpstan]
+    # Legs: Ubuntu only, whatever the caller passes, like the `mutate` job that loads its report.
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.mutate-coverage-timeout-minutes > 360 && 360 || inputs.mutate-coverage-timeout-minutes }}
+    outputs:
+      shared: ${{ steps.gate.outputs.shared }}
+      suite-seconds: ${{ steps.seconds.outputs.seconds }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Decide whether to produce the report
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          SHARED: ${{ inputs.mutate-shared-coverage }}
+        run: |
+          if [ "$SHARED" != "true" ]; then
+            echo "shared=false" >> "$GITHUB_OUTPUT"
+            echo "mutate-shared-coverage is off: every mutate shard runs its own initial suite."
+            exit 0
+          fi
+          case "$EVENT" in
+            schedule|workflow_dispatch)
+              echo "shared=true" >> "$GITHUB_OUTPUT"
+              echo "A $EVENT run is a full pass: one coverage report, loaded by every mutate shard."
+              ;;
+            *)
+              echo "shared=false" >> "$GITHUB_OUTPUT"
+              echo "A $EVENT run mutates changed files, which a report built for another commit cannot serve: each mutate job runs its own initial suite."
+              ;;
+          esac
+      - if: steps.gate.outputs.shared == 'true'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: ${{ inputs.mutate-submodules == '' }}
+      - name: Check out the named submodules
+        if: steps.gate.outputs.shared == 'true' && inputs.mutate-submodules != ''
+        env:
+          SUBMODULES: ${{ inputs.mutate-submodules }}
+          RECURSIVE: ${{ inputs.mutate-submodules-recursive }}
+          TOKEN: ${{ secrets.mutate-submodules-token || github.token }}
+        run: |
+          read -r -a paths <<< "$SUBMODULES"
+          if [ "${#paths[@]}" -eq 0 ]; then echo "::error::mutate-submodules holds no path"; exit 1; fi
+          registered=$(git config --file .gitmodules --get-regexp '^submodule\..*\.path$' 2>/dev/null | awk '{print $2}' || true)
+          for path in "${paths[@]}"; do
+            if [[ $'\n'"$registered"$'\n' != *$'\n'"$path"$'\n'* ]]; then
+              echo "::error::mutate-submodules names $path, which .gitmodules does not register as a submodule path"
+              exit 1
+            fi
+          done
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          n=${GIT_CONFIG_COUNT:-0}
+          export "GIT_CONFIG_KEY_$n=http.https://github.com/.extraheader" "GIT_CONFIG_VALUE_$n=AUTHORIZATION: basic $auth"
+          export "GIT_CONFIG_KEY_$((n + 1))=url.https://github.com/.insteadOf" "GIT_CONFIG_VALUE_$((n + 1))=git@github.com:"
+          export GIT_CONFIG_COUNT=$((n + 2))
+          flags=(--init --depth 1)
+          if [ "$RECURSIVE" = "true" ]; then flags+=(--recursive); fi
+          git submodule update "${flags[@]}" -- "${paths[@]}"
+          for path in "${paths[@]}"; do echo "$path checked out at $(git -C "$path" rev-parse HEAD)"; done
+      - name: Read the PHP pin
+        id: php
+        shell: bash
+        run: |
+          pin=""
+          if [ -f composer.json ]; then pin=$(jq -r '.config.platform.php // empty' composer.json); fi
+          if [ -z "$pin" ]; then
+            echo "pinned=none" >> "$GITHUB_OUTPUT"
+            echo "minor=8.4" >> "$GITHUB_OUTPUT"
+            echo "No config.platform.php in composer.json; installing the default PHP 8.4."
+          else
+            # The whole value must be a version: a prefix match let `8.4.x` through, and a newline in the pin wrote extra lines to GITHUB_OUTPUT.
+            if ! [[ "$pin" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)*$ ]]; then echo "::error::config.platform.php is '$pin', which is not a version of the form major.minor or major.minor.patch"; exit 1; fi
+            minor=$(printf '%s' "$pin" | grep -oE '^[0-9]+\.[0-9]+')
+            echo "pinned=$pin" >> "$GITHUB_OUTPUT"
+            echo "minor=$minor" >> "$GITHUB_OUTPUT"
+            echo "config.platform.php is $pin; installing PHP $minor."
+          fi
+      - if: steps.gate.outputs.shared == 'true'
+        uses: ./.github/actions/setup
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+      - name: Load PCOV
+        if: steps.gate.outputs.shared == 'true'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: pcov
+      - name: Check PCOV is loaded
+        if: steps.gate.outputs.shared == 'true'
+        run: |
+          php -m | tr -d '\015' | grep -qix pcov || { echo "::error::PCOV is not loaded after setup-php coverage: pcov"; exit 1; }
+          php -r 'echo "PCOV ", phpversion("pcov"), " on PHP ", PHP_VERSION, PHP_EOL;'
+      - name: Set up the WordPress integration environment
+        if: steps.gate.outputs.shared == 'true' && inputs.mutate-wordpress
+        uses: $/.github/actions/wordpress-integration
+        with:
+          wordpress-version: ${{ inputs.mutate-wordpress-version }}
+          multisite: ${{ inputs.mutate-wordpress-multisite }}
+          database-image: ${{ inputs.mutate-wordpress-database-image }}
+          env: ${{ inputs.mutate-wordpress-env }}
+      # The command writes its report to the path in MUTATE_COVERAGE_OUT. A command that exits 0 without writing one
+      # fails here, naming the path, so a shard never starts from a report that is not there.
+      - name: Run the suite under coverage
+        if: steps.gate.outputs.shared == 'true'
+        env:
+          COMMAND: ${{ inputs.mutate-coverage-command }}
+          MUTATE_COVERAGE_OUT: ${{ runner.temp }}/mutate-coverage/parallel.php
+        run: |
+          mkdir -p "$(dirname "$MUTATE_COVERAGE_OUT")"
+          echo "Running: $COMMAND"
+          started=$(date +%s)
+          bash -c "$COMMAND"
+          echo $(( $(date +%s) - started )) > "$MUTATE_COVERAGE_OUT.seconds"
+          if [ ! -s "$MUTATE_COVERAGE_OUT" ]; then
+            echo "::error::mutate-coverage-command exited 0 but wrote no report to $MUTATE_COVERAGE_OUT. The command has to write a PHP coverage report there (--coverage-php=\"\$MUTATE_COVERAGE_OUT\")."
+            exit 1
+          fi
+          echo "Report: $(wc -c < "$MUTATE_COVERAGE_OUT") bytes"
+      - name: Run the serial tests under coverage
+        if: steps.gate.outputs.shared == 'true' && inputs.mutate-coverage-serial-command != ''
+        env:
+          COMMAND: ${{ inputs.mutate-coverage-serial-command }}
+          MUTATE_COVERAGE_OUT: ${{ runner.temp }}/mutate-coverage/serial.php
+        run: |
+          echo "Running: $COMMAND"
+          started=$(date +%s)
+          bash -c "$COMMAND"
+          echo $(( $(date +%s) - started )) > "$MUTATE_COVERAGE_OUT.seconds"
+          if [ ! -s "$MUTATE_COVERAGE_OUT" ]; then
+            echo "::error::mutate-coverage-serial-command exited 0 but wrote no report to $MUTATE_COVERAGE_OUT. The command has to write a PHP coverage report there (--coverage-php=\"\$MUTATE_COVERAGE_OUT\")."
+            exit 1
+          fi
+          echo "Report: $(wc -c < "$MUTATE_COVERAGE_OUT") bytes"
+      # The seconds one serial run of the whole suite takes, which a shard hands the plugin as the suite's duration
+      # since it runs no suite of its own to measure: `mutate-coverage-suite-seconds` when given, otherwise an estimate
+      # of the serial work, the first command's seconds times the runner's CPUs plus the serial command's seconds.
+      - name: Total the suite seconds
+        id: seconds
+        if: steps.gate.outputs.shared == 'true'
+        env:
+          DIR: ${{ runner.temp }}/mutate-coverage
+          GIVEN: ${{ inputs.mutate-coverage-suite-seconds }}
+        run: |
+          if [ "$GIVEN" -gt 0 ] 2>/dev/null; then
+            echo "seconds=$GIVEN" >> "$GITHUB_OUTPUT"
+            echo "mutate-coverage-suite-seconds names $GIVEN seconds for one serial run of the suite."
+            exit 0
+          fi
+          processes=${PROCESSES:-$(nproc)}
+          parallel=$(cat "$DIR/parallel.php.seconds")
+          serial=0
+          if [ -f "$DIR/serial.php.seconds" ]; then serial=$(cat "$DIR/serial.php.seconds"); fi
+          total=$((parallel * processes + serial))
+          echo "seconds=$total" >> "$GITHUB_OUTPUT"
+          echo "Estimated serial seconds for the suite: $parallel s x $processes CPUs + $serial s = $total."
+      - name: Merge the reports
+        if: steps.gate.outputs.shared == 'true'
+        uses: $/.github/actions/merge-coverage
+        with:
+          reports: |
+            ${{ runner.temp }}/mutate-coverage/parallel.php
+            ${{ inputs.mutate-coverage-serial-command != '' && format('{0}/mutate-coverage/serial.php', runner.temp) || '' }}
+          output: ${{ runner.temp }}/mutate-coverage/report.php
+      - name: Upload the report
+        if: steps.gate.outputs.shared == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutate-coverage-report
+          path: ${{ runner.temp }}/mutate-coverage/report.php
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 6
+
   mutate:
     name: Mutation score (changed files, with PCOV) (${{ matrix.os }}${{ matrix.shard.of > 1 && format(', shard {0} of {1}', matrix.shard.n, matrix.shard.of) || '' }})
     if: inputs.mutate
-    needs: [rector, phpstan, mutate-plan]
+    needs: [rector, phpstan, mutate-plan, mutate-coverage]
+    # Under `mutate-advisory` a failing shard keeps its own failed check but leaves the call job `success`, which is
+    # what a caller's aggregate job reads (UAMS-Web/uams-ci-workflows#87). Without it the input is false and a failure fails the call.
+    continue-on-error: ${{ inputs.mutate-advisory }}
     # Legs: Ubuntu only, whatever the caller passes. A Windows leg scored mutants the tests never detect as killed (UAMS-Web/uams-ci-workflows#13), so `all-platform-jobs`, `windows-jobs` and `linux-only` do not reach this matrix.
     runs-on: ${{ matrix.os }}
     strategy:
@@ -820,6 +1072,47 @@ jobs:
           echo "mode=changed" >> "$GITHUB_OUTPUT"
           echo "paths=$(IFS=,; echo "${files[*]}")" >> "$GITHUB_OUTPUT"
 
+      # Off unless the caller asks for it (UAMS-Web/uams-ci-workflows#78), and skipped when nothing is mutated. `$/` is
+      # this repository at the commit this file was called at, not the caller's checkout.
+      - name: Set up the WordPress integration environment
+        if: inputs.mutate-wordpress && steps.select.outputs.mode != 'none'
+        uses: $/.github/actions/wordpress-integration
+        with:
+          wordpress-version: ${{ inputs.mutate-wordpress-version }}
+          multisite: ${{ inputs.mutate-wordpress-multisite }}
+          database-image: ${{ inputs.mutate-wordpress-database-image }}
+          env: ${{ inputs.mutate-wordpress-env }}
+
+      # With `mutate-shared-coverage` on a full pass, the `mutate-coverage` job has written one report of the whole suite
+      # (UAMS-Web/uams-ci-workflows#82). The shard loads it in place of running the suite, so a report that is not here
+      # fails the job, naming the path, and never lets it mutate with no coverage.
+      - name: Download the shared coverage report
+        if: needs.mutate-coverage.outputs.shared == 'true' && steps.select.outputs.mode != 'none'
+        id: coverage
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: mutate-coverage-report
+          path: ${{ runner.temp }}/mutate-coverage
+      - name: Point the mutation run at the shared coverage report
+        if: needs.mutate-coverage.outputs.shared == 'true' && steps.select.outputs.mode != 'none'
+        env:
+          REPORT: ${{ runner.temp }}/mutate-coverage/report.php
+          DOWNLOAD: ${{ steps.coverage.outcome }}
+          SUITE_SECONDS: ${{ needs.mutate-coverage.outputs.suite-seconds }}
+        run: |
+          if [ ! -s "$REPORT" ]; then
+            echo "::error::The shared coverage report $REPORT is missing (download of the mutate-coverage-report artifact: $DOWNLOAD). This shard would mutate with no coverage, so it stops here."
+            exit 1
+          fi
+          if ! [[ "$SUITE_SECONDS" =~ ^[0-9]+$ ]] || [ "$SUITE_SECONDS" -lt 1 ]; then
+            echo "::error::The coverage job reported '$SUITE_SECONDS' suite seconds, which is not a whole number of 1 or more, so the mutation run has no suite time to size its limits from."
+            exit 1
+          fi
+          echo "PEST_MUTATE_COVERAGE_REPORT=$REPORT" >> "$GITHUB_ENV"
+          echo "PEST_MUTATE_SUITE_SECONDS=$SUITE_SECONDS" >> "$GITHUB_ENV"
+          echo "Shared coverage report $REPORT, $(wc -c < "$REPORT") bytes: the mutation run loads it and runs no initial suite."
+
       # `--min=100` makes Pest fail the step on any survivor. The run is kept in a log
       # because a run that mutated nothing is a setup failure that Pest's exit status
       # reports or not depending on its version and `ignore_min_score_on_zero_mutations`.
@@ -840,7 +1133,8 @@ jobs:
 
       # Reads the log, not the exit status: fails on zero mutants, and on any untested,
       # uncovered, pending or timed-out mutant. Runs even when the step above failed, so the
-      # log's own account of the failure is printed; skipped only when nothing was selected.
+      # log's own account of the failure is printed; it reads the first summary in the log only, so a `composer mutate`
+      # of several Pest commands is judged on the first (UAMS-Web/uams-claude-skills#914); skipped only when nothing was selected.
       # One exception: changed files that exist, mutated with PCOV loaded, that produce zero
       # mutants hold no code a mutator changes (an interface, say), which is a pass. Zero
       # mutants on a full run, or with no PCOV, still fails.
@@ -1458,7 +1752,7 @@ jobs:
   # file; scripts/check-templates.mjs in UAMS-Web/uams-claude-skills checks it.
   result:
     name: Chain result
-    needs: [composer-validate, synced-files, no-emoji, aggregate-needs, pint, rector, phpstan, mutate-ignore, mutate-plan, mutate, pest, encoding-guard, vitest, vite-build, mutation-smoke, floor-lint, download-archive, phpcs, guard, dev-lint, changed-tests]
+    needs: [composer-validate, synced-files, no-emoji, aggregate-needs, pint, rector, phpstan, mutate-ignore, mutate-plan, mutate-coverage, mutate, pest, encoding-guard, vitest, vite-build, mutation-smoke, floor-lint, download-archive, phpcs, guard, dev-lint, changed-tests]
     if: always()
     # Legs: Linux only. It reads job results with jq.
     runs-on: ubuntu-latest
@@ -1466,12 +1760,14 @@ jobs:
     steps:
       # `skipped` and `cancelled` fail as well as `failure`, except that an optional job its input
       # switched off is `skipped` by design, and a job named in ADVISORY (`mutate` under `mutate-advisory`)
-      # is reported with a warning whatever its result (UAMS-Web/uams-ci-workflows#68).
+      # is reported with a warning whatever its result (UAMS-Web/uams-ci-workflows#68). A failed advisory `mutate` reads
+# `success` here, since it carries `continue-on-error` (#87), so the warning covers what that setting leaves: a
+# `skipped` or `cancelled` result.
       - name: Every needed job succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}
           ADVISORY: ${{ inputs.mutate-advisory && 'mutate ' || '' }}
-          SWITCHED_OFF: ${{ format('{0}{1}{2}{3}{4}{5}{6}{7}{8}{9}{10}{11}{12}{13}', !inputs.pest && 'pest ' || '', !inputs.mutate && 'mutate ' || '', !inputs.mutate && 'mutate-plan ' || '', (!inputs.mutate && !inputs.mutate-ignore) && 'mutate-ignore ' || '', !inputs.encoding-guard && 'encoding-guard ' || '', !inputs.vitest && 'vitest ' || '', !inputs.vite-build && 'vite-build ' || '', !inputs.mutation-smoke && 'mutation-smoke ' || '', !inputs.floor-lint && 'floor-lint ' || '', !inputs.download-archive && 'download-archive ' || '', !inputs.phpcs && 'phpcs ' || '', !inputs.guard && 'guard ' || '', !inputs.dev-lint && 'dev-lint ' || '', !inputs.changed-tests && 'changed-tests ' || '') }}
+          SWITCHED_OFF: ${{ format('{0}{1}{2}{3}{4}{5}{6}{7}{8}{9}{10}{11}{12}{13}{14}', !inputs.pest && 'pest ' || '', !inputs.mutate && 'mutate ' || '', !inputs.mutate && 'mutate-plan ' || '', (!inputs.mutate && !inputs.mutate-ignore) && 'mutate-ignore ' || '', !inputs.encoding-guard && 'encoding-guard ' || '', !inputs.vitest && 'vitest ' || '', !inputs.vite-build && 'vite-build ' || '', !inputs.mutation-smoke && 'mutation-smoke ' || '', !inputs.floor-lint && 'floor-lint ' || '', !inputs.download-archive && 'download-archive ' || '', !inputs.phpcs && 'phpcs ' || '', !inputs.guard && 'guard ' || '', !inputs.dev-lint && 'dev-lint ' || '', !inputs.changed-tests && 'changed-tests ' || '', !inputs.mutate && 'mutate-coverage ' || '') }}
         run: |
           results=$(echo "$NEEDS" | jq -r 'to_entries[] | "\(.key) \(.value.result)"')
           echo "Needed job results:"

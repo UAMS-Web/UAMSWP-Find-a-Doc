@@ -30,7 +30,7 @@ Example (cut v0.27.0 from the previous tag; use `py -3` in place of `python3` on
       --breaking "update templates and re-import content after the handle renames." \\
       --breaking-item "Rename \\`foo\\` -> \\`bar\\` [#123](...)." \\
       > body.md
-  gh release create v0.27.0 --title 'v0.27.0 — Theme' --notes-file body.md --prerelease --verify-tag
+  gh release create v0.27.0 --title 'v0.27.0 — Theme' --notes-file body.md --verify-tag
 
 `--help` lists every option. The editorial ones (`--lead`, `--breaking`,
 `--breaking-item`, `--exclude`, `--security-item`, `--note`, `--verification`,
@@ -668,7 +668,7 @@ def parse_args(argv=None):
                          "whose title carries no keyword and whose paths are prose, which "
                          "nothing can infer -- mirrors --breaking-item.")
     ed.add_argument("--note", default=None,
-                    help="a fixed paragraph after the lead and callout (a standing pre-release note)")
+                    help="a fixed paragraph after the lead and callout (a standing note)")
     ed.add_argument("--verification", default=None,
                     help="text for a '## Verification at this tag' section (omitted when absent)")
     ed.add_argument("--known-gaps", default=None,

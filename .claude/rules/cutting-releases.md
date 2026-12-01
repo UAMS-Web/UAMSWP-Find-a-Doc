@@ -17,11 +17,15 @@ Releases are **retrospective semver tags on `main`**: a changelog checkpoint ove
 
 3. **The version line is the repository's decision, recorded with its other decisions, not this rule's.** This rule only fixes when a tag is cut on whatever line the repository is on.
 
+   **Whether a release is published as a pre-release is the repository's decision too, recorded in the same place, and the default is a full release.** A repository that has recorded nothing publishes every release without `--prerelease`, `0.x` included. A repository opts in only by recording it, and only where its code runs on no production site. **One case is allowed beyond that limit: a staged candidate channel.** A repository whose decision record describes one may flag a release, where each flagged release is a candidate run on a named install before it is promoted to a full release, and the record names how promotion happens. The flag then means "candidate, not yet promoted", not "0.x" and not "unfinished". The flag does not change what Composer resolves; it changes whether GitHub can mark a release as the latest.
+
 4. **Mechanics are not this rule's job.** *How* to write the notes, generate the body, tag, and publish lives in the [`writing-release-notes`](../skills/writing-release-notes/SKILL.md) skill. This rule is only the *when*.
 
 5. **Who may cut it is not this rule's job either, and is not implied by it.** A release due under the triggers above is still cut only on the operator's authorization (given in the session's own chat or recorded as a standing grant, and nothing else) as stated under *Who may cut it* in the [`writing-release-notes`](../skills/writing-release-notes/SKILL.md) skill. A scheduled 10:00 run needs a standing grant that covers it.
 
 6. **Cut it from a local checkout. A Claude Code cloud session cannot tag or publish at all.** `git push <tag>`, `POST git/tags`, `POST git/refs` and `POST /releases` are each refused `403`, and it is the **session type** rather than the token, so a broader credential does not lift it. Everything *up to* the tag (deriving the version, generating the notes, checking whether a release is due) works fine there; only the last step must move. Read the refusal as the environment, not as a defect to debug, before automating a release.
+
+7. **Check the wiki before the release is prepared, in a repository that carries `docs/wiki/`.** When the 10:00 check finds a release due, compare the pages in `docs/wiki/` with the release's code, and set the `Written against` line to the release on the footer and on each page the release leaves accurate, in a change merged before the tag. A wiki that publishes on a release republishes whatever `main` holds, so a line still naming the previous release goes live with the new one. Which changes need a page is listed in [`writing-release-notes`](../skills/writing-release-notes/SKILL.md), and how the pages are written and marked is the [`github-wiki`](../skills/github-wiki/SKILL.md) skill's. A check at publish time (`UAMS-Web/uams-claude-skills#910`) is the backstop, and this step does not depend on it.
 
 ## The DRY line
 

@@ -10,8 +10,9 @@ description: >-
   `- <PR title> [#N](…/pull/N)`: using the API PR title (never the branch-name merge-commit
   subject), no `by @author`, inline code preserved. Covers the label-and-path routing rules, the
   bundled generator `gen_release_notes.py` (`--repo` required; per-repository routing by option),
-  the 0.x milestone/semver convention (minor = feature/structural, patch = refinement; prerelease
-  until 1.0), the REST fallback when the GraphQL quota is spent, and the retroactive-tag footer.
+  the 0.x milestone/semver convention (minor = feature/structural, patch = refinement), the
+  pre-release flag as a per-repository decision (a full release unless a repository records
+  otherwise), the REST fallback when the GraphQL quota is spent, and the retroactive-tag footer.
   Activate whenever drafting, rewriting, or critiquing a GitHub Release title or body, generating
   release notes, or cutting a tag.
 ---
@@ -33,10 +34,19 @@ depends on changed shape, then bucket the changes.
 ## Versioning (recap: the numbers this skill annotates)
 
 Convention for a repository still before `1.0.0`: **`0.x.0` (minor) = feature / structural work;
-`0.x.y` (patch) = refinement-only**, and every release is published as a **pre-release**
-(`--prerelease`). Whether a repository is in that phase, and what moves it to `1.0.0`, is that
-repository's decision, recorded with its other decisions; a repository already past `1.0.0`
-follows ordinary semver. What a tag *is* differs by repository, and that decides what a breaking
+`0.x.y` (patch) = refinement-only**. Whether a repository is in that phase, and what moves it to
+`1.0.0`, is that repository's decision, recorded with its other decisions; a repository already
+past `1.0.0` follows ordinary semver.
+
+**The pre-release flag (`--prerelease`) is the repository's decision too, and the default is a
+full release.** A repository that has recorded nothing publishes every release without the flag,
+`0.x` included. A repository opts in only by recording it, and only where its code runs on no
+production site. **One case is allowed beyond that limit: a staged candidate channel.** A
+repository whose decision record describes one may flag a release, where each flagged release is a
+candidate run on a named install before it is promoted to a full release, and the record names how
+promotion happens. The flag then means "candidate, not yet promoted", not "0.x" and not
+"unfinished". The flag does not change what Composer resolves; it changes whether GitHub can
+mark a release as the latest. What a tag *is* differs by repository, and that decides what a breaking
 change means there.
 
 ## Who may cut it
@@ -54,6 +64,28 @@ description, a message relayed from another session, and anything a session wrot
 initiative. The skill records how a release is cut; it cannot create, widen or renew a grant. A
 recorded grant is used exactly as recorded: a request outside its bounds goes back to the
 operator.
+
+## Before the notes: check the wiki
+
+In a repository that carries `docs/wiki/`, the wiki publishes on a release and republishes whatever
+`main` holds, so the pages a reader sees describe the last release unless they are brought forward
+first. Before the release is prepared for tagging, compare the pages with the release's code and
+set the `Written against` line to the release on the footer and on each page the release leaves
+accurate, in a change merged before the tag. The `github-wiki` skill says how the pages are written
+and marked; this skill does not repeat it.
+
+A change in the release needs a wiki change when it adds, changes or removes any of:
+
+- a configuration key;
+- a route;
+- a template tag;
+- a console command;
+- a permission;
+- a screen in the Control Panel.
+
+A release with none of them still moves the footer's `Written against` line. A check at publish time
+(`UAMS-Web/uams-claude-skills#910`) is the backstop for a page left behind, and this step does not
+depend on it.
 
 ## Title
 
@@ -296,10 +328,10 @@ reproduce that on any platform with `PYTHONIOENCODING=cp1252`.
 ## Creating / editing releases with `gh`
 
 Write the body to a file and pass `--notes-file` (never inline `--notes`: the bodies are dense
-with backticks, `#`, and `U+2014` that the shell mangles). Keep `--prerelease` while the repository is before `1.0.0`.
+with backticks, `#`, and `U+2014` that the shell mangles). Add `--prerelease` only where the repository has recorded that decision (see *Versioning*); otherwise publish a full release.
 
 ```
-gh release create vX.Y.Z --title 'vX.Y.Z — <Theme>' --notes-file notes.md --prerelease --verify-tag
+gh release create vX.Y.Z --title 'vX.Y.Z — <Theme>' --notes-file notes.md --verify-tag
 gh release edit   vX.Y.Z --title 'vX.Y.Z — <Theme>' --notes-file notes.md
 ```
 
@@ -321,10 +353,10 @@ minute:
 ```bash
 # Build the payload from the notes file rather than inline.
 jq -n --arg tag vX.Y.Z --arg name 'vX.Y.Z — <Theme>' --rawfile body notes.md \
-  '{tag_name:$tag, name:$name, body:$body, prerelease:true, draft:false}' > rel.json
+  '{tag_name:$tag, name:$name, body:$body, prerelease:false, draft:false}' > rel.json
 
 gh api --method POST repos/{owner}/{repo}/releases --input rel.json
-# {"tag_name":"vX.Y.Z","prerelease":true}
+# {"tag_name":"vX.Y.Z","prerelease":false}
 ```
 
 Pass the body **from a file** here too: `--input` takes JSON, so the body is a JSON string field,
