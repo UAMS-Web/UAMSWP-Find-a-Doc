@@ -21,7 +21,7 @@ metadata:
   Edit it there, not here; the next sync overwrites this copy.
   Delivered to this repository through the profile(s): pest.
 -->
-<!-- cspell:ignore killable Livewire nikic Stache viewports -->
+<!-- cspell:ignore killable Livewire nikic Stache Testbench viewports -->
 
 # Pest Testing
 
@@ -180,10 +180,11 @@ Run the suite on the PHP version production runs. That is not a substitute for `
 
 ## Parallel runs: what a test may share
 
-`pest --parallel` runs several worker processes against one filesystem. A test that passes alone can fail there in two ways, and the isolation convention is the answer to each:
+`pest --parallel` runs several worker processes against one filesystem. A test that passes alone can fail there in three ways, and the isolation convention is the answer to the first two:
 
 - **Shared mutable state.** A test that writes a fixed path, faked disk or shared cache entry races with the same test in another worker, or in a second run on the same machine. Make the path unique per process (the worker token from `TEST_TOKEN` plus the process id, so two concurrent runs cannot share a worker index), or quarantine the file into a `serial` group that runs in one process after the parallel band. Prefer the unique path where the cause is known, and keep the `serial` group small and named.
 - **Global symbols in namespace-less files.** Pest files carry no namespace, so a top-level `const` or `function` is global, and a bare `use X;` names a class that is already global. A name declared in two files fatals the moment both load into one worker, and the no-op import is a compile-time warning that a framework error handler may promote to an exception before the first test runs. Both pass when the file runs alone.
+- **A package suite on Orchestra Testbench without `orchestra/pest-plugin-testbench`.** Pest's own Laravel parallel handler is skipped when Testbench is installed, so nothing sets `LARAVEL_PARALLEL_TESTING` and Testbench's package and service manifests (`packages.php`, `services.php`) stay shared between workers. Concurrent workers then collide on the rename of those files, and the failure is intermittent. Require the plugin as a dev dependency of the package. Measured 2026-12-01 on Windows 11, PHP 8.4.27, Pest 5.3.7, `orchestra/pest-plugin-testbench` v5.1.0 and 12 workers with a cold cache (`UAMS-Web/patches-orchestra-testbench-core#32`): without the plugin there were no per-worker manifest files and rename errors in 4 of 20 runs on `orchestral/testbench-core` 11.6.2 and 3 of 40 on 11.6.0. With the plugin, `packages.php` was per-worker on both versions, and `services.php` was per-worker in 20 of 20 runs with no rename error in 20 on 11.6.2, but stayed shared on 11.6.0, so the `services.php` fix needs 11.6.2 or later. Not measured: a real suite, the error rate with enough runs to prove zero (zero in 20 is consistent with a fix, not proof), other platforms, and the plugin's Pest 4 line.
 
 [`scripts/check-global-test-symbols.php`](scripts/check-global-test-symbols.php) enforces the second. `php .claude/skills/pest-testing/scripts/check-global-test-symbols.php tests` reads every PHP file under the given paths as tokens (so a match in a comment or string is ignored), prints how many files it read before any finding, and exits 0 clean, 1 on a finding, 2 when it could not see (a missing path, or no PHP file). Pass the whole suite in one run, because the redeclaration rule compares across files. Function names are compared case-insensitively, as PHP does (`helper()` in one file and `Helper()` in another collide, and the message names both spellings), while constant names stay case-sensitive. The contents of an unnamed `namespace { }` block count as global, so a function, constant or import declared there is read like one in a file with no namespace. The `code-quality` CI template's `pest` job runs it, and marks the step optional: a repository that never runs `--parallel` deletes it, since both defects show on the first serial run.
 

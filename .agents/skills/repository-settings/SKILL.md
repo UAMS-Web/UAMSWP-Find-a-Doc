@@ -9,7 +9,7 @@ description: >-
   and why. Also the open questions the project owner has not decided, the rows the organization
   could set instead of each repository, a checklist for moving a repository to public, and a
   read-only `check-repository-settings.mjs` that prints every departure from the baseline, and
-  `apply-addon-settings.mjs` and `apply-repository-settings.mjs`, which bring a new add-on or plugin repository to it with the owner's yes.
+  `apply-addon-settings.mjs` and `apply-repository-settings.mjs`, which bring a new add-on, plugin or `patches-*` repository to it with the owner's yes.
   Activate when creating a repository, moving one to public, changing a repository or
   organization setting, auditing settings across repositories, or when asked why a repository
   is set the way it is.
@@ -25,7 +25,7 @@ description: >-
 
 Repository settings are not in any repository's tree, so nothing a pull request reviews shows them, and each one is whatever someone last set by hand. The three moves to a new public repository (`UAMS-Web/uamswp-migration-api-archive#465`, `UAMS-Web/wordpress-importer-archive#1244`, `UAMS-Web/uams-statamic-archive#2649`) each read the same settings off the old repository and recreated them one at a time. This skill writes them down once: a baseline, the questions it leaves open, and a checker that reports where a repository departs from it.
 
-The checker reads and never writes. Changing a setting, in a repository or for the organization, is the project owner's decision, and each departure it reports is one to raise, not one to fix on sight. The one command that writes is `apply-addon-settings.mjs`, with its profile entry point `apply-repository-settings.mjs`, for a new add-on or plugin repository (*Applying the standard to a new add-on or plugin*), and it asks first.
+The checker reads and never writes. Changing a setting, in a repository or for the organization, is the project owner's decision, and each departure it reports is one to raise, not one to fix on sight. The one command that writes is `apply-addon-settings.mjs`, with its profile entry point `apply-repository-settings.mjs`, for a new add-on, plugin or `patches-*` repository (*Applying the standard to a new add-on or plugin*), and it asks first.
 
 ## Where a setting lives
 
@@ -166,6 +166,8 @@ node .claude/skills/repository-settings/scripts/check-repository-settings.mjs UA
 
 Name as many repositories as needed, or pass `--manifest <path>` to check every target a sync manifest lists (in `UAMS-Web/uams-claude-skills`, `--manifest shared/manifest.json`). With `--manifest` it also reports, as `manifest_public`, a target whose manifest `public` flag disagrees with its visibility: the flag that holds a public target's sync back for review (checklist item 9). `--open` also prints each repository's value for every open-question row. `--from <dir>` reads `<dir>/<repo>.json` snapshots instead of calling the API.
 
+**A `patches-*` repository is judged with the `patches` profile** (`UAMS-Web/uams-claude-skills#958`, decided 2026-12-02): the baseline with no required status checks, so `rule_required_status_checks` expects `none` for a public one too, and its `required_checks` property holds no value. Such a repository runs none of the jobs that report `CI`, `Attribution footer` or `Closing keywords`, so requiring them would block every merge. Every other row is the baseline's. `--profile patches` judges every named repository that way (`--profile addon` or `plugin` is the baseline itself), and with `--manifest` a target whose `profiles` list `patches` is judged with it unless `--profile` says otherwise. A line for a repository judged with it reads `<owner>/<repo> (<visibility>, patches): ...`. Measured on 2026-12-02: `UAMS-Web/patches-template` reports no departure under `--profile patches` and one, `rule_required_status_checks`, without it.
+
 It makes twelve or thirteen REST reads per repository, all `GET` (the thirteenth looks for `.github/dependabot.yaml` when `.yml` is absent), and passes nothing to `gh api` but a `repos/` path and `-i`, so no flag that writes can reach it. A list read whose `total_count` differs from the items it returned, and an existence read answered with anything but `200`, `204` or `404`, are failed reads (exit 2), never values. It needs only a token that can read the repository; the organization's own settings are read through each repository, which shows the effective value. Before it reads anything, it runs its controls: a public and a private snapshot built to match the baseline must report nothing, a planted merge-commit departure must be the one departure reported, an open-question row must never be reported, and paused security updates must be. It prints how many repositories and rows it is checking before the first result.
 
 | Exit | Meaning |
@@ -185,7 +187,7 @@ node .claude/skills/repository-settings/scripts/apply-addon-settings.mjs UAMS-We
 node .claude/skills/repository-settings/scripts/apply-addon-settings.mjs UAMS-Web/<repo> --apply    # asks "Apply N changes? [y/N]" first
 ```
 
-`apply-repository-settings.mjs` is the same command for either kind of repository, public or private (`UAMS-Web/uams-claude-skills#565`). `--profile addon|plugin` is required and changes only what is printed for a person; the settings written are the same for both, and the visibility is read from the repository, never chosen:
+`apply-repository-settings.mjs` is the same command for each kind of repository, public or private (`UAMS-Web/uams-claude-skills#565`). `--profile addon|plugin|patches` is required. Between `addon` and `plugin` it changes only what is printed for a person; the settings written are the same for both, and the visibility is read from the repository, never chosen:
 
 ```bash
 node .claude/skills/repository-settings/scripts/apply-repository-settings.mjs --profile plugin UAMS-Web/<repo>          # plan only
@@ -194,7 +196,9 @@ node .claude/skills/repository-settings/scripts/apply-repository-settings.mjs --
 
 `apply-addon-settings.mjs` keeps working unchanged and is the `addon` profile. A **private** repository follows the baseline's private column: it takes `ruleset_family` `base` and **no `required_checks` value**, because remote CI is off there and no job reports `CI`, `Attribution footer` or `Closing keywords`, so requiring them would leave every pull request waiting. The command prints that the owner decides whether this changes, and lists a value the repository already holds without removing it. Not measured: a live run on a repository created from the plugin template, and on a private add-on or plugin; the tests cover the plan and the read-back for all four combinations against a fake repository.
 
-It covers four things (the required checks of item 3 only for a public repository), then prints what is left for a person:
+**`--profile patches`** is for a `patches-*` repository (`UAMS-Web/uams-claude-skills#958`): the same settings, Dependabot writes and default-branch rules, and **no `required_checks` value whether public or private**, since such a repository runs none of the jobs those values require. It reads back against the `patches` profile of the checker (*Running the checker*), and prints that the owner decides if that changes. Read on 2026-12-02 in plan mode, which writes nothing: `UAMS-Web/patches-template` has nothing to change, and `UAMS-Web/patches-pest-plugin-mutate` would take the five merge settings and the `ruleset_family` value `base`. Applying it to the existing `patches-*` repositories is `UAMS-Web/uams-claude-skills#961`.
+
+It covers four things (the required checks of item 3 only for a public add-on or plugin), then prints what is left for a person:
 
 1. **The settings the baseline fixes** that one `PATCH` of the repository can set: squash only, `PR_TITLE` and `PR_BODY`, auto-merge off, update-branch on, sign-off, and the feature toggles. A departure it cannot set (the code security configuration, secrets, `RUN_REMOTE_CI`) is listed, not changed.
 2. **The organization default-branch rules.** When the organization defines the `ruleset_family` property it sets the value `base` on the repository, and the rulesets that target the property do the rest. Where the property is not defined, or a repository already carrying the value is not reached because the rulesets still list ids, it names the repository id and rulesets `24525022` and `24525074` for the owner: adding an id to an organization ruleset needs `admin:org`, which the command never uses.
@@ -209,7 +213,7 @@ The default run reads and prints the plan. `--apply` asks for the owner's yes be
 | 1 | Applied, but the read-back still shows a departure (an organization rule the owner has not yet added, a setting that did not take, a name drift). |
 | 2 | A control failed, an argument was wrong, a read or write failed, or the run was not confirmed. |
 
-What stays with a person, for every profile: the `shared/manifest.json` entry in `UAMS-Web/uams-claude-skills` and the approval of the sync dispatch, and the wiki's first page. An add-on adds tags, releases and Packagist. A plugin's entry takes the profiles `core`, `php`, `pest`, `wordpress-plugin`, `tests` and `quality` (and `local-ci` when private), and its first release is cut by the release workflow, which attaches the zip, with no Packagist step.
+What stays with a person, for every profile: the `shared/manifest.json` entry in `UAMS-Web/uams-claude-skills` and the approval of the sync dispatch, and the wiki's first page. An add-on adds tags, releases and Packagist. A plugin's entry takes the profiles `core`, `php`, `pest`, `wordpress-plugin`, `tests` and `quality` (and `local-ci` when private), and its first release is cut by the release workflow, which attaches the zip, with no Packagist step. A `patches-*` repository's entry takes the profiles `core` and `patches`, and its first release is a tag that consumers read through a `vcs` entry, with no Packagist step.
 
 ## Changing the baseline
 
