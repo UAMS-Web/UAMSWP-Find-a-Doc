@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-// apply-repository-settings.mjs: bring ONE new add-on or plugin repository, public or private, to the
+// apply-repository-settings.mjs: bring ONE new add-on, plugin or `patches-*` repository, public or private, to the
 // settings standard, and read every change back (UAMS-Web/uams-claude-skills#565).
 //
 // This is `apply-addon-settings.mjs` with the kind of repository named, so one command serves a
-// Statamic add-on and a WordPress plugin. `--profile` is required: `addon` or `plugin`. The
-// profile changes only the steps printed for a person (the manifest entry, the first release). The settings it
-// writes are the same for both, and follow the repository's visibility, which is read from the
-// repository and never chosen: a private repository takes the default-branch rules and no
-// `required_checks` value, because remote CI is off there and no job reports those checks.
+// Statamic add-on, a WordPress plugin and a shared patch package. `--profile` is required: `addon`, `plugin`
+// or `patches`. Between `addon` and `plugin` the profile changes only the steps printed for a person (the
+// manifest entry, the first release), and `patches` also writes no `required_checks` value (UAMS-Web/uams-claude-skills#958).
+// The settings follow the repository's visibility, which is read from the repository and never
+// chosen: a private repository takes the default-branch rules and no `required_checks` value,
+// because remote CI is off there and no job reports those checks.
 // `apply-addon-settings.mjs` keeps working unchanged for existing callers.
 //
 // Usage, from the repository root of the new repository's checkout:
-//     node .claude/skills/repository-settings/scripts/apply-repository-settings.mjs --profile addon|plugin <owner>/<repo> [--apply] [--yes]
+//     node .claude/skills/repository-settings/scripts/apply-repository-settings.mjs --profile addon|plugin|patches <owner>/<repo> [--apply] [--yes]
 //
 // The exit codes, the owner's yes and the write guard are those of `apply-addon-settings.mjs`.
 

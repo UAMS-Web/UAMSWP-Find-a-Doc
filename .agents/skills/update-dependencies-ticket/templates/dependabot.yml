@@ -53,6 +53,14 @@ updates:
         update-types:
           - minor
           - patch
+    # The sync owns the pin in .github/workflows/pr-body-checks.yml: the shared template names the
+    # UAMS-Web/uams-ci-workflows tag, and the Synced files check fails a copy that differs from it,
+    # so a Dependabot bump to that pin cannot merge. The pin moves with the template and reaches
+    # this repository through the sync. The name is path-shaped, as Dependabot reports a reusable
+    # workflow. The ci.yml caller pin of the same repository is the repository's own and stays
+    # under Dependabot, so it is not listed.
+    ignore:
+      - dependency-name: "UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml"
 
   - package-ecosystem: npm
     directory: /

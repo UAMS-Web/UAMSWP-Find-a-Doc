@@ -82,7 +82,14 @@ composer-patches resolved, matches by file path, and fails naming each missing f
 `require` (the application form, whose declaration the plugin reads itself) and one in
 `require-dev` (registered at the root) are judged the same way. It fails, naming the cause, when a
 patch is declared and `patches.lock.json` is absent (a `--no-dev` relock deletes it), and passes when
-no patches package declares a patch (UAMS-Web/uams-claude-skills#797):
+no patches package declares a patch (UAMS-Web/uams-claude-skills#797). A root whose Composer
+`config.vendor-dir` is not `vendor` (a repository that keeps a committed runtime autoloader in
+`vendor/` and installs its development toolchain into `vendor-dev/`) registers the package's
+`vendor/<package>/...` patch paths under that directory, so the check reads the root's
+`composer.json` and maps the leading `vendor/` of each declared path to it before comparing; a patch
+registered under `vendor/` there fails, naming the path under the configured directory. The
+`update-patches-package.mjs` script maps the same way when it registers a patch. A root with the
+default is unchanged (UAMS-Web/uams-claude-skills#970):
 
 ```bash
 node .claude/skills/upstream-patch-lifecycle/scripts/check-registered-patches.mjs
@@ -163,7 +170,10 @@ A patch is then changed once and released once, and it retires everywhere in one
 
 **A patch only one repository needs stays in that repository's own registration.** The package
 holds what two or more consumers share. Creating the package repository and tagging and
-releasing it are the operator's acts.
+releasing it are the operator's acts. A new package repository starts from
+[`UAMS-Web/patches-template`](https://github.com/UAMS-Web/patches-template), and the steps are
+*Starting a patches repository* in the `patches-repository-lifecycle` skill, which the
+`uams-web/patches-*` repositories carry.
 
 **A package is read from its GitHub repository through a `vcs` entry, not from Packagist**
 (decided 2026-11-11, `UAMS-Web/uams-claude-skills#696`). The `vcs` driver resolves a package's

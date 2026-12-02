@@ -55,7 +55,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { checkRoot, PACKAGE_PREFIX, runControls as runCheckControls } from './check-registered-patches.mjs'
+import { checkRoot, mapToVendorDir, PACKAGE_PREFIX, runControls as runCheckControls, vendorDirOf } from './check-registered-patches.mjs'
 
 const normalize = (path) => String(path).replace(/\\/g, '/').replace(/^\.\//, '')
 
@@ -87,15 +87,16 @@ export function declaredFrom(manifest) {
  *
  * @param {object} patchesJson parsed root patches.json (or `{}` for none)
  * @param {Array<{target:string, description:string, file:string}>} declared the release's patches, in order
- * @param {string} pkg the package name, whose `vendor/<pkg>/` path marks an entry as shared
+ * @param {string} pkg the package name, whose `<vendor-dir>/<pkg>/` path marks an entry as shared
+ * @param {string} vendorDir the root's Composer vendor-dir; `declared` files are already mapped to it
  * @returns {{ result: object, added: Array, updated: Array, conflicts: Array, stale: Array }} the new document;
  *   the entries added; the entries pointed at a renamed file of the package, in place; the declared patches
  *   whose description is already taken by another file (left unwritten); and the registered entries
  *   pointing into the package that the release no longer declares
  */
-export function register(patchesJson, declared, pkg) {
+export function register(patchesJson, declared, pkg, vendorDir = 'vendor') {
     const document = { ...patchesJson, patches: { ...(patchesJson.patches ?? {}) } }
-    const prefix = `vendor/${pkg}/`
+    const prefix = `${vendorDir}/${pkg}/`
     const fileOf = (value) => normalize(typeof value === 'string' ? value : (value?.url ?? ''))
     const declaredFiles = new Set(declared.map((patch) => patch.file))
     const have = new Set(Object.values(document.patches).flatMap((entries) => Object.values(entries ?? {}).map(fileOf)))
@@ -209,13 +210,16 @@ export function update({ root, pkg, release, dryRun, manifest, deps = {} }) {
     let lock
     let patchesJson = {}
     let declared
+    let vendorDir = 'vendor'
     try {
         composerJson = readJson(composerJsonPath, 'composer.json')
         lock = readJson(lockPath, 'composer.lock')
         if (existsSync(patchesPath)) {
             patchesJson = readJson(patchesPath, 'patches.json')
         }
-        declared = declaredFrom(manifest ?? (deps.fetchManifest ?? fetchManifest)(pkg, release))
+        // A root with a custom Composer vendor-dir registers the package's `vendor/...` paths under it.
+        vendorDir = vendorDirOf(composerJson)
+        declared = declaredFrom(manifest ?? (deps.fetchManifest ?? fetchManifest)(pkg, release)).map((patch) => ({ ...patch, file: mapToVendorDir(patch.file, vendorDir) }))
     } catch (error) {
         return { code: 2, lines: [`update-patches-package: ${error.message}`] }
     }
@@ -232,7 +236,7 @@ export function update({ root, pkg, release, dryRun, manifest, deps = {} }) {
         return { code: 2, lines: [`update-patches-package: patches.json lists the patches of ${listForm.join(', ') || 'its patches key'} as an array. This script reads and writes the object form (description: file). Convert it by hand, or register the patches by hand.`] }
     }
     const before = lockedVersion(lock, pkg)
-    const registration = section === 'require-dev' ? register(patchesJson, declared, pkg) : { result: patchesJson, added: [], updated: [], conflicts: [], stale: [] }
+    const registration = section === 'require-dev' ? register(patchesJson, declared, pkg, vendorDir) : { result: patchesJson, added: [], updated: [], conflicts: [], stale: [] }
 
     lines.push(`update-patches-package: ${pkg} ${before ?? '(not locked)'} -> ${release}, required in ${section}, ${declared.length} patch(es) declared by the release.`)
     if (section === 'require') {

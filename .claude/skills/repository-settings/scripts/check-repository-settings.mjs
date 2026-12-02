@@ -18,6 +18,10 @@
 //                      and report a target whose `public` flag disagrees with its visibility
 //   --from <dir>       read <dir>/<repo>.json snapshots instead of the API (the shape readSnapshot() returns)
 //   --open             also print each repository's value for every open-question row
+//   --profile <name>   judge every repository with one profile: `addon` or `plugin` (the baseline, the
+//                      default) or `patches` (the baseline with no required status checks,
+//                      UAMS-Web/uams-claude-skills#958). Without it, a manifest target whose profiles
+//                      list `patches` is judged with `patches`, and its lines read `(<visibility>, patches)`.
 //
 // EXIT CODES
 //     0  every repository matches the baseline for its visibility
@@ -192,6 +196,23 @@ export const BASELINE = [
     { id: 'required_checks', read: requiredChecksProperty, expect: { public: 'agrees', private: 'agrees' } },
 ]
 
+/**
+ * The kinds of repository the settings commands know. `addon` and `plugin` are held to BASELINE.
+ * `patches` (a `patches-*` package) is held to BASELINE with no required status checks, because it
+ * runs none of the jobs that report them (UAMS-Web/uams-claude-skills#958).
+ */
+export const PROFILES = ['addon', 'plugin', 'patches']
+
+/** The baseline a profile is held to. An unknown profile throws, so a typo cannot select BASELINE. */
+export function baselineFor(profile = 'addon') {
+    if (!PROFILES.includes(profile)) throw new Error(`unknown profile ${String(profile)}`)
+    if (profile !== 'patches') return BASELINE
+    return BASELINE.map((row) => (row.id === 'rule_required_status_checks' ? { ...row, expect: { public: 'none', private: 'none' } } : row))
+}
+
+/** The profile a sync manifest target is judged with: `patches` when its profiles list `patches`, otherwise `addon` (BASELINE). */
+export const manifestProfile = (target) => (Array.isArray(target?.profiles) && target.profiles.includes('patches') ? 'patches' : 'addon')
+
 /** How an expected value is written, in the output and in the SKILL.md table. */
 export function show(expected) {
     return Array.isArray(expected) ? expected.map(String).join(' or ') : String(expected)
@@ -298,6 +319,34 @@ export function controlFailures(baseline = BASELINE) {
     return failed
 }
 
+/** A snapshot that matches the `patches` profile for `visibility`: the default-branch rules, no required status checks, no `required_checks` value. */
+export function patchesSnapshot(visibility) {
+    const snapshot = matchingSnapshot(visibility)
+    snapshot.rules = snapshot.rules.filter((rule) => rule.type !== 'required_status_checks')
+    snapshot.properties = [{ property_name: RULESET_PROPERTY, value: 'base' }]
+    return snapshot
+}
+
+/** Known inputs the `patches` profile must judge correctly, against both profiles. Returns the names of any it got wrong. */
+export function profileControlFailures() {
+    const failed = []
+    const patches = baselineFor('patches')
+    for (const visibility of ['public', 'private']) {
+        const good = patchesSnapshot(visibility)
+        if (departures(good, patches).length !== 0) failed.push(`a ${visibility} snapshot matching the patches profile reported a departure`)
+        const merge = structuredClone(good)
+        merge.repo.allow_merge_commit = true
+        const found = departures(merge, patches)
+        if (found.length !== 1 || found[0].id !== 'allow_merge_commit') failed.push(`a planted merge-commit departure on a ${visibility} patches snapshot was not the one departure reported`)
+        const checked = matchingSnapshot(visibility)
+        if (visibility === 'public' && !departures(checked, patches).some((item) => item.id === 'rule_required_status_checks')) failed.push('a public repository requiring status checks was not reported under the patches profile')
+    }
+    if (!departures(patchesSnapshot('public'), BASELINE).some((item) => item.id === 'rule_required_status_checks')) failed.push('a public repository with no required status checks was not reported under the default profile')
+    if (baselineFor('addon') !== BASELINE || baselineFor('plugin') !== BASELINE) failed.push('the addon or plugin profile is not BASELINE')
+    if (BASELINE.find((row) => row.id === 'rule_required_status_checks').expect.public !== REQUIRED_CONTEXTS.join(', ')) failed.push('selecting the patches profile changed BASELINE')
+    return failed
+}
+
 /** The only arguments ghApi() passes on: `-i`, and a `repos/` path with no `..` segment and an optional query string. */
 export const READ_PATH = /^(?!.*\.\.)repos\/[\w.-]+\/[\w.-]+(\/[\w./-]*)?(\?[\w=&]*)?$/
 
@@ -370,11 +419,15 @@ export function readSnapshot(gh, fullName) {
 }
 
 function parseArgs(argv) {
-    const options = { repos: [], manifest: undefined, from: undefined, open: false }
+    const options = { repos: [], manifest: undefined, from: undefined, open: false, profile: undefined }
     for (let i = 0; i < argv.length; i++) {
         if (argv[i] === '--manifest') options.manifest = argv[++i]
         else if (argv[i] === '--from') options.from = argv[++i]
         else if (argv[i] === '--open') options.open = true
+        else if (argv[i] === '--profile') {
+            options.profile = argv[++i]
+            if (!PROFILES.includes(options.profile)) return { error: `unknown profile ${String(options.profile)}; use ${PROFILES.join(', ')}` }
+        }
         else if (/^[\w.-]+\/[\w.-]+$/.test(argv[i])) options.repos.push(argv[i])
         else return { error: `unexpected argument ${argv[i]}` }
     }
@@ -390,7 +443,7 @@ export function main(argv, { gh = ghApi, readFile = (path) => readFileSync(path,
         out(`check-repository-settings: ${options.error}`)
         return 2
     }
-    const broken = controlFailures()
+    const broken = [...controlFailures(), ...profileControlFailures()]
     if (broken.length > 0) {
         out(`check-repository-settings: BROKEN INSTRUMENT, a control failed: ${broken.join('; ')}`)
         return 2
@@ -398,12 +451,15 @@ export function main(argv, { gh = ghApi, readFile = (path) => readFileSync(path,
     const repos = [...options.repos]
     // a manifest's own `public` flag for each target, compared with the visibility read
     const declared = new Map()
+    // the profile each repository is judged with: --profile for all, otherwise a manifest target's own profiles
+    const profiles = new Map()
     if (options.manifest !== undefined) {
         try {
             const manifest = JSON.parse(readFile(options.manifest))
             for (const target of manifest.targets ?? []) {
                 repos.push(`${manifest.owner}/${target.name}`)
                 declared.set(`${manifest.owner}/${target.name}`, target.public === true)
+                profiles.set(`${manifest.owner}/${target.name}`, manifestProfile(target))
             }
         } catch (error) {
             out(`check-repository-settings: could not read the manifest ${options.manifest}: ${error.message}`)
@@ -436,18 +492,21 @@ export function main(argv, { gh = ghApi, readFile = (path) => readFileSync(path,
             failedReads++
             continue
         }
+        const profile = options.profile ?? profiles.get(fullName) ?? 'addon'
+        // a repository judged with the patches profile says so on every line, since its expected values differ
         const visibility = visibilityOf(read.snapshot)
+        const label = profile === 'patches' ? `${visibility}, patches` : visibility
         if (read.snapshot.repo?.archived) {
-            out(`${fullName} (${visibility}): archived, not judged`)
+            out(`${fullName} (${label}): archived, not judged`)
             continue
         }
-        const found = departures(read.snapshot)
+        const found = departures(read.snapshot, baselineFor(profile))
         if (declared.has(fullName) && declared.get(fullName) !== (visibility === 'public')) {
             found.push({ id: 'manifest_public', expected: `"public": ${visibility === 'public'} in the manifest`, found: `"public": ${declared.get(fullName)}` })
         }
-        for (const item of found) out(`${fullName} (${visibility}): ${item.id}: expected ${item.expected}, found ${item.found}`)
+        for (const item of found) out(`${fullName} (${label}): ${item.id}: expected ${item.expected}, found ${item.found}`)
         if (options.open) {
-            for (const row of open) if (row.expect[visibility] === OPEN) out(`${fullName} (${visibility}): ${row.id}: open question, reads ${String(row.read(read.snapshot))}`)
+            for (const row of open) if (row.expect[visibility] === OPEN) out(`${fullName} (${label}): ${row.id}: open question, reads ${String(row.read(read.snapshot))}`)
         }
         if (found.length > 0) departing++
         total += found.length
