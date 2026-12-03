@@ -46,6 +46,10 @@ final class DeleteLinksTest extends IntegrationTestCase
         foreach ([$this->providers_table, $this->locations_table] as $table) {
             $wpdb->query("CREATE TABLE {$table} (post_id bigint(20) unsigned NOT NULL, physician_locations longtext, PRIMARY KEY (post_id))");
         }
+
+        // The suite does not load ACF Custom Database Tables, so the tables above stand in for it and the
+        // cleanup is told they are in use. The retired-plugin tests below turn this back off.
+        add_filter('uamswp_fad_use_custom_tables', '__return_true');
     }
 
     public function tear_down(): void
@@ -112,6 +116,47 @@ final class DeleteLinksTest extends IntegrationTestCase
         wp_delete_post($location, true);
 
         $this->assertSame(0, $this->rowCount($this->locations_table, $location));
+    }
+
+    public function test_with_the_custom_tables_retired_deleting_a_location_removes_its_id_from_provider_lists_in_post_meta(): void
+    {
+        add_filter('uamswp_fad_use_custom_tables', '__return_false', 20);
+
+        $location = self::factory()->post->create(['post_type' => 'location']);
+        $provider = self::factory()->post->create(['post_type' => 'provider']);
+
+        update_field('physician_locations', [$location], $provider);
+
+        wp_delete_post($location, true);
+
+        $this->assertNull(get_post($location), 'The location is deleted.');
+        $this->assertSame([], get_field('physician_locations', $provider));
+    }
+
+    public function test_with_the_custom_tables_retired_deleting_a_provider_removes_its_id_from_location_lists_in_post_meta(): void
+    {
+        add_filter('uamswp_fad_use_custom_tables', '__return_false', 20);
+
+        $provider = self::factory()->post->create(['post_type' => 'provider']);
+        $location = self::factory()->post->create(['post_type' => 'location']);
+
+        update_field('physician_locations', [$provider], $location);
+
+        wp_delete_post($provider, true);
+
+        $this->assertSame([], get_field('physician_locations', $location));
+    }
+
+    public function test_with_the_custom_tables_retired_no_custom_table_row_is_deleted(): void
+    {
+        add_filter('uamswp_fad_use_custom_tables', '__return_false', 20);
+
+        $provider = self::factory()->post->create(['post_type' => 'provider']);
+        $this->insertRow($this->providers_table, $provider, []);
+
+        wp_delete_post($provider, true);
+
+        $this->assertSame(1, $this->rowCount($this->providers_table, $provider));
     }
 
     public function test_deleting_a_provider_spotlight_releases_the_featured_provider_link(): void

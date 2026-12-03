@@ -209,6 +209,39 @@ final class HelperFunctionsTest extends UnitTestCase
         $this->assertSame($expected, \partition($list, $parts));
     }
 
+    private function metaDatabase(): object
+    {
+        return new class
+        {
+            public string $posts = 'wp_posts';
+
+            public string $postmeta = 'wp_postmeta';
+
+            public string $sql = '';
+
+            public function esc_like(string $text): string
+            {
+                return addcslashes($text, '_%\\');
+            }
+
+            public function prepare(string $query, mixed ...$args): string
+            {
+                foreach ($args as $arg) {
+                    $query = (string) preg_replace('/%s/', "'".str_replace(['\\', '$'], ['\\\\', '\\$'], (string) $arg)."'", $query, 1);
+                }
+
+                return $query;
+            }
+
+            public function get_col(string $sql): array
+            {
+                $this->sql = $sql;
+
+                return ['4', '9'];
+            }
+        };
+    }
+
     private function database(): object
     {
         return new class
@@ -228,6 +261,7 @@ final class HelperFunctionsTest extends UnitTestCase
 
     public function test_the_custom_table_query_matches_any_of_the_values_in_post_order(): void
     {
+        when('uamswp_fad_custom_tables_active')->justReturn(true);
         global $wpdb;
         $previous = $wpdb;
         $wpdb = $this->database();
@@ -248,6 +282,7 @@ final class HelperFunctionsTest extends UnitTestCase
 
     public function test_one_value_adds_no_or_and_none_leaves_the_condition_empty(): void
     {
+        when('uamswp_fad_custom_tables_active')->justReturn(true);
         global $wpdb;
         $previous = $wpdb;
         $wpdb = $this->database();
@@ -263,6 +298,71 @@ final class HelperFunctionsTest extends UnitTestCase
 
         $this->assertSame("SELECT `post_id` FROM `wp_t` WHERE `f` LIKE '%a%' ORDER BY `post_id` ASC;", $one);
         $this->assertSame('SELECT `post_id` FROM `wp_t` WHERE ORDER BY `post_id` ASC;', $none);
+    }
+
+    public function test_the_custom_tables_are_active_only_while_their_plugin_is_loaded_unless_filtered(): void
+    {
+        // The Unit suite never loads ACF Custom Database Tables, so the filter is handed false.
+        $this->assertFalse(\uamswp_fad_custom_tables_active());
+
+        expectApplied('uamswp_fad_use_custom_tables')->once()->with(false)->andReturn(1);
+        $this->assertTrue(\uamswp_fad_custom_tables_active());
+    }
+
+    public function test_with_the_custom_tables_retired_the_query_reads_the_relationship_from_post_meta(): void
+    {
+        when('uamswp_fad_custom_tables_active')->justReturn(false);
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase();
+
+        try {
+            $ids = \uamswp_custom_table_query('uamswp_physicians', 'physician_locations', ['12', 7, ['x'], null, '']);
+            $sql = $wpdb->sql;
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertSame(['4', '9'], $ids);
+        $this->assertSame(
+            "SELECT DISTINCT p.ID FROM wp_posts p INNER JOIN wp_postmeta m ON m.post_id = p.ID WHERE p.post_type = 'provider' AND m.meta_key = 'physician_locations' AND (m.meta_value LIKE '%\"12\"%' OR m.meta_value = '12' OR m.meta_value LIKE '%\"7\"%' OR m.meta_value = '7') ORDER BY p.ID ASC",
+            $sql
+        );
+    }
+
+    public function test_a_location_relationship_is_read_from_location_posts(): void
+    {
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase();
+
+        try {
+            \uamswp_fad_relationship_meta_query('uamswp_locations', 'location_expertise', [31]);
+            $sql = $wpdb->sql;
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertStringContainsString("WHERE p.post_type = 'location' AND m.meta_key = 'location_expertise'", $sql);
+    }
+
+    public function test_the_post_meta_query_runs_no_sql_for_no_usable_values_or_an_unknown_table(): void
+    {
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase();
+
+        try {
+            $none = \uamswp_fad_relationship_meta_query('uamswp_physicians', 'physician_locations', [null, '', ['x']]);
+            $unknown = \uamswp_fad_relationship_meta_query('fad_providers', 'specialty', ['12']);
+            $sql = $wpdb->sql;
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertSame([], $none);
+        $this->assertSame([], $unknown);
+        $this->assertSame('', $sql);
     }
 
     public function test_a_provider_name_is_escaped_but_keeps_its_non_breaking_space(): void

@@ -351,8 +351,27 @@ if (! function_exists('partition')) {
 //     return $crumb;
 //   }
 // add_filter( 'genesis_cpt_crumb', 'uamswp_cpt_breadcrumb', 10, 2 );
+/**
+ * Whether ACF Custom Database Tables is serving the provider and location fields.
+ *
+ * While it is, those fields live in its custom tables (wp_*_uamswp_physicians and
+ * wp_*_uamswp_locations) and code that reads them with SQL has to read the tables. Once it is
+ * retired, after uamswp-acfcdt-migrator has copied every value into post meta, the same fields
+ * are ordinary ACF post meta. Detected by the plugin's main function; the
+ * `uamswp_fad_use_custom_tables` filter overrides the answer.
+ */
+function uamswp_fad_custom_tables_active(): bool
+{
+    return (bool) apply_filters('uamswp_fad_use_custom_tables', function_exists('acf_custom_database_tables'));
+}
+
 // Query custom table values
 /**
+ * The posts whose relationship field lists any of the values.
+ *
+ * Reads the custom table while ACF Custom Database Tables serves the field, and post meta once it
+ * is retired (uamswp_fad_relationship_meta_query()), so the blocks that call this need no change.
+ *
  * @param  string  $table_name
  * @param  string  $field_name
  * @param  array<mixed>  $query_values
@@ -360,6 +379,10 @@ if (! function_exists('partition')) {
  */
 function uamswp_custom_table_query($table_name, $field_name, $query_values): array
 {
+    if (! uamswp_fad_custom_tables_active()) {
+        return uamswp_fad_relationship_meta_query($table_name, $field_name, $query_values);
+    }
+
     // Declare the global wpdb variable
     /** @var wpdb $wpdb */
     global $wpdb;
@@ -394,6 +417,55 @@ function uamswp_custom_table_query($table_name, $field_name, $query_values): arr
     $post_ids = $wpdb->get_col($SQL);
 
     return array_map(uamswp_fad_str(...), $post_ids);
+}
+
+/**
+ * The posts whose relationship field, kept in post meta, lists any of the values.
+ *
+ * The post meta form of uamswp_custom_table_query(), for when ACF Custom Database Tables no longer
+ * serves provider and location fields. ACF stores a relationship as a serialized list of ID
+ * strings (`a:2:{i:0;s:3:"123";i:1;s:2:"45";}`), so each value is matched in quotes, which cannot
+ * hit a longer number the way the table query's bare LIKE can; the `i:123;` form is not matched
+ * because it is also how every list writes its own index keys. A field holding one ID is matched
+ * exactly. Only posts of the type the table belonged to are returned, in every status, as the
+ * table query does.
+ *
+ * @param  string  $table_name  The custom table the field lived in, which names the post type.
+ * @param  string  $field_name  The meta key.
+ * @param  array<mixed>  $query_values  The IDs to look for; empty and non-scalar values are skipped.
+ * @return array<string> The matching post IDs, ascending.
+ */
+function uamswp_fad_relationship_meta_query($table_name, $field_name, $query_values): array
+{
+    /** @var wpdb $wpdb */
+    global $wpdb;
+
+    $post_type = ['uamswp_physicians' => 'provider', 'uamswp_locations' => 'location'][$table_name] ?? '';
+    $matches = [];
+    $args = [$post_type, $field_name];
+
+    foreach ($query_values as $value) {
+        $value = uamswp_fad_str($value);
+
+        if ($value === '') {
+            continue;
+        }
+
+        $matches[] = 'm.meta_value LIKE %s OR m.meta_value = %s';
+        $args[] = '%'.$wpdb->esc_like('"'.$value.'"').'%';
+        $args[] = $value;
+    }
+
+    if ($post_type === '' || $matches === []) {
+        return [];
+    }
+
+    $sql = $wpdb->prepare(
+        "SELECT DISTINCT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE p.post_type = %s AND m.meta_key = %s AND (".implode(' OR ', $matches).') ORDER BY p.ID ASC',
+        ...$args
+    );
+
+    return array_map(uamswp_fad_str(...), (array) $wpdb->get_col($sql));
 }
 
 // Escape a provider name variant for an HTML text context

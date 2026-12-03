@@ -15,6 +15,10 @@ declare(strict_types=1);
  * of integers in one column. Both are found with direct SQL, so no query filter (editor groups,
  * FacetWP) can hide a linked record from the cleanup, and written back through ACF so the
  * custom-table plugin stores the value in its own format.
+ *
+ * Once ACF Custom Database Tables is retired (uamswp_fad_custom_tables_active() is false), the
+ * provider and location links are read from post meta like the others, and no custom-table row
+ * is deleted.
  */
 // The guard exits the process when ABSPATH is missing. A mutant of it exits the test child before any test runs,
 // so no test can score it; the guard is plain WordPress boilerplate with no logic to pin.
@@ -273,8 +277,16 @@ function uamswp_delete_cleanup_before_delete($post_id): void
 
     $id = (int) $post_id;
     $links = $map[$post_type];
+    // While ACF Custom Database Tables serves provider and location fields, their links and the
+    // post's own row are in its custom tables; once it is retired, the links are post meta and
+    // there is no row of its own to delete.
+    $tables_active = uamswp_fad_custom_tables_active();
 
-    uamswp_delete_cleanup_pending($id, $links['own_table']);
+    if ($tables_active) {
+
+        uamswp_delete_cleanup_pending($id, $links['own_table']);
+
+    }
 
     $targets = [];
 
@@ -292,9 +304,13 @@ function uamswp_delete_cleanup_before_delete($post_id): void
 
     }
 
-    foreach ($links['tables'] as [$table, $field]) {
+    foreach ($links['tables'] as [$table, $field, $linked_type]) {
 
-        foreach (uamswp_delete_cleanup_table_post_ids($table, $field, $id) as $linked_id) {
+        $linked_ids = $tables_active
+            ? uamswp_delete_cleanup_table_post_ids($table, $field, $id)
+            : uamswp_delete_cleanup_meta_post_ids($linked_type, $field, 'list', $id);
+
+        foreach ($linked_ids as $linked_id) {
 
             $targets[] = [$linked_id, $field, 'list'];
 
