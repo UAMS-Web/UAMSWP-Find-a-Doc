@@ -8,9 +8,18 @@
 // published copy at that ref is what callers run. Nothing else compares it with the template: an edit
 // to either leaves callers running a workflow that differs from the checked and documented one.
 //
-// WHAT IT READS. The template, the published file at a ref, and (when --ref is not given) the ref
-// the caller template (templates/ci.yml) pins in its `uses:` line. The published file comes from
-// raw.githubusercontent.com, which needs no token because the repository is public.
+// A published workflow can call another workflow of its own repository with a job-level
+// `uses: ./.github/workflows/<file>` (the mutation jobs moved to mutate.yml this way, UAMS-Web/uams-ci-workflows#100).
+// A caller never names that file, so it is not in the caller template, and a copy of ci.yml alone would
+// leave most of the chain unchecked. The set of files to copy is therefore read from the published file
+// itself: every workflow it calls (and every workflow those call) is compared with a template named
+// <stem>-reusable.yml beside the root template (mutate.yml is mutate-reusable.yml), and a called
+// workflow with no template is a finding.
+//
+// WHAT IT READS. The template, the published file at a ref, every workflow it calls at the same ref,
+// and (when --ref is not given) the ref the caller template (templates/ci.yml) pins in its `uses:`
+// line. The published files come from raw.githubusercontent.com, which needs no token because the
+// repository is public.
 //
 // WHAT IT REPORTS. A difference names both files, the first differing line, and whether the two
 // differ only in line endings. A published file it cannot read (a missing ref, a missing path, a
@@ -24,16 +33,20 @@
 //     node .claude/skills/code-quality/scripts/check-published-workflow.mjs [--ref <tag-or-commit>]
 //         [--repo <owner/name>] [--path <file>] [--template <file>] [--caller <file>]
 //         [--published-file <file>]
+//         [--published-dir <dir>]
 // --published-file reads the published copy from a local file instead of GitHub (an offline run,
-// or a clone of the published repository).
+// or a clone of the published repository). The workflows it calls are then read from --published-dir
+// (a directory holding them by file name), and without that option their copies are checked for
+// presence only, and the output says their bytes were not compared and ends with a PARTIAL line.
+// A called workflow that cannot be read is exit 2 even after a FAIL line has printed: the run could not tell, and the lines above it stand.
 //
 // EXIT CODES
-//     0  the published copy is identical to the template
-//     1  the published copy differs; the finding is printed
+//     0  the published copy is identical to the template, and so is every workflow it calls
+//     1  a published copy differs, or a called workflow has no template; the finding is printed
 //     2  the check did not run: a control failed, the pinned ref is unreadable, or the published file is unreadable
 
-import { readFileSync, realpathSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const PUBLISHED_REPO = 'UAMS-Web/uams-ci-workflows'
@@ -42,6 +55,52 @@ export const PUBLISHED_PATH = '.github/workflows/ci.yml'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_TEMPLATE = join(HERE, '..', 'templates', 'ci-reusable.yml')
 const DEFAULT_CALLER = join(HERE, '..', 'templates', 'ci.yml')
+
+/** The directory of workflows in a repository, and the prefix of a call to one of its own workflows. */
+export const WORKFLOWS_DIR = '.github/workflows'
+
+/**
+ * The workflow files a workflow calls in its own repository: a `uses: ./.github/workflows/<file>` at any indentation, or
+ * inside a flow mapping (`job: { uses: ... }`). A step can only use an action (`./.github/actions/...`), so the workflows
+ * directory in the value is what separates a call, and a commented line is nothing.
+ */
+export function calledWorkflows(text) {
+    const files = []
+    for (const line of text.split(/\r?\n/)) {
+        if (/^\s*#/.test(line)) continue
+        const match = line.match(/(?:^|[\s{,])uses:\s*["']?\.\/\.github\/workflows\/([\w.-]+\.ya?ml)["']?\s*(?:#.*|[,}].*)?$/)
+        if (match !== null && !files.includes(match[1])) files.push(match[1])
+    }
+    return files
+}
+
+/** The template a published workflow file is kept as: ci.yml is ci-reusable.yml, mutate.yml is mutate-reusable.yml. */
+export const templateName = (file) => file.replace(/\.ya?ml$/, '-reusable.yml')
+
+/**
+ * The workflows a template calls, walked through their own templates, that have no template copy in `dir`. Each entry
+ * names the called file and the template it would need. `read` returns a template's text and throws when it is absent.
+ */
+export function templateGaps(rootText, dir, read = (path) => readFileSync(path, 'utf8')) {
+    const gaps = []
+    const seen = new Set()
+    const queue = calledWorkflows(rootText)
+    while (queue.length > 0) {
+        const file = queue.shift()
+        if (seen.has(file)) continue
+        seen.add(file)
+        const template = join(dir, templateName(file))
+        let text
+        try {
+            text = read(template)
+        } catch {
+            gaps.push({ file, template })
+            continue
+        }
+        queue.push(...calledWorkflows(text))
+    }
+    return gaps
+}
 
 /** True for a release tag (vX.Y.Z) or a full commit hash: the only refs a caller may pin. */
 export const isReleaseRef = (ref) => /^v\d+\.\d+\.\d+$/.test(ref) || /^[0-9a-f]{40}$/.test(ref)
@@ -102,6 +161,18 @@ export function controlFailures() {
     if (pinnedRef('# uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v9.9.9\n') !== undefined) failed.push('a commented uses line was read as a pin')
     if (pinnedRef('x: y # uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v9.9.9\n') !== undefined) failed.push('a trailing comment was read as a pin')
     if (pinnedRef('    uses: "UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v1.2.3"\n') !== 'v1.2.3') failed.push('a quoted pin was misread')
+    const calls = ['jobs:', '  a:', '    uses: ./.github/workflows/mutate.yml', '  b:', '    uses: "./.github/workflows/mutate.yml" # again', '  c:', '    steps:', '      - uses: ./.github/actions/setup', '  # d:', '  #   uses: ./.github/workflows/commented.yml', '  e:', '    uses: org/repo/.github/workflows/other.yml@v1', ''].join('\n')
+    if (calledWorkflows(calls).join() !== 'mutate.yml') failed.push('the called workflows were not read as exactly mutate.yml from job-level own-repository calls')
+    const indented = ['jobs:', '    mutation:', '        uses: ./.github/workflows/mutate.yml', '    other: { uses: ./.github/workflows/b.yml, with: {} }', ''].join('\n')
+    if (calledWorkflows(indented).join() !== 'mutate.yml,b.yml') failed.push('a call at four-space indentation or in a flow mapping was not read')
+    if (templateName('mutate.yml') !== 'mutate-reusable.yml' || templateName('ci.yml') !== 'ci-reusable.yml') failed.push('a workflow file was not mapped to its template name')
+    const files = new Map([['x/ci-reusable.yml', calls], ['x/mutate-reusable.yml', 'jobs:\n  z:\n    uses: ./.github/workflows/deeper.yml\n']])
+    const gaps = templateGaps(calls, 'x', (path) => {
+        const text = files.get(path.replace(/\\/g, '/'))
+        if (text === undefined) throw new Error('absent')
+        return text
+    })
+    if (gaps.length !== 1 || gaps[0].file !== 'deeper.yml') failed.push('a workflow called through a template with no copy of its own was not reported')
     return failed
 }
 
@@ -171,6 +242,7 @@ export async function main(argv, out = (line) => console.log(line), fetchImpl = 
     }
     let published
     const local = option(argv, '--published-file')
+    const localDir = option(argv, '--published-dir')
     if (local !== undefined) {
         try {
             published = { bytes: readFileSync(local), url: local }
@@ -193,6 +265,61 @@ export async function main(argv, out = (line) => console.log(line), fetchImpl = 
     const findings = compare(templateBytes, published.bytes, { template: templatePath, published: `${repo}/${path}@${ref}` })
     for (const finding of findings) out(`FAIL: ${finding}`)
     if (findings.length === 0) out('check-published-workflow: clean (the published copy is identical to the template)')
+
+    // Every workflow the published file calls, and every workflow those call, at the same ref.
+    const templateDir = dirname(templatePath)
+    const seen = new Set([basename(path)])
+    let unread = 0
+    const queue = calledWorkflows(published.bytes.toString('utf8')).map((file) => [file, basename(path)])
+    while (queue.length > 0) {
+        const [file, caller] = queue.shift()
+        if (seen.has(file)) continue
+        seen.add(file)
+        const calledTemplate = join(templateDir, templateName(file))
+        const label = `${repo}/${WORKFLOWS_DIR}/${file}@${ref}`
+        let calledBytes
+        if (local !== undefined && localDir === undefined) {
+            out(`check-published-workflow: ${file} is called by ${caller}; its bytes were not compared (offline run with no --published-dir)`)
+            unread++
+            if (!existsSync(calledTemplate)) {
+                const finding = `${label} is called by ${caller} (uses: ./${WORKFLOWS_DIR}/${file}) and has no template: expected ${calledTemplate}`
+                out(`FAIL: ${finding}`)
+                findings.push(finding)
+            } else {
+                // Without the called bytes, the calls it makes are read from its template, so a gap below it is still found.
+                queue.push(...calledWorkflows(readFileSync(calledTemplate, 'utf8')).map((next) => [next, file]))
+            }
+            continue
+        }
+        if (local !== undefined) {
+            try {
+                calledBytes = readFileSync(join(localDir, file))
+            } catch (error) {
+                out(`check-published-workflow: cannot read the called workflow ${join(localDir, file)}: ${error.message}`)
+                return 2
+            }
+        } else {
+            const calledPublished = await readPublished({ repo, ref, path: `${WORKFLOWS_DIR}/${file}` }, fetchImpl)
+            if (calledPublished.error !== undefined) {
+                out(`check-published-workflow: ${calledPublished.error}`)
+                return 2
+            }
+            calledBytes = calledPublished.bytes
+        }
+        queue.push(...calledWorkflows(calledBytes.toString('utf8')).map((next) => [next, file]))
+        if (!existsSync(calledTemplate)) {
+            const finding = `${label} is called by ${caller} (uses: ./${WORKFLOWS_DIR}/${file}) and has no template: expected ${calledTemplate}`
+            out(`FAIL: ${finding}`)
+            findings.push(finding)
+            continue
+        }
+        out(`check-published-workflow: comparing ${calledTemplate} with ${label}`)
+        const calledFindings = compare(readFileSync(calledTemplate), calledBytes, { template: calledTemplate, published: label })
+        for (const finding of calledFindings) out(`FAIL: ${finding}`)
+        if (calledFindings.length === 0) out(`check-published-workflow: clean (${file} is identical to ${templateName(file)})`)
+        findings.push(...calledFindings)
+    }
+    if (unread > 0 && findings.length === 0) out(`check-published-workflow: PARTIAL: ${unread} called workflow(s) were not compared byte for byte; the clean line above covers the root file only`)
     return findings.length === 0 ? 0 : 1
 }
 

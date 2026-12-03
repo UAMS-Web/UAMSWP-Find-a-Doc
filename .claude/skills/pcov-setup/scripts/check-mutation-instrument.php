@@ -77,10 +77,16 @@ use Symfony\Component\Process\Process;
  * worth reading, never that it is correct.
  *
  * Delivered under `.claude/skills/pcov-setup/scripts/` (and the `.agents/skills/` copy) to
- * every repository with the `pest` profile. Finds the repository root by walking up for
- * `vendor/autoload.php`.
+ * every repository with the `pest` profile. Finds the repository root by walking up for the
+ * Composer autoloader, `autoload.php` in the vendor directory.
  *
- * Usage:  php .claude/skills/pcov-setup/scripts/check-mutation-instrument.php [--root=<path>] [--runner=<path>] [--source=<path>] [--arg=<value> ...] [argv0 ...]
+ * The vendor directory is Composer's `config.vendor-dir` from the root `composer.json`
+ * (default `vendor`), so a repository whose `vendor/` is committed runtime code and whose dev
+ * dependencies install elsewhere is measured where Pest actually is. `--vendor-dir=` overrides
+ * it for an unusual layout, and the pest binary is read from `config.bin-dir` (default
+ * `<vendor-dir>/bin`).
+ *
+ * Usage:  php .claude/skills/pcov-setup/scripts/check-mutation-instrument.php [--root=<path>] [--vendor-dir=<path>] [--runner=<path>] [--source=<path>] [--arg=<value> ...] [argv0 ...]
  *         (default argv0: the repo's pest binary; default runner: the installed plugin; default
  *         source: the first PHP file under the directory phpunit.xml's source or coverage
  *         include names, else src/, includes/ or app/; --arg adds an argument to the probe
@@ -109,6 +115,7 @@ $runnerOverride = null;
 $rootOverride = null;
 
 $sourceOverride = null;
+$vendorDirOverride = null;
 $probeArguments = [];
 
 foreach ($arguments as $index => $argument) {
@@ -117,6 +124,9 @@ foreach ($arguments as $index => $argument) {
         unset($arguments[$index]);
     } elseif (str_starts_with($argument, '--source=')) {
         $sourceOverride = substr($argument, strlen('--source='));
+        unset($arguments[$index]);
+    } elseif (str_starts_with($argument, '--vendor-dir=')) {
+        $vendorDirOverride = normalizeDirectory(substr($argument, strlen('--vendor-dir=')));
         unset($arguments[$index]);
     } elseif (str_starts_with($argument, '--arg=')) {
         $probeArguments[] = substr($argument, strlen('--arg='));
@@ -131,28 +141,37 @@ $arguments = array_values($arguments);
 
 $root = $rootOverride !== null && is_dir($rootOverride)
     ? (realpath($rootOverride) ?: $rootOverride)
-    : findRepositoryRoot(__DIR__);
+    : findRepositoryRoot(__DIR__, $vendorDirOverride);
 
 if ($root === null || $root === false) {
-    fwrite(STDERR, "check-mutation-instrument: vendor/autoload.php not found above this script; run composer install in the repository root (or pass --root=).\n");
+    fwrite(STDERR, "check-mutation-instrument: the Composer autoloader (autoload.php in the vendor directory, vendor/ unless composer.json sets config.vendor-dir) was not found above this script; run composer install in the repository root (or pass --root= and --vendor-dir=).\n");
 
     exit(2);
 }
 
-$autoload = $root.'/vendor/autoload.php';
+try {
+    $vendorDir = $vendorDirOverride ?? composerDirectory($root, 'vendor-dir') ?? 'vendor';
+    $binDir = $vendorDirOverride !== null ? $vendorDir.'/bin' : composerDirectory($root, 'bin-dir') ?? $vendorDir.'/bin';
+} catch (RuntimeException $exception) {
+    fwrite(STDERR, 'check-mutation-instrument: '.$exception->getMessage()."\n");
+
+    exit(2);
+}
+
+$autoload = underRoot($root, $vendorDir).'/autoload.php';
 
 if (! is_file($autoload)) {
-    fwrite(STDERR, "check-mutation-instrument: vendor/autoload.php is missing under {$root}; run composer install.\n");
+    fwrite(STDERR, "check-mutation-instrument: {$vendorDir}/autoload.php is missing under {$root}; run composer install (the vendor directory is config.vendor-dir in composer.json, or --vendor-dir=).\n");
 
     exit(2);
 }
 
 require $autoload;
 
-$runnerPath = $runnerOverride ?? $root.'/vendor/pestphp/pest-plugin-mutate/src/Tester/MutationTestRunner.php';
+$runnerPath = $runnerOverride ?? underRoot($root, $vendorDir).'/pestphp/pest-plugin-mutate/src/Tester/MutationTestRunner.php';
 
 if (! is_file($runnerPath)) {
-    fwrite(STDERR, "check-mutation-instrument: pest-plugin-mutate is not installed; nothing measured.\n");
+    fwrite(STDERR, "check-mutation-instrument: pest-plugin-mutate is not installed under {$vendorDir}/; nothing measured.\n");
 
     exit(2);
 }
@@ -163,10 +182,10 @@ $guarded = str_contains($runnerSource, 'canLaunchMutantProcess');
 $candidates = $arguments;
 
 if ($candidates === []) {
-    $candidates = ['vendor/bin/pest'];
+    $candidates = [$binDir.'/pest'];
 
     if (DIRECTORY_SEPARATOR !== '/') {
-        $candidates[] = str_replace('/', DIRECTORY_SEPARATOR, 'vendor/bin/pest');
+        $candidates[] = str_replace('/', DIRECTORY_SEPARATOR, $binDir.'/pest');
     }
 }
 
@@ -245,18 +264,36 @@ echo "Still read the score itself for SURVIVORS: zero survivors on an unhardened
 exit(0);
 
 /**
- * Walk up from `$start` until a directory holding `vendor/autoload.php` is found.
+ * Walk up from `$start` until a directory holding a Composer autoloader is found: in the vendor
+ * directory the override names, else the one its composer.json configures, else `vendor`.
  *
  * @param  string  $start  Directory to begin walking from
+ * @param  string|null  $vendorDirOverride  The --vendor-dir value, normalized
  * @return string|null Absolute repository root, or null when none is found
  */
-function findRepositoryRoot(string $start): ?string
+function findRepositoryRoot(string $start, ?string $vendorDirOverride): ?string
 {
     $dir = $start;
 
     while (true) {
-        if (is_file($dir.DIRECTORY_SEPARATOR.'vendor'.DIRECTORY_SEPARATOR.'autoload.php')) {
-            return $dir;
+        $candidates = $vendorDirOverride !== null ? [$vendorDirOverride] : ['vendor'];
+
+        if ($vendorDirOverride === null) {
+            try {
+                $configured = composerDirectory($dir, 'vendor-dir');
+            } catch (RuntimeException $exception) {
+                $configured = null;
+            }
+
+            if ($configured !== null) {
+                array_unshift($candidates, $configured);
+            }
+        }
+
+        foreach ($candidates as $candidate) {
+            if (is_file(underRoot($dir, $candidate).'/autoload.php')) {
+                return $dir;
+            }
         }
 
         $parent = dirname($dir);
@@ -267,6 +304,67 @@ function findRepositoryRoot(string $start): ?string
 
         $dir = $parent;
     }
+}
+
+/**
+ * Read a directory setting from the root composer.json `config` block.
+ *
+ * @param  string  $root  Repository root
+ * @param  string  $key  `vendor-dir` or `bin-dir`
+ * @return string|null The normalized directory, or null when composer.json is absent or does not set it
+ *
+ * @throws RuntimeException when composer.json exists and is not valid JSON
+ */
+function composerDirectory(string $root, string $key): ?string
+{
+    $path = $root.'/composer.json';
+
+    if (! is_file($path)) {
+        return null;
+    }
+
+    $data = json_decode((string) file_get_contents($path), true);
+
+    if (! is_array($data)) {
+        throw new RuntimeException("{$path} is not valid JSON, so config.{$key} cannot be read");
+    }
+
+    $value = $data['config'][$key] ?? null;
+
+    return is_string($value) && trim($value) !== '' ? normalizeDirectory($value) : null;
+}
+
+/**
+ * Normalize a directory setting: forward slashes, no leading `./`, no trailing slash.
+ *
+ * @param  string  $directory  The configured directory
+ * @return string The normalized directory, `vendor` when nothing is left
+ */
+function normalizeDirectory(string $directory): string
+{
+    $directory = str_replace('\\', '/', trim($directory));
+
+    while (str_starts_with($directory, './')) {
+        $directory = substr($directory, 2);
+    }
+
+    $directory = rtrim($directory, '/');
+
+    return $directory === '' ? 'vendor' : $directory;
+}
+
+/**
+ * Resolve a configured directory against the root, leaving an absolute one alone.
+ *
+ * @param  string  $root  Repository root
+ * @param  string  $directory  A normalized directory, relative to the root or absolute
+ * @return string The path
+ */
+function underRoot(string $root, string $directory): string
+{
+    $absolute = str_starts_with($directory, '/') || preg_match('/^[A-Za-z]:\//', $directory) === 1;
+
+    return $absolute ? $directory : $root.'/'.$directory;
 }
 
 /**
