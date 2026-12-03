@@ -24,9 +24,10 @@ declare(strict_types=1);
  * WHEN A REPOSITORY RUNS IT. Every repository whose Unit suite loads Patchwork with a non-empty
  * `redefinable-internals` list, as a plain CI job beside the mutation job: the exposure is the pair, so a
  * repository that lists no internal, or does not load Patchwork, has nothing for it to read (its control
- * then exits 2, below). It stays in CI until antecedent/patchwork#230 is fixed in a release the
- * repository installs; the control is what says so, because it exits 2 once the rewrite stops joining
- * lines, and that is the signal to remove the job.
+ * then exits 2, below). It stays in CI while the repository installs a release before
+ * antecedent/patchwork 2.2.6, which carries the fix for antecedent/patchwork#230; the control is what
+ * says so, because it exits 2 once the rewrite stops joining lines, and that is the signal to remove
+ * the job.
  *
  * THE CONTROL, run before any file is read: a snippet with the joining shape (`array_values(array_filter(`
  * with the first argument on the next line) must lose a line under the rewrite, and the same call on one
@@ -39,8 +40,9 @@ declare(strict_types=1);
  * up from its own path for that file, or takes `--root=`.
  *
  * Measured against antecedent/patchwork 2.2.3 on Windows 11 and PHP 8.4 in a scratch project with
- * `redefinable-internals: ["array_filter"]` (UAMS-Web/uams-claude-skills#859); other platforms and
- * Patchwork releases are not measured here.
+ * `redefinable-internals: ["array_filter"]` (UAMS-Web/uams-claude-skills#859), where it exits 1 and
+ * reports -1 for the split call; against 2.2.6 in the same project the control exits 2. Other platforms
+ * and Patchwork releases are not measured here.
  *
  * Exits 0 when no file changes length, 1 naming each file that does, and 2 when the check could not run.
  */
