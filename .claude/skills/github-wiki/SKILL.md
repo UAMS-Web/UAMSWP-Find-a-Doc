@@ -117,6 +117,31 @@ These patterns come from the example wikis that read well (NullAway, Sniffnet) a
 - **Version marking:** begin a page that depends on a release with `Written against vX.Y.Z.`, and mark a behavior added later with `Since vX.Y.Z`. When a problem is fixed, move its troubleshooting entry to a *Fixed* section naming the release instead of deleting it (AWS ParallelCluster's known-issues pages do this). Without a marker, stale pages read as current: Hystrix's (2017) and Guava's (2016) do.
 - **Bump the markers before the tag, not after it.** When the wiki publishes on a release, the release republishes whatever `main` says, so a footer still naming the previous release goes live with the new one. Before cutting `vX.Y.Z`, merge a change that sets the footer to `Written against vX.Y.Z.`, and does the same on each page the release's changes leave accurate: a page whose subject the release changed keeps its old marker until it is rewritten. A release has gone out with every page and the footer still naming the previous one, and needed a follow-up change and a republish by hand (observed on `UAMS-Web/statamic-multisite-forms`, v0.5.0 published over v0.4.2 markers).
 
+## Check the pages before the publish step
+
+`scripts/check-wiki-current.mjs` (UAMS-Web/uams-claude-skills#910) fails a publish run when a page is behind the release or still holds template text. It reads every `.md` page in `docs/wiki/` except those whose names start with `_`, and fails when a page:
+
+- has no `Written against` line (`Written against vX.Y.Z.`, or ``Written against the unreleased `main` branch.``);
+- names a version whose major.minor is older than the release, so a patch release forces no edit;
+- names a version that no release in the repository carries;
+- holds the template's placeholder text (`Replace this ...`, or the template's name).
+
+It prints the page count first, exits `1` with one `FAIL:` line per finding, and exits `2` when it could not run (no folder, no page, no release with `--require-release`), so an empty run cannot read as a pass. It runs after the release is published, so it cannot stop a tag: it fails the publish run, and the wiki published earlier stays up.
+
+Run it as a step before the publish step, with the tags fetched and the release named:
+
+```yaml
+      - uses: actions/checkout@<pinned commit>
+        with:
+          fetch-depth: 0
+      - name: Check the pages are current
+        env:
+          RELEASE: ${{ github.event.release.tag_name }}
+        run: node .claude/skills/github-wiki/scripts/check-wiki-current.mjs --require-release --release "$RELEASE"
+```
+
+The tag name goes through `env`, never into the script text, because a tag name can carry shell syntax. On a manual run `RELEASE` is empty and the highest version tag stands in. `--require-release` makes a checkout that fetched no tags fail rather than skip the version comparison. A pre-release name such as `v1.6.0-rc1` is read as `v1.6.0`, and a pre-release tag is not a release a page may name. The script exits `2` on a flag it does not know, and takes each value as the next argument (`--release v1.6.0`, not `--release=v1.6.0`). A page that says `Written against the unreleased \`main\` branch.` passes the version rules by design, since the line is the author's claim; the line must start a line, appear once and sit outside a code block.
+
 ## Before a page merges
 
 The pages are durable records in the repository, so the repository's own rules apply to them as to any document:

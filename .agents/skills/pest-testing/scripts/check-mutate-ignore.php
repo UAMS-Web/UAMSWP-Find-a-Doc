@@ -100,7 +100,8 @@ declare(strict_types=1);
  *     once. Paths default to those of `app`, `src` and `tests` that exist under the
  *     project root. The root is the working directory; MUTATE_IGNORE_ROOT overrides it.
  *     MUTATE_IGNORE_PLUGIN_DIR points at the plugin, default
- *     `<root>/vendor/pestphp/pest-plugin-mutate`. MUTATE_IGNORE_EOL (`\n` or `\r\n`)
+ *     `<vendor-dir>/pestphp/pest-plugin-mutate`, where the vendor directory is Composer's
+ *     `config.vendor-dir` from the root `composer.json` (`vendor` when unset). MUTATE_IGNORE_EOL (`\n` or `\r\n`)
  *     overrides the runtime separator so each branch of the line-map test can be
  *     exercised on either platform.
  *
@@ -253,11 +254,57 @@ function lineMapIsLive(string $pluginDir): bool
 }
 
 /**
- * The installed plugin version, read from Composer's record.
+ * The Composer vendor directory for a root: `config.vendor-dir` from its `composer.json`, or `vendor`.
+ *
+ * A repository whose `vendor/` holds committed runtime code and whose development tools install elsewhere
+ * (`vendor-dir` set to `vendor-dev`) has the plugin under that directory, so reading `<root>/vendor` reports a
+ * plugin that is installed as missing. A relative setting resolves against the root; an absolute one is kept.
+ *
+ * @return array{path: string, error: string|null} The directory, or an error when composer.json is not valid JSON
  */
-function installedVersion(string $root): string
+function mutateIgnoreVendorDir(string $root): array
 {
-    $installed = $root.'/vendor/composer/installed.json';
+    $file = $root.'/composer.json';
+
+    if (! is_file($file)) {
+        return ['path' => $root.'/vendor', 'error' => null];
+    }
+
+    $data = json_decode((string) file_get_contents($file), true);
+
+    if (! is_array($data)) {
+        return ['path' => $root.'/vendor', 'error' => "{$file} is not valid JSON, so config.vendor-dir cannot be read"];
+    }
+
+    $value = $data['config']['vendor-dir'] ?? null;
+
+    if (! is_string($value) || trim($value) === '') {
+        return ['path' => $root.'/vendor', 'error' => null];
+    }
+
+    $directory = str_replace('\\', '/', trim($value));
+
+    while (str_starts_with($directory, './')) {
+        $directory = substr($directory, 2);
+    }
+
+    $directory = rtrim($directory, '/');
+
+    if ($directory === '') {
+        return ['path' => $root.'/vendor', 'error' => null];
+    }
+
+    $absolute = str_starts_with($directory, '/') || preg_match('/^[A-Za-z]:\//', $directory) === 1;
+
+    return ['path' => $absolute ? $directory : $root.'/'.$directory, 'error' => null];
+}
+
+/**
+ * The installed plugin version, read from Composer's record under the vendor directory.
+ */
+function installedVersion(string $vendorDir): string
+{
+    $installed = $vendorDir.'/composer/installed.json';
     $json = is_file($installed) ? file_get_contents($installed) : false;
     $data = is_string($json) ? json_decode($json, true) : null;
     $packages = is_array($data) ? ($data['packages'] ?? $data) : [];
@@ -649,7 +696,22 @@ function scanSource(string $source, string $label, array $known, bool $lineMapLi
 function checkMutateIgnore(array $argv): int
 {
     $root = getenv('MUTATE_IGNORE_ROOT') ?: (string) getcwd();
-    $pluginDir = getenv('MUTATE_IGNORE_PLUGIN_DIR') ?: $root.'/vendor/pestphp/pest-plugin-mutate';
+    $pluginDir = getenv('MUTATE_IGNORE_PLUGIN_DIR');
+    $vendorPath = $root.'/vendor';
+
+    if (! $pluginDir) {
+        $vendor = mutateIgnoreVendorDir($root);
+
+        if ($vendor['error'] !== null) {
+            fwrite(STDERR, "check-mutate-ignore: {$vendor['error']}\n");
+
+            return 2;
+        }
+
+        $vendorPath = $vendor['path'];
+        $pluginDir = $vendorPath.'/pestphp/pest-plugin-mutate';
+    }
+
     $mutatorDir = $pluginDir.'/src/Mutators';
 
     if (! is_dir($mutatorDir)) {
@@ -690,7 +752,7 @@ function checkMutateIgnore(array $argv): int
 
     $visitor = $pluginDir.'/src/Support/NodeVisitor.php';
     $hash = is_file($visitor) ? (string) hash_file('sha256', $visitor) : 'missing';
-    $version = installedVersion($root);
+    $version = installedVersion($vendorPath);
     $lineMapLive = lineMapIsLive($pluginDir);
 
     echo 'check-mutate-ignore: parsing model measured against pest-plugin-mutate '.MEASURED_VERSION.' (NodeVisitor sha256 '.MEASURED_NODE_VISITOR_SHA256.")\n";
