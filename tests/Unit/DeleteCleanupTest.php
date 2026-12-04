@@ -88,6 +88,9 @@ final class DeleteCleanupTest extends UnitTestCase
         defined('ARRAY_A') || define('ARRAY_A', 'ARRAY_A');
 
         $GLOBALS['wpdb'] = $this->db;
+
+        // ACF Custom Database Tables is serving provider and location fields unless a test says otherwise.
+        when('uamswp_fad_custom_tables_active')->justReturn(true);
     }
 
     protected function tearDown(): void
@@ -150,6 +153,39 @@ final class DeleteCleanupTest extends UnitTestCase
         expect('update_field')->once()->with('physician_locations', [40], 30);
 
         uamswp_delete_cleanup_before_delete(12);
+    }
+
+    public function test_with_the_custom_tables_retired_a_deleted_location_leaves_provider_lists_kept_in_post_meta(): void
+    {
+        when('uamswp_fad_custom_tables_active')->justReturn(false);
+        when('get_post_type')->justReturn('location');
+
+        $lookups = [];
+        when('uamswp_delete_cleanup_meta_post_ids')->alias(function (string $type, string $key, string $shape, int $id) use (&$lookups): array {
+            $lookups[] = [$type, $key, $shape, $id];
+
+            return $key === 'physician_locations' ? [30] : [];
+        });
+        expect('uamswp_delete_cleanup_table_post_ids')->never();
+        when('get_field')->justReturn(['12', '40']);
+        expect('update_field')->once()->with('physician_locations', [40], 30);
+
+        uamswp_delete_cleanup_before_delete(12);
+
+        $this->assertContains(['provider', 'physician_locations', 'list', 12], $lookups);
+    }
+
+    public function test_with_the_custom_tables_retired_no_custom_table_row_is_deleted(): void
+    {
+        when('uamswp_fad_custom_tables_active')->justReturn(false);
+        when('get_post_type')->justReturn('provider');
+        $this->links([]);
+
+        uamswp_delete_cleanup_before_delete(12);
+        uamswp_delete_cleanup_after_delete(12);
+
+        $this->assertSame([], uamswp_delete_cleanup_pending());
+        $this->assertSame([], $this->db->deleted);
     }
 
     public function test_a_post_type_that_is_not_a_provider_or_location_touches_nothing(): void
