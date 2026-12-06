@@ -60,8 +60,12 @@ on:
         description: Space-separated paths the mutate job selects changed PHP files from, the paths `composer mutate` passes to --path.
         type: string
         default: src
+      mutate-php-ini-values:
+        description: PHP ini settings for the mutation jobs, in the form setup-php's ini-values input takes, such as zend.assertions=1, pcre.jit=0 (UAMS-Web/uams-ci-workflows#123). The Load PCOV step of mutate-coverage and of each mutate shard writes them to php.ini, which every later PHP process in that job reads, so the parallel workers and the mutant processes get them too. Each job prints the value PHP reports for every setting named. The default, empty, sets nothing. It reaches no other job.
+        type: string
+        default: ''
       mutate-shards:
-        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a value that is not a whole number of 1 or more fails the run. The default 1 runs one job, as before; a pull request or a push mutates only the changed files in one job whatever this is.
+        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a plan clamped to one job still mutates only the files under mutate-paths; a value that is not a whole number of 1 or more fails the run. The default 1 runs one job, as before; a pull request or a push mutates only the changed files in one job whatever this is.
         type: number
         default: 1
       mutate-shared-coverage:
@@ -357,11 +361,20 @@ jobs:
         with:
           php-version: ${{ steps.php.outputs.minor }}
           coverage: pcov
+          ini-values: ${{ inputs.mutate-php-ini-values }}
       - name: Check PCOV is loaded
         if: steps.gate.outputs.shared == 'true'
+        env:
+          INI_VALUES: ${{ inputs.mutate-php-ini-values }}
         run: |
-          php -m | tr -d '\015' | grep -qix pcov || { echo "::error::PCOV is not loaded after setup-php coverage: pcov"; exit 1; }
+          php -m | tr -d '\015' | grep -ix pcov >/dev/null || { echo "::error::PCOV is not loaded after setup-php coverage: pcov"; exit 1; }
           php -r 'echo "PCOV ", phpversion("pcov"), " on PHP ", PHP_VERSION, PHP_EOL;'
+          # `mutate-php-ini-values` (UAMS-Web/uams-ci-workflows#123): print what PHP reports for each setting named.
+          while IFS= read -r setting; do
+            name=$(printf '%s' "${setting%%=*}" | tr -d ' \t\015')
+            if [ -z "$name" ]; then continue; fi
+            php -r 'echo $argv[1], " is ", var_export(ini_get($argv[1]), true), PHP_EOL;' "$name"
+          done <<< "$(printf '%s' "$INI_VALUES" | tr ',' '\n')"
       - name: Set up the WordPress integration environment
         if: steps.gate.outputs.shared == 'true' && inputs.mutate-wordpress
         uses: $/.github/actions/wordpress-integration
@@ -532,10 +545,19 @@ jobs:
         with:
           php-version: ${{ steps.php.outputs.minor }}
           coverage: pcov
+          ini-values: ${{ inputs.mutate-php-ini-values }}
       - name: Check PCOV is loaded
+        env:
+          INI_VALUES: ${{ inputs.mutate-php-ini-values }}
         run: |
-          php -m | tr -d '\015' | grep -qix pcov || { echo "::error::PCOV is not loaded after setup-php coverage: pcov"; exit 1; }
+          php -m | tr -d '\015' | grep -ix pcov >/dev/null || { echo "::error::PCOV is not loaded after setup-php coverage: pcov"; exit 1; }
           php -r 'echo "PCOV ", phpversion("pcov"), " on PHP ", PHP_VERSION, PHP_EOL;'
+          # `mutate-php-ini-values` (UAMS-Web/uams-ci-workflows#123): print what PHP reports for each setting named.
+          while IFS= read -r setting; do
+            name=$(printf '%s' "${setting%%=*}" | tr -d ' \t\015')
+            if [ -z "$name" ]; then continue; fi
+            php -r 'echo $argv[1], " is ", var_export(ini_get($argv[1]), true), PHP_EOL;' "$name"
+          done <<< "$(printf '%s' "$INI_VALUES" | tr ',' '\n')"
       - name: Report pinned and installed PHP
         shell: bash
         env:
@@ -570,7 +592,9 @@ jobs:
           SHARD_OF: ${{ matrix.shard.of }}
           SHARD_PATHS: ${{ matrix.shard.paths }}
         run: |
-          if [ "$SHARD_OF" -gt 1 ]; then
+          # A planned shard carries its files, including the one shard a count clamped to a single file leaves
+          # (UAMS-Web/uams-ci-workflows#121); only the one-leg shortcut, with no files, falls through to the event.
+          if [ -n "$SHARD_PATHS" ] || [ "$SHARD_OF" -gt 1 ]; then
             if [ -z "$SHARD_PATHS" ]; then
               echo "::error::Shard $((SHARD_ID + 1)) of $SHARD_OF has no files, so it would mutate everything."
               exit 1
@@ -735,7 +759,7 @@ jobs:
         env:
           MODE: ${{ steps.select.outputs.mode }}
         run: |
-          if [ "$MODE" = "changed" ] && sed "s/$(printf '\033')\[[0-9;]*m//g" mutate.log | grep -Eq '(^|[^0-9])0 Mutations for 0 Files created' \
+          if [ "$MODE" = "changed" ] && grep -Eq '(^|[^0-9])0 Mutations for 0 Files created' <<< "$(sed "s/$(printf '\033')\[[0-9;]*m//g" mutate.log)" \
             && php -r 'exit(extension_loaded("pcov") && ini_get("pcov.enabled") ? 0 : 1);'; then
             echo "The changed files produced no mutants: they hold no code a mutator changes, so there is nothing to test."
             exit 0

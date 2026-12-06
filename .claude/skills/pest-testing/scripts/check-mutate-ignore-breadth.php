@@ -88,7 +88,7 @@ declare(strict_types=1);
  *     project's code. A path named on the command line is read even when it is such a
  *     directory, or is inside one. MUTATE_IGNORE_ROOT
  *     overrides the root and MUTATE_IGNORE_VENDOR_DIR the vendor directory, default
- *     `<root>/vendor`, whose `autoload.php` and `pestphp/pest-plugin-mutate` are read.
+ *     Composer's `config.vendor-dir` from the root `composer.json` (`vendor` when unset), whose `autoload.php` and `pestphp/pest-plugin-mutate` are read.
  *
  * EXIT
  *     0  no annotation flagged outside the baseline, and the controls passed
@@ -121,6 +121,52 @@ const BREADTH_DEFAULT_BASELINE = 'tests/mutate-ignore-breadth.baseline.json';
 const BREADTH_SKIPPED_DIRECTORIES = ['vendor', 'node_modules'];
 const BREADTH_CONTROL_MUTATOR = 'GreaterToGreaterOrEqual';
 const BREADTH_CONTROL_OTHER = 'PlusToMinus';
+
+/**
+ * The Composer vendor directory for a root: `config.vendor-dir` from its `composer.json`, or `vendor`.
+ *
+ * A repository whose `vendor/` holds committed runtime code and whose development tools install elsewhere
+ * (`vendor-dir` set to `vendor-dev`) has the plugin under that directory, so reading `<root>/vendor` reports a
+ * plugin that is installed as missing. A relative setting resolves against the root; an absolute one is kept.
+ *
+ * @return array{path: string, error: string|null} The directory, or an error when composer.json is not valid JSON
+ */
+function mutateIgnoreVendorDir(string $root): array
+{
+    $file = $root.'/composer.json';
+
+    if (! is_file($file)) {
+        return ['path' => $root.'/vendor', 'error' => null];
+    }
+
+    $data = json_decode((string) file_get_contents($file), true);
+
+    if (! is_array($data)) {
+        return ['path' => $root.'/vendor', 'error' => "{$file} is not valid JSON, so config.vendor-dir cannot be read"];
+    }
+
+    $value = $data['config']['vendor-dir'] ?? null;
+
+    if (! is_string($value) || trim($value) === '') {
+        return ['path' => $root.'/vendor', 'error' => null];
+    }
+
+    $directory = str_replace('\\', '/', trim($value));
+
+    while (str_starts_with($directory, './')) {
+        $directory = substr($directory, 2);
+    }
+
+    $directory = rtrim($directory, '/');
+
+    if ($directory === '') {
+        return ['path' => $root.'/vendor', 'error' => null];
+    }
+
+    $absolute = str_starts_with($directory, '/') || preg_match('/^[A-Za-z]:\//', $directory) === 1;
+
+    return ['path' => $absolute ? $directory : $root.'/'.$directory, 'error' => null];
+}
 
 /**
  * Stop with exit code 2, which every caller reads as "could not run" rather than clean.
@@ -590,7 +636,17 @@ foreach (array_slice($argv, 1) as $argument) {
 }
 
 $root = getenv('MUTATE_IGNORE_ROOT') ?: (string) getcwd();
-$vendor = getenv('MUTATE_IGNORE_VENDOR_DIR') ?: $root.'/vendor';
+$vendor = getenv('MUTATE_IGNORE_VENDOR_DIR');
+
+if (! $vendor) {
+    $vendorConfig = mutateIgnoreVendorDir($root);
+
+    if ($vendorConfig['error'] !== null) {
+        breadthFail($vendorConfig['error']);
+    }
+
+    $vendor = $vendorConfig['path'];
+}
 $mutatorDir = $vendor.'/pestphp/pest-plugin-mutate/src/Mutators';
 
 if (! is_file($vendor.'/autoload.php') || ! is_dir($mutatorDir)) {

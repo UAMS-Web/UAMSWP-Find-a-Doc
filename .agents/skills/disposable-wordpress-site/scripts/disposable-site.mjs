@@ -18,6 +18,7 @@
 //     node .claude/skills/disposable-wordpress-site/scripts/disposable-site.mjs <plugin-checkout>
 //     node .../disposable-site.mjs <plugin-checkout> --ajax <action> [--ajax-data key=value ...]
 //     node .../disposable-site.mjs <plugin-checkout> --hold
+//     node .../disposable-site.mjs <plugin-checkout> --startup-timeout <seconds>
 //
 // Without `--hold` it starts the site, activates the plugin, optionally posts the AJAX action to
 // `wp-admin/admin-ajax.php`, prints what came back, and removes the site. With `--hold` it prints
@@ -41,7 +42,11 @@ import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PLAYGROUND_VERSION = '3.1.64';
-const READY_TIMEOUT_MS = 180_000;
+// How long to wait for the site, unless --startup-timeout says otherwise. A start on a Windows 11
+// machine with Node 22.22.3 took 207 seconds, past the former limit of 180 (UAMS-Web/uams-claude-skills#1037).
+// 420 is about twice that one measurement, for a slower machine or a first download, and leaves room
+// inside a ten-minute command limit. A Playground process that exits ends the wait at once.
+export const DEFAULT_STARTUP_TIMEOUT_S = 420;
 const STOP_GRACE_MS = 8_000;
 
 /**
@@ -110,16 +115,25 @@ export function nodeWarning(version) {
   return `Node ${version} is below 24.18.0, which the dependencies of @wp-playground/cli@${PLAYGROUND_VERSION} declare (npm reports EBADENGINE); if the site does not come up, try Node 24.18 or newer`;
 }
 
-/** Parse argv into `{ plugin, ajax, ajaxData, hold, port }`, or `{ error }`. */
+/** The line for a site that did not come up: the limit that was hit, or that Playground ended first. */
+export function startupFailure(port, seconds, exit) {
+  const failed = `the site did not come up on port ${port}`;
+
+  return exit === null
+    ? `${failed} within ${seconds} seconds, the startup limit; raise it with --startup-timeout <seconds>`
+    : `${failed}: Playground ended (${exit}) before the ${seconds} second startup limit`;
+}
+
+/** Parse argv into `{ plugin, ajax, ajaxData, hold, port, startupTimeout }`, or `{ error }`. */
 export function parseArgs(argv) {
-  const out = { plugin: null, ajax: null, ajaxData: [], hold: false, port: null };
+  const out = { plugin: null, ajax: null, ajaxData: [], hold: false, port: null, startupTimeout: DEFAULT_STARTUP_TIMEOUT_S };
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
 
     if (arg === '--hold') {
       out.hold = true;
-    } else if (arg === '--ajax' || arg === '--ajax-data' || arg === '--port') {
+    } else if (arg === '--ajax' || arg === '--ajax-data' || arg === '--port' || arg === '--startup-timeout') {
       const value = argv[++i];
 
       if (value === undefined || value.startsWith('--')) {
@@ -134,6 +148,12 @@ export function parseArgs(argv) {
         }
 
         out.ajaxData.push(value);
+      } else if (arg === '--startup-timeout') {
+        out.startupTimeout = Number(value);
+
+        if (!/^[0-9]+$/.test(value) || out.startupTimeout < 1) {
+          return { error: '--startup-timeout takes a whole number of seconds, 1 or more' };
+        }
       } else {
         out.port = Number(value);
 
@@ -350,9 +370,10 @@ export async function run(argv, log = console.log) {
 
   try {
     const started = Date.now();
+    const ended = () => child.exitCode !== null || child.signalCode !== null;
     let up = false;
 
-    while (Date.now() - started < READY_TIMEOUT_MS && child.exitCode === null) {
+    while (Date.now() - started < args.startupTimeout * 1000 && !ended()) {
       if (/Ready! WordPress is running/.test(output) && (await listening(port))) {
         up = true;
         break;
@@ -362,7 +383,9 @@ export async function run(argv, log = console.log) {
     }
 
     if (!up) {
-      log(`disposable-site: the site did not come up on port ${port}`);
+      const exit = !ended() ? null : child.signalCode !== null ? `signal ${child.signalCode}` : `exit ${child.exitCode}`;
+
+      log(`disposable-site: ${startupFailure(port, args.startupTimeout, exit)}`);
       log(`--- full Playground output ---\n${output.trim()}\n--- end of output ---`);
 
       return 1;

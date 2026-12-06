@@ -127,6 +127,33 @@ arch('controllers')
     ->toHaveSuffix('Controller');
 ```
 
+An `arch()` rule keeps a structural decision true after the person who made it has moved on. Three uses recur:
+
+- **A namespace that must not use a framework class or function.** Code meant to run without the framework, or without the network, says so as a rule.
+- **Add-on code that must not reach into the host site.** The add-on's namespace must not use the host application's classes.
+- **Shipped plugin code that must not call `die`, `eval` or `var_dump`.**
+
+**Pair every rule with a control.** A rule that matches nothing (a namespace misspelled, a class moved) passes, and a green result reads as proof the rule works. For each rule, add a second `arch()` case that asserts the rule's matcher does see a known violation, so a rule that matches nothing fails the control:
+
+```php
+arch('the sync classes use no framework class')
+    ->expect('Vendor\Package\Sync')
+    ->not->toUse(['Illuminate', 'curl_init']);
+
+// Controls: the matcher sees a framework class and a function call where one is used
+arch('the boundary check sees a framework class where one is used')
+    ->expect(ServiceProvider::class)
+    ->toUse('Illuminate');
+
+arch('the boundary check sees a function call where one is made')
+    ->expect(Client::class)
+    ->toUse('http_build_query');
+```
+
+The control names a class known to contain the forbidden reference, for each kind of name in the rule (a namespace prefix and a function need one each). [`tests/Unit/BusinessProfile/BoundaryTest.php`](https://github.com/UAMS-Web/aether-listings-management/blob/main/tests/Unit/BusinessProfile/BoundaryTest.php) in `UAMS-Web/aether-listings-management` is the worked example.
+
+**The limit:** `arch()` is static and reads direct references only. A class name built in a string, or reached by dynamic dispatch, is not seen. A green arch test is not a behavior guarantee, and it does not count toward mutation testing.
+
 ### Test Sharding
 
 Split tests across parallel processes for faster CI runs.
@@ -326,6 +353,7 @@ It builds a scratch git worktree of the pull request, outside the checkout, and 
 
 - **It reports and never gates.** A failure against the base is information for the reviewer, so the job succeeds once the report exists. It fails only when it cannot do the comparison: the base does not resolve, the scratch tree cannot be built or installed, the runner writes no results, or a test file did not run.
 - **The test side is laid over the base whole.** Changed support files under `tests/` (`tests/Pest.php`, fixtures, helpers) keep the pull request's version beside the changed tests, because they are part of what the tests say: a helper a new test calls is not a behavior of the source. The report lists every support file laid over and every source file left at base, so a reader can see where the line was drawn.
+- **Pest is run from Composer's bin directory**: `config.bin-dir`, else `<config.vendor-dir>/bin`, else `vendor/bin`. `--bin <runner>` replaces the path (UAMS-Web/uams-claude-skills#1014).
 - **Dependencies are installed in the scratch tree** (`composer install` by default; `--install <command>` or `--install none`), never linked from the checkout. A linked `vendor/` makes Pest load the donor tree's bootstrap, the trap the `worktrees` rule describes.
 - **Cases are attributed by the file Pest records on each case**, so `describe` blocks and datasets, which Pest logs in nested suites without a `file`, count toward their file. A class-based file is matched by the class it declares.
 - **A run that is interrupted** (SIGINT or SIGTERM) removes its scratch worktree before exiting; a SIGKILL cannot be caught, and `git worktree prune` clears what one leaves.

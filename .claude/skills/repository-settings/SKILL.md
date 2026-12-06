@@ -19,7 +19,7 @@ description: >-
   Edit it there, not here; the next sync overwrites this copy.
   Delivered to this repository through the profile(s): core.
 -->
-<!-- cspell:ignore Larastan Packagist -->
+<!-- cspell:ignore Larastan Packagist slurpfile -->
 
 # Repository settings
 
@@ -69,6 +69,7 @@ One row per setting the checker reads, in the order it reads them. *Public* and 
 | `default_workflow_permissions` | write | write | organization Actions settings | Every target reads `write`. Each of the seven shared workflow templates declares its own `permissions:`, so the default reaches only a workflow that declares none. See *Proposals*. |
 | `can_approve_pull_request_reviews` | true | true | organization Actions settings | Every target reads true. No ruleset requires an approving review (`pre-merge-check`), so an approval from a workflow gates nothing. See *Proposals*. |
 | `run_remote_ci` | not visible | visible | organization variable `RUN_REMOTE_CI`, scoped to private repositories | Private repositories validate with the local CI runner and keep their Actions jobs behind this variable (`local-ci`). It does not reach a public repository, whose remote jobs run on every pull request (`UAMS-Web/uamswp-migration-api#7`). |
+| `ci_workflow_gate` | not applicable | no ci.yml or ci.yml disabled or gated | the repository's `.github/workflows/ci.yml`, and its registration in Actions settings | A private repository validates with the local runner, so its `ci.yml` is deleted, disabled, or reads `RUN_REMOTE_CI`; a copy that names none runs the whole chain on every pull request while the variable is off (`UAMS-Web/uams-claude-skills#1016`, measured on a repository made from the plugin template: 25 jobs on three operating systems). The checker reads the file's text for the name and does not judge where the gate sits. A public repository runs its chain on every pull request, so the row does not apply. |
 | `pull_request_secrets` | not used or in both stores | not used or in both stores | repository secrets, or an organization secret | A pull request Dependabot opens reads the Dependabot secrets store, not the Actions one. So a secret a pull-request workflow reads, `COMPOSER_AUTH_TOKEN` for the private submodules and packages, is set in both, or Dependabot's runs fail where everyone else's pass (`UAMS-Web/uams-statamic-archive#2657`). The checker knows only the names in `PULL_REQUEST_SECRETS`. |
 | `vulnerability_alerts` | enabled | enabled | organization code security configuration | Both configurations turn Dependabot alerts on. |
 | `automated_security_fixes` | enabled | enabled | organization code security configuration, or the repository | Every target reads enabled, and one public target reads it paused, which the checker reports as `paused`. "Dependabot only" turns them on, and "GitHub recommended" leaves them `not_set`, so on a public repository the repository's own setting decides. |
@@ -155,6 +156,67 @@ Straight after the switch to public:
 12. **Require the three checks, and turn update-branch on**, through the `code-quality` skill's ruleset, once the workflows are on `main` (`UAMS-Web/uamswp-migration-api#7`, `UAMS-Web/aether-wordpress-importer-cleanup#12`, `UAMS-Web/uams-statamic#337`).
 13. **Confirm a workflow actually runs**, from a run on a pull request, not from the settings. On the new `wordpress-importer`, Actions ran no workflow on 2026-10-26 although the API and the settings page both read enabled, as recorded in #358's *Why*.
 14. **Run the checker** against the new repository: every departure it prints is a setting the move did not recreate.
+
+## Merging a security advisory fix
+
+A fix developed in a repository security advisory's temporary private fork is merged from the advisory page, and on a repository the organization rulesets reach that page reports the merge as blocked: it listed four rules (restrict deletions, block force pushes, require a pull request, require status checks) and disabled **Merge pull request** with "These changes may only be merged by someone that can bypass branch protections." Status checks do not run in a temporary private fork, so a required check can never report there. Decided on `UAMS-Web/uams-claude-skills#810` (2026-12-04): an organization owner adds a temporary `OrganizationAdmin` bypass to the organization rulesets, merges, and removes it at once. No ruleset keeps a bypass actor otherwise; a permanent one was rejected, because an admin could then skip the pull request requirement on any merge.
+
+**Which rules actually block the merge is not measured.** GitHub's documentation says branch protection is not enforced on an advisory merge, while the advisory page reported the merge as blocked. A measurement needed a throwaway repository, and advisories with temporary private forks are documented for public repositories only, so it was dropped with the decision. The procedure therefore adds the bypass to every organization ruleset that reaches the repository, not only the required-checks ones.
+
+**The settings scripts cannot make this change, by design.** `apply-addon-settings.mjs` and `apply-repository-settings.mjs` never use `admin:org`, and their write guard refuses any path outside the one named repository, `orgs/UAMS-Web/rulesets` included (a control in the script checks that refusal on every run). A bypass on an organization ruleset is the owner's change, made by hand with a token holding `admin:org`. What guards it instead is the order below: a read before the write that stops on anything unexpected, the removal straight after the merge whatever the merge did, a read-back that must show every list empty and the rules as saved, and the ruleset history, which records each version with its actor. The 2026-11-17 merge left that trace: the bypass was added to all four rulesets between 10:52 and 10:53 CT and removed by 10:54 (read 2026-12-04, taken to be that merge and not confirmed by a record of the merge itself).
+
+The organization owner runs these steps, in order, from any checkout:
+
+1. **List the rulesets that reach the repository's default branch, with where each comes from.** This read needs no `admin:org`:
+
+   ```bash
+   gh api 'repos/UAMS-Web/<repo>/rules/branches/main?per_page=100' --jq '[.[] | [.ruleset_source_type, .ruleset_id]] | unique'
+   ```
+
+   Read on 2026-12-04: `aether-search` gives `[["Organization",24525022],["Organization",24525074],["Organization",26449671],["Organization",26449830]]`, and `uams-claude-skills` gives the first two. An entry whose source type is `Repository` comes from a ruleset the repository carries alone; the decision does not cover it, so stop and ask before going on.
+
+2. **Save each organization ruleset, and stop unless every bypass list is empty.** These steps use `jq` alongside `gh`. Put the organization ids from step 1 in the `IDS` array; the array form loops once per id under both `bash` and `zsh`, where a space-separated string loops once in `zsh`:
+
+   ```bash
+   IDS=(24525022 24525074 26449671 26449830)
+   for id in "${IDS[@]}"; do gh api "orgs/UAMS-Web/rulesets/$id" > "ruleset-$id.before.json" && printf '%s ' "$id" && jq -c '.bypass_actors' "ruleset-$id.before.json"; done
+   ```
+
+   Each line must end in `[]`. A ruleset that already has a bypass actor is a state nobody recorded: writing over it in step 3 or emptying it in step 6 would lose it. The saved files are the copy to compare and, if needed, restore from.
+
+3. **Add the bypass to each ruleset**:
+
+   ```bash
+   for id in "${IDS[@]}"; do gh api -X PUT "orgs/UAMS-Web/rulesets/$id" --input - <<< '{"bypass_actors":[{"actor_id":1,"actor_type":"OrganizationAdmin","bypass_mode":"always"}]}' --jq '[.id, (.bypass_actors | length)] | @tsv'; done
+   ```
+
+   Each line must print the id and `1`. GitHub's documentation ignores `actor_id` for `OrganizationAdmin` and lists every field of the update as optional, so a body naming only `bypass_actors` is meant to leave the rules unchanged; that has not been measured here.
+
+4. **Read each ruleset back with the read that step 7 relies on**, and check it shows the bypass and the same rules:
+
+   ```bash
+   for id in "${IDS[@]}"; do printf '%s ' "$id"; gh api "orgs/UAMS-Web/rulesets/$id" | jq -c --slurpfile b "ruleset-$id.before.json" '[(.bypass_actors | map(.actor_type)), (.rules == $b[0].rules)]'; done
+   ```
+
+   Each line must print `[["OrganizationAdmin"],true]`. This shows the read can see a bypass actor, so the empty lists in step 7 mean a removal and not a read that cannot see one (GitHub returns `bypass_actors` only to a caller with write access to the ruleset). A `false` means the update changed the rules: restore them from the saved file before merging.
+
+5. **Merge the fix from the advisory page.** Publishing the advisory is a separate act.
+
+6. **Remove the bypass from each ruleset, straight after the merge**, whether or not the merge worked:
+
+   ```bash
+   for id in "${IDS[@]}"; do gh api -X PUT "orgs/UAMS-Web/rulesets/$id" --input - <<< '{"bypass_actors":[]}' --jq '[.id, (.bypass_actors | length)] | @tsv'; done
+   ```
+
+7. **Read every ruleset back and check that no bypass actor remains:**
+
+   ```bash
+   for id in "${IDS[@]}"; do printf '%s ' "$id"; gh api "orgs/UAMS-Web/rulesets/$id" | jq -c --slurpfile b "ruleset-$id.before.json" '[.bypass_actors, (.rules == $b[0].rules)]'; done
+   ```
+
+   The expected value on every line is `[[],true]`, and the number of lines must equal the number of ids in `IDS`. Step 4 showed the same read returning a bypass actor. Any line that does not read `[[],true]` means a bypass is still in place or a rule changed: repeat step 6 for that id, or restore its rules from the saved file, before doing anything else.
+
+8. **Let the version-bump pull request run the checks.** The merge in step 5 put the fix on `main` with no check having run on it. The follow-up pull request that bumps the version and cuts the release is an ordinary pull request under rulesets with no bypass, so its required checks, and the gate's local run where remote CI is off, are the first checks on the code as merged. Read their result before the release is cut.
 
 ## Running the checker
 
