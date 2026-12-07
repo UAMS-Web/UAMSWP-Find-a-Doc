@@ -487,13 +487,73 @@ function runGh(array $cmd, ?string $cwd): array
     return [proc_close($process), $stdout, $stderr];
 }
 
+/**
+ * Read a directory setting from the root composer.json `config` block, with forward slashes and no
+ * leading `./` or trailing slash.
+ *
+ * @return string|null The directory, or null when composer.json is absent or does not set it
+ *
+ * @throws RuntimeException when composer.json exists and is not valid JSON
+ */
+function composerDirectory(string $root, string $key): ?string
+{
+    $path = $root.'/composer.json';
+
+    if (! is_file($path)) {
+        return null;
+    }
+
+    $data = json_decode((string) file_get_contents($path), true);
+
+    if (! is_array($data)) {
+        throw new RuntimeException("{$path} is not valid JSON, so config.{$key} cannot be read");
+    }
+
+    $value = $data['config'][$key] ?? null;
+
+    if (! is_string($value)) {
+        return null;
+    }
+
+    $directory = str_replace('\\', '/', trim($value));
+
+    while (substr($directory, 0, 2) === './') {
+        $directory = substr($directory, 2);
+    }
+
+    $directory = rtrim($directory, '/');
+
+    return $directory === '' ? null : $directory;
+}
+
+/**
+ * Resolve a configured directory against the root, leaving an absolute one alone.
+ */
+function underRoot(string $root, string $directory): string
+{
+    $absolute = substr($directory, 0, 1) === '/' || preg_match('/^[A-Za-z]:\//', $directory) === 1;
+
+    return $absolute ? $directory : $root.'/'.$directory;
+}
+
+/**
+ * Walk up from `$start` until a directory holding a Composer autoloader (in the vendor directory its
+ * composer.json configures, else `vendor`) or a phpunit config is found.
+ */
 function findRepositoryRoot(string $start): ?string
 {
     $dir = realpath($start) ?: $start;
 
     while (true) {
+        try {
+            $configured = composerDirectory($dir, 'vendor-dir');
+        } catch (RuntimeException $exception) {
+            $configured = null;
+        }
+
         if (
-            is_file($dir.'/vendor/autoload.php')
+            ($configured !== null && is_file(underRoot($dir, $configured).'/autoload.php'))
+            || is_file($dir.'/vendor/autoload.php')
             || is_file($dir.'/phpunit.xml')
             || is_file($dir.'/phpunit.xml.dist')
         ) {

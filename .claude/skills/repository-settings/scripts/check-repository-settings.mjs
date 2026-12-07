@@ -147,6 +147,20 @@ function requiredChecksProperty(s) {
     return `property ${values.join(', ') || 'none'}${missing.length > 0 ? `, not required: ${missing.join(', ')}` : ''}${extra.length > 0 ? `, required without a value: ${extra.join(', ')}` : ''}`
 }
 
+/**
+ * Whether a private repository's `ci.yml` can run the chain while the organization variable `RUN_REMOTE_CI` is off
+ * (UAMS-Web/uams-claude-skills#1016). A public repository runs its chain on every pull request, so the row does not apply.
+ * Gated means the file names the variable; this reads the file's text and does not judge where the gate sits.
+ */
+function ciWorkflowGate(s) {
+    if (visibilityOf(s) === 'public') return 'not applicable'
+    if (s.ci_workflow_status === undefined) return 'not read'
+    if (s.ci_workflow_status === 404) return 'no ci.yml'
+    if (s.ci_workflow?.state !== 'active') return 'ci.yml disabled'
+    const text = Buffer.from(s.ci_workflow_file?.content ?? '', 'base64').toString('utf8')
+    return text.includes('RUN_REMOTE_CI') ? 'gated' : 'runs without the switch'
+}
+
 function pullRequestSecrets(s) {
     const actions = names(s.actions_secrets)
     const dependabot = names(s.dependabot_secrets)
@@ -179,6 +193,7 @@ export const BASELINE = [
     { id: 'default_workflow_permissions', read: (s) => s.workflow?.default_workflow_permissions, expect: { public: 'write', private: 'write' } },
     { id: 'can_approve_pull_request_reviews', read: (s) => s.workflow?.can_approve_pull_request_reviews, expect: { public: true, private: true } },
     { id: 'run_remote_ci', read: (s) => (names(s.organization_variables).includes('RUN_REMOTE_CI') ? 'visible' : 'not visible'), expect: { public: 'not visible', private: 'visible' } },
+    { id: 'ci_workflow_gate', read: ciWorkflowGate, expect: { public: 'not applicable', private: ['no ci.yml', 'ci.yml disabled', 'gated'] } },
     { id: 'pull_request_secrets', read: pullRequestSecrets, expect: { public: ['not used', 'in both stores'], private: ['not used', 'in both stores'] } },
     { id: 'vulnerability_alerts', read: (s) => status(s.vulnerability_alerts_status, 'enabled', 'disabled'), expect: { public: 'enabled', private: 'enabled' } },
     { id: 'automated_security_fixes', read: (s) => (s.automated_security_fixes?.enabled ? (s.automated_security_fixes.paused ? 'paused' : 'enabled') : 'disabled'), expect: { public: 'enabled', private: 'enabled' } },
@@ -265,6 +280,9 @@ export function matchingSnapshot(visibility) {
         rules,
         properties: [{ property_name: RULESET_PROPERTY, value: 'base' }, ...(isPublic ? [{ property_name: CHECKS_PROPERTY, value: ['pr-body', 'ci-aggregate'] }] : [])],
         dependabot_yml_status: 200,
+        ci_workflow_status: 200,
+        ci_workflow: { state: 'active' },
+        ci_workflow_file: { content: Buffer.from("if: vars.RUN_REMOTE_CI == 'true'\n").toString('base64') },
     }
 }
 
@@ -288,6 +306,13 @@ export function controlFailures(baseline = BASELINE) {
         paused.automated_security_fixes.paused = true
         if (!departures(paused, baseline).some((item) => item.id === 'automated_security_fixes')) failed.push(`paused security updates on a ${visibility} snapshot were not reported`)
     }
+    // an unguarded, active ci.yml is a departure on a private repository and none on a public one
+    const unguarded = structuredClone(matchingSnapshot('private'))
+    unguarded.ci_workflow_file = { content: Buffer.from('on: pull_request\n').toString('base64') }
+    if (!departures(unguarded, baseline).some((item) => item.id === 'ci_workflow_gate')) failed.push('an unguarded ci.yml on a private snapshot was not reported')
+    const unguardedPublic = structuredClone(matchingSnapshot('public'))
+    unguardedPublic.ci_workflow_file = unguarded.ci_workflow_file
+    if (departures(unguardedPublic, baseline).length !== 0) failed.push('an unguarded ci.yml on a public snapshot was reported')
     const leak = structuredClone(matchingSnapshot('public'))
     leak.actions_secrets.secrets.push({ name: 'COMPOSER_AUTH_TOKEN' })
     if (!departures(leak, baseline).some((item) => item.id === 'pull_request_secrets')) failed.push('an Actions-only pull-request secret was not reported')
@@ -394,6 +419,12 @@ export function readSnapshot(gh, fullName) {
         const yml = code(`${base}/contents/.github/dependabot.yml`)
         return yml === 404 ? code(`${base}/contents/.github/dependabot.yaml`) : yml
     }
+    // the `ci.yml` workflow: its registration state, and its text when it exists
+    const ciWorkflow = () => {
+        const status = code(`${base}/actions/workflows/ci.yml`)
+        if (status === 404) return { ci_workflow_status: 404 }
+        return { ci_workflow_status: status, ci_workflow: json(`${base}/actions/workflows/ci.yml`), ci_workflow_file: json(`${base}/contents/.github/workflows/ci.yml`) }
+    }
     try {
         const repo = json(base)
         const branch = repo.default_branch ?? 'main'
@@ -411,6 +442,7 @@ export function readSnapshot(gh, fullName) {
                 rules: json(`${base}/rules/branches/${branch}`),
                 properties: array(`${base}/properties/values`),
                 dependabot_yml_status: dependabotFile(),
+                ...ciWorkflow(),
             },
         }
     } catch (error) {

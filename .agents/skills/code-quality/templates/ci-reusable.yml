@@ -1,7 +1,7 @@
 name: CI chain
 
-# cspell:ignore vitest vite mktemp esac
-# vitest and vite are the names of inputs and of the tools they switch on, and mktemp is the command a step runs, so none can be reworded.
+# cspell:ignore vitest vite mktemp esac isready
+# vitest and vite are the names of inputs and of the tools they switch on, mktemp is the command a step runs and isready is part of the name pg_isready, so none can be reworded.
 
 # Template: .claude/skills/code-quality/templates/ci-reusable.yml in UAMS-Web/uams-claude-skills,
 # published as .github/workflows/ci.yml in UAMS-Web/uams-ci-workflows (UAMS-Web/uams-claude-skills#485).
@@ -131,6 +131,19 @@ name: CI chain
 # runs with a JUnit report and the skip-baseline and slowest-class checks, and any other command runs as given with
 # those two checks skipped, since it writes no report.
 #
+# `pest-postgres-image` gives the `pest` job a PostgreSQL service (UAMS-Web/uams-claude-skills#1007): the image named,
+# on 127.0.0.1 port 5432, with the role `pest-postgres-user` and the database `pest-postgres-database`, and no password.
+# The suite points at it through its own phpunit.xml or env file, and a `pest-command` does any step the suite needs
+# first, such as writing an application key. Empty, the default, starts nothing. The service is Linux only. The
+# `changed-tests` and `mutate` jobs have no database, so a suite that needs one keeps those as jobs of its own and
+# passes `mutate: false`, since the chain's `mutate` job is on unless told otherwise.
+#
+# Those two jobs stay with the caller by decision (UAMS-Web/uams-claude-skills#1042), not by oversight. One caller,
+# UAMS-Web/roll-call, needed a database for them when this was decided. Its `changed-tests` job also needs an
+# install step that writes an env file and a key for the base tree, its mutation run reports on demand where the
+# chain's `mutate` job gates, and it keeps other jobs beside the call whatever the chain does. A second such caller
+# is a reason to look again.
+#
 # The final `result` job `needs:` every job, runs `if: always()`, and fails unless each needed job succeeded.
 # A needed job reports `skipped` only when its input switched it off, and that is the one skip it accepts.
 
@@ -177,8 +190,12 @@ on:
         description: The timeout, in minutes, of the mutate job on a pull request or a push, which mutates the whole of every changed PHP file (UAMS-Web/uams-ci-workflows#59). A change to a large file, such as one of about 3,800 mutants, needs more than the default. A value above 360, the longest job GitHub runs, is clamped to 360. A scheduled or manually dispatched run takes mutate-full-timeout-minutes instead.
         type: number
         default: 45
+      mutate-php-ini-values:
+        description: PHP ini settings for the mutation jobs, in the form setup-php's ini-values input takes, such as zend.assertions=1, pcre.jit=0 (UAMS-Web/uams-ci-workflows#123). The Load PCOV step of mutate-coverage and of each mutate shard writes them to php.ini, which every later PHP process in that job reads, so the parallel workers and the mutant processes get them too. Each job prints the value PHP reports for every setting named. The default, empty, sets nothing. It reaches no other job.
+        type: string
+        default: ''
       mutate-shards:
-        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a value that is not a whole number of 1 or more fails the run. The default 1 runs one job, as before; a pull request or a push mutates only the changed files in one job whatever this is.
+        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a plan clamped to one job still mutates only the files under mutate-paths; a value that is not a whole number of 1 or more fails the run. The default 1 runs one job, as before; a pull request or a push mutates only the changed files in one job whatever this is.
         type: number
         default: 1
       mutate-ignore-paths:
@@ -281,6 +298,18 @@ on:
         description: The command the pest job runs (UAMS-Web/uams-claude-skills#607). The default, composer test, runs with a JUnit report and the skip-baseline and slowest-class checks that read it; any other command runs as given and those two checks are skipped, because no report is written.
         type: string
         default: composer test
+      pest-postgres-image:
+        description: A postgres image, such as postgres:17, that the pest job starts as a database service on 127.0.0.1 port 5432 (UAMS-Web/uams-claude-skills#1007). The default, empty, starts no service. The service is Linux only, so a pest job that also asks for a Windows or macOS leg fails there. Only the pest job gets it; the changed-tests and mutate jobs have no database, and a suite that needs one for them keeps those jobs in the caller (decided on UAMS-Web/uams-claude-skills#1042; the header comment says why).
+        type: string
+        default: ''
+      pest-postgres-user:
+        description: The role pest-postgres-image creates. It has no password, because the service accepts every connection and lives only for the job.
+        type: string
+        default: postgres
+      pest-postgres-database:
+        description: The database pest-postgres-image creates.
+        type: string
+        default: postgres
       global-test-symbols:
         description: Run the Global test symbols step of the pest job (UAMS-Web/uams-claude-skills#612). It runs check-global-test-symbols.php from the pest-testing skill, which guards `pest --parallel`. Pass false in a repository that does not receive that skill.
         type: boolean
@@ -318,7 +347,7 @@ on:
         type: boolean
         default: false
       guard-patterns:
-        description: Extra patterns for the guard job, extended regular expressions separated by spaces or newlines, matched against each tracked path. They add to the built-in ones (wp-config.php, .sql, .csv, .tsv, .xlsx, .env, .pem, .key) and never replace them.
+        description: Extra patterns for the guard job, extended regular expressions separated by spaces or newlines, matched against each tracked path. They add to the built-in ones (wp-config.php, .sql, .csv, .tsv, .xlsx, .env, .pem, .key) and never replace them. A tracked .env.example is the one name the built-in .env pattern lets through.
         type: string
         default: ''
       dev-lint:
@@ -414,6 +443,19 @@ jobs:
 
       # Fails, naming the file, when a copy of a shared workflow differs from its template. A repository with no copy passes.
       - run: node .claude/skills/synced-files/scripts/check-workflow-copies.mjs
+
+      # Fails, naming each patch file, when a locked uams-web/patches-* package declares a patch that
+      # patches.lock.json does not record (UAMS-Web/uams-claude-skills#1064). A repository that locks no
+      # such package passes, and so does one that does not carry the script.
+      - name: Registered patches
+        shell: bash
+        run: |
+          script=.claude/skills/upstream-patch-lifecycle/scripts/check-registered-patches.mjs
+          if [ -f "$script" ]; then
+            node "$script"
+          else
+            echo "::notice::$script is not in this repository, so registered patches were not checked."
+          fi
 
   no-emoji:
     name: No emoji in durable records (${{ matrix.os }})
@@ -605,6 +647,7 @@ jobs:
       mutate-ignore-paths: ${{ inputs.mutate-ignore-paths }}
       mutate-parallel: ${{ inputs.mutate-parallel }}
       mutate-paths: ${{ inputs.mutate-paths }}
+      mutate-php-ini-values: ${{ inputs.mutate-php-ini-values }}
       mutate-shards: ${{ inputs.mutate-shards }}
       mutate-shared-coverage: ${{ inputs.mutate-shared-coverage }}
       mutate-submodules: ${{ inputs.mutate-submodules }}
@@ -630,7 +673,32 @@ jobs:
       matrix:
         os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' pest ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' pest ') && '["ubuntu-latest","windows-latest"]' || inputs.linux-only && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
     timeout-minutes: 20
+    # An empty image starts no service, so a caller that passes no pest-postgres-image gets none, and neither does a leg
+    # off Linux, where GitHub runs no service container. The health check asks over TCP: the image's first-start server
+    # listens on its socket only, so a socket check would pass before the server the suite connects to is up. It names the
+    # role and database, since without them it connects as root and the server logs a failed connection every time.
+    services:
+      postgres:
+        image: ${{ matrix.os == 'ubuntu-latest' && inputs.pest-postgres-image || '' }}
+        env:
+          POSTGRES_USER: ${{ inputs.pest-postgres-user }}
+          POSTGRES_DB: ${{ inputs.pest-postgres-database }}
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U ${{ inputs.pest-postgres-user }} -d ${{ inputs.pest-postgres-database }}"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
+      # A leg with no service would otherwise fail on a connection error that names no cause.
+      - name: PostgreSQL needs a Linux leg
+        if: inputs.pest-postgres-image != '' && matrix.os != 'ubuntu-latest'
+        shell: bash
+        run: |
+          echo "::error::pest-postgres-image starts a service on Linux only; keep the pest job off Windows and macOS (linux-only, all-platform-jobs, windows-jobs)"
+          exit 1
       - uses: actions/checkout@v7
       - name: Read the PHP pin
         id: php
@@ -903,7 +971,7 @@ jobs:
           coverage: pcov
       - name: Check PCOV is loaded
         run: |
-          php -m | tr -d '\015' | grep -qix pcov || { echo "::error::PCOV is not loaded after setup-php coverage: pcov"; exit 1; }
+          php -m | tr -d '\015' | grep -ix pcov >/dev/null || { echo "::error::PCOV is not loaded after setup-php coverage: pcov"; exit 1; }
           php -r 'echo "PCOV ", phpversion("pcov"), " on PHP ", PHP_VERSION, PHP_EOL;'
       - name: Report pinned and installed PHP
         shell: bash
@@ -1059,13 +1127,15 @@ jobs:
           if [ -z "$files" ]; then echo "::error::git ls-files listed no tracked files, so the guard checked nothing"; exit 1; fi
           echo "Checking $(printf '%s\n' "$files" | wc -l | tr -d ' ') tracked paths against: $pattern"
           status=0
-          bad=$(printf '%s\n' "$files" | grep -E -- "$pattern") || status=$?
-          if [ "$status" -eq 0 ]; then
+          matched=$(printf '%s\n' "$files" | grep -E -- "$pattern") || status=$?
+          if [ "$status" -gt 1 ]; then echo "::error::grep could not run the guard pattern (status $status): $pattern"; exit 1; fi
+          # A tracked .env.example is a template with no values, so it is not a secret; every other name the pattern matches still fails (UAMS-Web/uams-claude-skills#1006).
+          bad=$(printf '%s\n' "$matched" | grep -v -E -- '(^|/)\.env\.example$' || true)
+          if [ -n "$bad" ]; then
             echo "::error::Tracked secret or personal-data file(s) detected:"
             echo "$bad"
             exit 1
           fi
-          if [ "$status" -ne 1 ]; then echo "::error::grep could not run the guard pattern (status $status): $pattern"; exit 1; fi
           echo "No tracked path matches."
 
   dev-lint:

@@ -3,13 +3,11 @@ name: Synced checks
 # cspell:ignore shivammathur
 
 # Delivered by the sync, not copied by hand. The sync writes this file into every target that
-# takes the `statamic-package` profile and rewrites it on every run when it differs, so the two
-# jobs below exist from a repository's first sync and cannot drift from the files they check.
+# takes the `statamic-package` profile and rewrites it on every run when it differs, so the jobs
+# below exist from a repository's first sync and cannot drift from the files they check.
 # A hand edit is overwritten by the next sync: change the template in UAMS-Web/uams-claude-skills,
 # `shared/.claude/skills/synced-files/templates/synced-checks.yml`, and let the sync bring it.
 #
-# - `Synced files (no hand-edited rules or skills)` runs the synced-files skill's checker, which
-#   fails, naming the file, when a file the sync manages was edited by hand.
 # - `Mutation instrument (a mutant child can launch)` runs the pcov-setup skill's check, which
 #   fails when `pest --mutate` could not launch a mutant child. Such a run scores every mutant
 #   killed, so a green mutation score would mean nothing. It installs the locked dependencies
@@ -18,11 +16,21 @@ name: Synced checks
 #   composer script runs that script instead, which is how it scopes the probe child to the
 #   suites its own mutation run uses (UAMS-Web/uams-claude-skills#463).
 #
-# Both job names are required-status-check contexts in the repository's ruleset, by that exact
-# string, and match the names the add-ons' own `ci.yml` copies already carry. Renaming a job here
-# means changing every ruleset that requires it. Job names must stay unique across the workflows
-# in a repository: remove a repository's own copy of either job from its `ci.yml` once this file
-# has landed there, or two jobs report the same context.
+# - `Registered patches (every declared patch is recorded)` runs the upstream-patch-lifecycle
+#   skill's check, which fails, naming each patch file, when a locked `uams-web/patches-*` package
+#   declares a patch that `patches.lock.json` does not record. Such a patch is not applied, and
+#   `composer install` still succeeds. The job reads the committed lock files and installs nothing,
+#   and passes a repository that locks no patches package (UAMS-Web/uams-claude-skills#1060).
+#
+# The synced-files check is not here. The shared chain runs it, in the `synced-files` job of the
+# reusable workflow a repository's `ci.yml` calls, and that job reports into the chain's result
+# (UAMS-Web/uams-claude-skills#1040). A `statamic-package` target that does not call the chain has
+# no synced-files check in Actions until it does, or carries the job in a workflow of its own.
+#
+# The jobs here are not required-status-check contexts by this workflow's say: whether a ruleset
+# names one is each repository's setting. Job names must stay unique across the workflows in a
+# repository: remove a repository's own copy of a job from its `ci.yml`, or two jobs report
+# under one name.
 #
 # Gated on RUN_REMOTE_CI like the rest of CI: each job carries
 # `if: vars.RUN_REMOTE_CI != 'false'`, so a private repository, where the variable is `false`,
@@ -51,21 +59,6 @@ permissions:
   contents: read
 
 jobs:
-  synced-files:
-    name: Synced files (no hand-edited rules or skills)
-    if: vars.RUN_REMOTE_CI != 'false'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-
-      # Fails, naming the file, when a synced rule or skill was edited by hand.
-      - run: node .claude/skills/synced-files/scripts/check-synced-files.mjs
-
   mutation-instrument:
     name: Mutation instrument (a mutant child can launch)
     if: vars.RUN_REMOTE_CI != 'false'
@@ -93,3 +86,17 @@ jobs:
           else
             php .claude/skills/pcov-setup/scripts/check-mutation-instrument.php
           fi
+
+  registered-patches:
+    name: Registered patches (every declared patch is recorded)
+    if: vars.RUN_REMOTE_CI != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - run: node .claude/skills/upstream-patch-lifecycle/scripts/check-registered-patches.mjs

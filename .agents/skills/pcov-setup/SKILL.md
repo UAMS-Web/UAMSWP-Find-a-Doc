@@ -408,7 +408,7 @@ The last line must print PCOV's version and `pcov.directory=[.]`. Then prefix th
 
 ## Coverage population and instrument scripts
 
-PHP helpers ship under [`scripts/`](scripts/) with this skill and sync into every Pest repository (`.claude/skills/pcov-setup/scripts/` and the matching `.agents/skills/` copy). They walk up from their own path for `vendor/autoload.php` or a phpunit config, so they run from a primary checkout or a worktree without editing.
+PHP helpers ship under [`scripts/`](scripts/) with this skill and sync into every Pest repository (`.claude/skills/pcov-setup/scripts/` and the matching `.agents/skills/` copy). They walk up from their own path for `vendor/autoload.php` or a phpunit config, so they run from a primary checkout or a worktree without editing. Where `composer.json` sets `config.vendor-dir` or `config.bin-dir`, they find the autoloader, Pest and Patchwork there (UAMS-Web/uams-claude-skills#1014).
 
 | Script | What it answers |
 | --- | --- |

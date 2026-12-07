@@ -10,15 +10,26 @@
 # `phpcs` and `phpversion` are the tool and the PHP function the same ci-reusable.yml names (the phpcs job and
 # its inputs, the coverage steps), and `strtolower` is the PHP function inside the Pest mutator name
 # `UnwrapStrtolower` that the pcov-setup skill quotes (UAMS-Web/uams-claude-skills#839).
+# `esac`, `gsub`, `inrun`, `inscore`, `intests` and `perfile` are the shell keyword, the awk built-in and the awk and
+# shell variable names in the mutate-reusable.yml mutate job, also a byte copy of a published workflow, and
+# `PATHEXT` is the Windows environment variable the pest-testing changed-tests-against-base.mjs script reads
+# (UAMS-Web/uams-claude-skills#1008).
 ampcode
 cntrl
+esac
 frontmatter
+gsub
+inrun
+inscore
+intests
 Larastan
 laravel
 Livewire
 multisite
 Packagist
+PATHEXT
 PCOV
+perfile
 phpcs
 phpstan
 phpunit
