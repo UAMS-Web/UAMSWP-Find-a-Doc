@@ -29,7 +29,16 @@ function location_phone(array $fields, string $output = 'associated_locations', 
     when('get_field')->alias(static fn (string $name, mixed $id = null): mixed => $fields[$name] ?? null);
     when('get_the_title')->justReturn($fields['__title'] ?? 'Clinic A');
     when('format_phone_dash')->alias(static fn (mixed $phone): string => $phone ? 'dash:'.$phone : '');
-    when('have_rows')->alias(static fn (): bool => $position->index + 1 < count($rows));
+    // A loop that never advances the row would poll forever, so a poll past one per row and the closing one fails the test
+    // at once instead of hanging the run (#1552).
+    $polls = 0;
+    when('have_rows')->alias(static function () use ($position, $rows, &$polls): bool {
+        if (++$polls > count($rows) + 1) {
+            throw new LogicException('The partial polled have_rows() without advancing the row with the_row().');
+        }
+
+        return $position->index + 1 < count($rows);
+    });
     when('the_row')->alias(static function () use ($position): void {
         $position->index++;
     });
