@@ -159,13 +159,9 @@ final class GbpLogicEdgesTest extends UnitTestCase
         $categories = ['primaryCategory' => ['name' => 'p'], 'additionalCategories' => [['name' => 'a'], ['name' => 'b']]];
 
         return [
-            'coordinates equal to five places' => ['latlng', ['latitude' => 34.123456, 'longitude' => -92.0], ['latitude' => 34.123459, 'longitude' => -92.0], false],
-            'a latitude different at the fifth place' => ['latlng', ['latitude' => 34.12341, 'longitude' => -92.0], ['latitude' => 34.12344, 'longitude' => -92.0], true],
-            'a longitude different at the fifth place' => ['latlng', ['latitude' => 34.0, 'longitude' => -92.12341], ['latitude' => 34.0, 'longitude' => -92.12344], true],
-            'longitudes equal to five places' => ['latlng', ['latitude' => 34.0, 'longitude' => -92.123456], ['latitude' => 34.0, 'longitude' => -92.123459], false],
-            'a different latitude only' => ['latlng', ['latitude' => 35.0, 'longitude' => -92.0], ['latitude' => 34.0, 'longitude' => -92.0], true],
-            'a missing live latitude reads as 0' => ['latlng', ['latitude' => 0.0, 'longitude' => 5.0], ['longitude' => 5.0], false],
-            'a missing live longitude reads as 0' => ['latlng', ['latitude' => 5.0, 'longitude' => 0.0], ['latitude' => 5.0], false],
+            // An update never sends the pin (#1546), whatever the listing returns for it.
+            'coordinates on a listing that returns none' => ['latlng', ['latitude' => 34.743025124881, 'longitude' => -92.291610677462], null, false],
+            'coordinates different from the listing' => ['latlng', ['latitude' => 35.0, 'longitude' => -92.0], ['latitude' => 34.0, 'longitude' => -92.0], false],
             'a different postal code' => ['storefrontAddress', ['postalCode' => '72206'] + $address, $address, true],
             'a different state' => ['storefrontAddress', ['administrativeArea' => 'TX'] + $address, $address, true],
             'a different city' => ['storefrontAddress', ['locality' => 'Conway'] + $address, $address, true],
