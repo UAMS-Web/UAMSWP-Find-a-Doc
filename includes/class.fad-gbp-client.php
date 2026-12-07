@@ -134,15 +134,47 @@ final class UAMSWP_FAD_GBP_Client
             $unsent = $status === 0 && $raw !== '' ? $raw : 'no message';
             $message = isset($error['message']) ? uamswp_fad_str($error['message']) : $unsent;
 
-            $failure = 'Google API '.$method.' failed ('.$status.'): '.$message;
+            // Google's own message is often generic ("Request contains an invalid argument"); the cause is in the
+            // details, so they are kept (#1547).
+            $failure = 'Google API '.$method.' failed ('.$status.'): '.$message.self::error_details($error);
 
-            // Only a 429 that names a per-day quota is a daily limit; a 503 never is.
+            // Only a 429 that names a per-day quota is a daily limit; a 503 never is. Read from the message alone,
+            // as before the details were kept.
             $daily = $status === 429 && preg_match('/per[\s-]?day|daily/i', $message) === 1;
 
             throw in_array($status, [429, 503], true) ? new UAMSWP_FAD_GBP_Rate_Limited($failure, $daily) : new RuntimeException($failure);
         }
 
         return $data;
+    }
+
+    /**
+     * The causes Google names in an error's `details`, as a suffix for the failure message.
+     *
+     * Keeps the `reason` of each `ErrorInfo` detail and the `field` and `description` of each
+     * `BadRequest` field violation, in the order Google sends them.
+     *
+     * @param  array<mixed>  $error  The decoded `error` object of the response.
+     * @return string ` [cause; cause]`, or an empty string when no detail names a cause.
+     */
+    private static function error_details(array $error): string
+    {
+        $causes = [];
+
+        foreach (uamswp_fad_arr($error['details'] ?? null) as $detail) {
+            $detail = uamswp_fad_arr($detail);
+            $causes[] = uamswp_fad_str($detail['reason'] ?? null);
+
+            foreach (uamswp_fad_arr($detail['fieldViolations'] ?? null) as $violation) {
+                $violation = uamswp_fad_arr($violation);
+                $causes[] = trim(uamswp_fad_str($violation['field'] ?? null).': '.uamswp_fad_str($violation['description'] ?? null), ': ');
+            }
+        }
+
+        // A detail of another type has no reason, and a violation can lack either part: neither adds an empty cause.
+        $causes = array_filter($causes, fn (string $cause): bool => $cause !== '');
+
+        return $causes === [] ? '' : ' ['.implode('; ', $causes).']';
     }
 
     /**

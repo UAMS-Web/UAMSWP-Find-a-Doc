@@ -179,6 +179,52 @@ test("a failure names the method, the status and Google's message, or why the re
     'a request that was not made, with no reason' => [[0, ''], 'Google API DELETE failed (0): no message'],
 ]);
 
+/**
+ * The message a request's failure carries, or '' when it does not fail.
+ *
+ * @param  array{0: int, 1: string}  $response
+ */
+function gbp_requests_failure(array $response): string
+{
+    [$client] = gbp_requests_client([gbp_requests_token(), $response]);
+
+    try {
+        $client->request('DELETE', GBP_INFO.'/x');
+    } catch (RuntimeException $runtimeException) {
+        return $runtimeException->getMessage();
+    }
+
+    return '';
+}
+
+test("a failure keeps the causes Google names in the error's details, and only them", function (array $response, string $message): void {
+    expect(gbp_requests_failure($response))->toBe($message);
+})->with([
+    'no details, exactly as before' => [gbp_requests_json(['error' => ['message' => 'Not found']], 404), 'Google API DELETE failed (404): Not found'],
+    // #1547: the production body from #1412, where only the detail names the cause.
+    'an ErrorInfo reason' => [gbp_requests_json(['error' => ['message' => 'Request contains an invalid argument.', 'details' => [['@type' => 'type.googleapis.com/google.rpc.ErrorInfo', 'reason' => 'LAT_LNG_UPDATES_NOT_PERMITTED', 'domain' => 'mybusinessbusinessinformation.googleapis.com']]]], 400), 'Google API DELETE failed (400): Request contains an invalid argument. [LAT_LNG_UPDATES_NOT_PERMITTED]'],
+    'BadRequest field violations' => [gbp_requests_json(['error' => ['message' => 'Bad', 'details' => [['@type' => 'type.googleapis.com/google.rpc.BadRequest', 'fieldViolations' => [['field' => 'location.title', 'description' => 'Too long'], ['field' => 'location.phoneNumbers'], ['description' => 'No field named']]]]]], 400), 'Google API DELETE failed (400): Bad [location.title: Too long; location.phoneNumbers; No field named]'],
+    'a reason and a violation, in the order sent' => [gbp_requests_json(['error' => ['message' => 'Bad', 'details' => [['reason' => 'R1'], ['fieldViolations' => [['field' => 'f', 'description' => 'd']]]]]], 400), 'Google API DELETE failed (400): Bad [R1; f: d]'],
+    'details that name no cause' => [gbp_requests_json(['error' => ['message' => 'Bad', 'details' => [['@type' => 'type.googleapis.com/google.rpc.Help', 'links' => []], 'flat', ['fieldViolations' => [[], 'flat']]]]], 400), 'Google API DELETE failed (400): Bad'],
+    'details that are not a list' => [gbp_requests_json(['error' => ['message' => 'Bad', 'details' => 'flat']], 400), 'Google API DELETE failed (400): Bad'],
+    'details with no message' => [gbp_requests_json(['error' => ['details' => [['reason' => 'R1']]]], 400), 'Google API DELETE failed (400): no message [R1]'],
+]);
+
+test('a 429 is still daily only from its message, whatever the details say', function (): void {
+    [$client] = gbp_requests_client([gbp_requests_token(), gbp_requests_json(['error' => ['message' => 'Quota exceeded', 'details' => [['reason' => 'RATE_LIMIT_EXCEEDED_PER_DAY']]]], 429)]);
+
+    try {
+        $client->request('GET', GBP_INFO.'/x');
+        $limited = null;
+    } catch (UAMSWP_FAD_GBP_Rate_Limited $uAMSWPFADGBPRateLimited) {
+        $limited = $uAMSWPFADGBPRateLimited;
+    }
+
+    expect($limited)->toBeInstanceOf(UAMSWP_FAD_GBP_Rate_Limited::class)
+        ->and($limited?->daily)->toBeFalse()
+        ->and($limited?->getMessage())->toBe('Google API GET failed (429): Quota exceeded [RATE_LIMIT_EXCEEDED_PER_DAY]');
+});
+
 test('a rate limit created with no message has an empty message and is not daily', function (): void {
     $limited = new UAMSWP_FAD_GBP_Rate_Limited;
 
