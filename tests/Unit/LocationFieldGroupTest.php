@@ -50,9 +50,9 @@ final class LocationFieldGroupTest extends TestCase
     }
 
     /**
-     * ACF applies a field's default on read for a location with no stored value when ACF Custom Database Tables is
-     * active, and not when it is off. A non-empty default would make the phone block differ between the two states
-     * and change what published locations show at deploy, so the default stays empty (#1383).
+     * ACF applies a field's default on the edit screen of every location with no stored value, so a non-empty default
+     * would be saved unchosen; while ACF Custom Database Tables was active it also changed what published locations
+     * showed. The default stays empty (#1383).
      */
     public function test_the_appointments_choice_has_no_default_value(): void
     {

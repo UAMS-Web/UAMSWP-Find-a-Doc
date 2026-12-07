@@ -59,10 +59,9 @@ parameters:
     # Shapes shared across files: a Business Profile sync item, and the dead-link cleanup's run and its items.
     typeAliases:
         DeadLinkLink: 'array{kind: "link", state: string, post: int, field: string, shape: string, dead: array<int, int>, before?: array<int, int>, after?: array<int, int>, remove?: array<int, int>, saved?: bool}'
-        DeadLinkRow: 'array{kind: "row", state: string, post: int, table: string, saved?: bool}'
-        DeadLinkItem: 'DeadLinkLink|DeadLinkRow'
-        DeadLinkCounts: 'array{links: int, records: int, dead_ids: int, rows: array<string, int>, done: int, skipped: int, failed: int}'
-        DeadLinkRun: 'array{status: string, scanned_at: int, cursor: int, items: array<int, DeadLinkItem>, counts: DeadLinkCounts}'
+        DeadLinkItem: 'DeadLinkLink'
+        DeadLinkCounts: 'array{links: int, records: int, dead_ids: int, done: int, skipped: int, failed: int}'
+        DeadLinkRun: 'array{format: int, status: string, scanned_at: int, cursor: int, items: array<int, DeadLinkItem>, counts: DeadLinkCounts}'
         GbpSyncItem: 'array{store_code: string, kind: string, silo: ?string, fields: array<string, mixed>, unresolved: array<int, string>, excluded?: bool, stored_name?: string, post_id?: int, location_id?: int, photos?: array<int, array{category: string, url: string}>, photos_sent?: array<int, string>, attributes?: array<string, bool>}'
 
     # Filled: the highest level the code passes today. Find it by running

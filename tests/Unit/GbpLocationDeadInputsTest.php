@@ -60,21 +60,10 @@ final class GbpLocationDeadInputsTest extends UnitTestCase
         return array_column($group['fields'], 'name');
     }
 
-    /**
-     * @return array<int, string>
-     */
-    private function table_columns(): array
-    {
-        $table = json_decode((string) file_get_contents($this->root().'/assets/json/acf-tables/table_uamswp_locations.json'), true);
-
-        return array_column($table['columns'], 'name');
-    }
-
-    public function test_the_dead_inputs_are_not_in_the_field_group_or_the_table_definition(): void
+    public function test_the_dead_inputs_are_not_in_the_field_group(): void
     {
         foreach (self::DEAD as $name) {
             $this->assertNotContains($name, $this->field_names(), $name.' is still a field');
-            $this->assertNotContains($name, $this->table_columns(), $name.' is still a table column');
         }
     }
 
@@ -82,7 +71,6 @@ final class GbpLocationDeadInputsTest extends UnitTestCase
     {
         foreach (self::KEPT as $name) {
             $this->assertContains($name, $this->field_names(), $name);
-            $this->assertContains($name, $this->table_columns(), $name);
         }
     }
 

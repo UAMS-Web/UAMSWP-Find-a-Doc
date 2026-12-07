@@ -58,8 +58,8 @@ test('the card phone block offers the general number for appointments when the l
     expect($output)->toBe('<dl data-categorytitle="Telephone Number"> <dt>Appointment Phone Number</dt> <dd>'.location_phone_link('501-1', 'Appointment Phone Number for New and Returning Patients').'<br/><span class="subtitle">New and Returning Patients</span></dd> </dl>');
 });
 
-// An empty value and a missing one both read as unable to schedule, because with ACF Custom Database Tables active
-// a missing value reads as an empty string and without it as null, and the page must not change when the plugin goes (#1378).
+// An empty value and a missing one both read as unable to schedule, because a location saved empty reads as an empty
+// string and one never saved as null, and the page must not tell them apart (#1378).
 test('the card phone block treats a location saved as unable to schedule, saved empty or never saved the same', function (mixed $value): void {
     $output = location_phone(['location_phone' => '501-1', 'location_appointments_query' => $value]);
 

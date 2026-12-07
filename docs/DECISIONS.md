@@ -133,3 +133,13 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Building nothing: the over-limit listing stays unlisted. ID-based codes for every listing: it changes the `utm_specs` value and so the `websiteUri` of every listing, breaks analytics continuity unless `utm_specs` is separated from the code, and a listing with no stored Google ID would be created again unless a backfill ran first with the old builder.
 
 **Companion.** [UAMS-Web/UAMSWP-Find-a-Doc#1427](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1427) (its `## Decision` section); the build in [UAMS-Web/UAMSWP-Find-a-Doc#1496](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1496).
+
+## 2026-12-07 Remove the custom-table code from every file, and start Dead Link Cleanup again from a new dry run (#1069)
+
+**Decision.** With ACF Custom Database Tables retired on production (#1537), the plugin keeps no code for it: the table JSON and its cache check, the `ACFCDT_JSON_DIR` define and both `acfcdt/*` filters, the nullable-fields hook, the preview filter and its list (#1064), the custom-table query, and the table branches of the delete cleanup and of Dead Link Cleanup. The Providers and Locations blocks read the relationship from post meta, and the delete cleanup reads a provider's and a location's `physician_locations` links from post meta like every other link. Dead Link Cleanup stores a format number with each run and offers no step, and no undo, for a run made in the earlier format; its screen starts again from a new dry run.
+
+**Why.** After the cutover the tables are frozen and nothing reads them, so code that reads them reports stale data: Dead Link Cleanup would list dead links found in the tables and delete orphan rows nobody reads. An undo of a run made before the cutover would write back post meta saved before the provider and location values were copied there, overwriting the migrated values.
+
+**Rejected.** Removing only the four items #1069 named: the acceptance criterion that no runtime reference to the tables remains would be unmet, and the delete cleanup and Dead Link Cleanup read their sources from one map, so neither can drop the table entries alone. Keeping an earlier-format run usable by skipping its row items: its link undo is the overwrite described above.
+
+**Companion.** [UAMS-Web/UAMSWP-Find-a-Doc#1069](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1069); the cutover checks in [UAMS-Web/UAMSWP-Find-a-Doc#1537](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1537).

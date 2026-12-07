@@ -20,9 +20,6 @@
 	],
 	"active": true,
 	"description": "",
-	"acfcdt_manage_table_definition": 1,
-	"acfcdt_table_name": "uamswp_physicians",
-	"acfcdt_table_definition_file_name": "table_uamswp_physicians",
 	"fields": [
 		{
 			"key": "field_physician_details_tab",

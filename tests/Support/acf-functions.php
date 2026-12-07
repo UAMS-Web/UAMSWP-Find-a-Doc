@@ -91,7 +91,6 @@ function uamswp_test_acf_functions(): array
             'supports' => ['align' => true, 'mode' => true, 'multiple' => true],
         ],
     ], $blocks, 'The ACF functions file registers the two blocks it was pinned with.');
-    Assert::assertSame(WP_PLUGIN_DIR.'/'.basename(rtrim(UAMS_FAD_PATH, '/\\')).'/assets/json/acf-tables', ACFCDT_JSON_DIR);
 
     // [hook, callback, priority] for the registrations the tests pin.
     $filters = [

@@ -5,33 +5,35 @@ declare(strict_types=1);
  * Dead link cleanup.
  *
  * Before the delete cleanup (class.fad-delete-cleanup.php), deleting a provider or a location left
- * its ID in the relationship fields of the records linked to it, and left its own row in the ACF
- * Custom Database Tables. This screen removes what accumulated: Find-a-Doc Settings > Dead Link
- * Cleanup.
+ * its ID in the relationship fields of the records linked to it. This screen removes what
+ * accumulated: Find-a-Doc Settings > Dead Link Cleanup.
  *
  * Three steps, each its own button:
  *
- * 1. Dry run. Reads every link field and custom table and lists each ID that names a post that no
- *    longer exists, and each custom-table row whose post is gone. Changes nothing, but keeps the
- *    list as the run. Once a removal has started, a dry run only reports what is left and keeps the
+ * 1. Dry run. Reads every link field and lists each ID that names a post that no longer exists.
+ *    Changes nothing, but keeps the list as the run. Once a removal has started, a dry run only reports what is left and keeps the
  *    run, so the undo is never lost to a check.
  * 2. Remove. Works through the list 25 items at a time, redirecting to itself between batches so a
  *    long run needs no JavaScript and no long request. Each item is read again just before it is
- *    written; an ID that exists now, or a row whose post is back, is left alone. The values being
+ *    written; an ID that exists now is left alone. The values being
  *    replaced are saved, and checked in the database, before anything is written; if they cannot be
  *    saved, nothing is written. One step runs at a time, and a step is tied to the dry run it
  *    was started from.
- * 3. Undo. Puts the removed IDs and rows back. A field is restored only when it still holds
- *    exactly what the removal wrote, so an edit made since is never overwritten. The stored values
- *    come back exactly as they were: the removal saves the post meta rows and custom-table cells
- *    of the field as the database holds them, and the undo writes those back, so a renumbered
- *    list, a blank entry, a JSON object, or a row that did not exist before are not left behind.
+ * 3. Undo. Puts the removed IDs back. A field is restored only when it still holds exactly what
+ *    the removal wrote, so an edit made since is never overwritten. The stored values come back
+ *    exactly as they were: the removal saves the post meta rows of the field as the database holds
+ *    them, and the undo writes those back, so a renumbered list, a blank entry, or a row that did
+ *    not exist before are not left behind.
  *
  * The fields come from the delete cleanup's map, so both files cover the same links. Links are
- * read with direct SQL and written through ACF, so the custom-table plugin stores the value in
- * its own format. The backup is the run record in two options (the items, and the full custom-table
- * rows and each link field's saved storage), kept until the next dry run replaces it; it is not a
+ * read with direct SQL and written through ACF. The backup is the run record in two options (the
+ * items, and each link field's saved storage), kept until the next dry run replaces it; it is not a
  * substitute for a database backup.
+ *
+ * A run is stored with the format it was made in (UAMSWP_DEAD_LINKS_FORMAT). A run made in an
+ * earlier format predates the move of the provider and location links to post meta (#1063): an
+ * undo of it would write back post meta saved before those values were copied there, so it is not
+ * offered, and the screen starts again from a new dry run.
  */
 // The guard exits the process when ABSPATH is missing. A mutant of it exits the test child before any test runs,
 // so no test can score it; the guard is plain WordPress boilerplate with no logic to pin.
@@ -44,19 +46,19 @@ const UAMSWP_DEAD_LINKS_ROWS_OPTION = 'uamswp_fad_dead_links_rows';
 
 const UAMSWP_DEAD_LINKS_BATCH = 25;
 
+const UAMSWP_DEAD_LINKS_FORMAT = 2;
+
 /**
- * The link fields and custom tables to read.
+ * The link fields to read.
  *
  * Taken from the delete cleanup's map, so a field added there is covered here.
  *
- * @return array{meta: array<int, array{0: string, 1: string, 2: string}>, tables: array<int, array{0: string, 1: string}>, own: array<int, string>}
- *                                                                                                                                                   `meta` is `[post type, meta key, shape]`, `tables` is `[table, field]`, `own` the tables
- *                                                                                                                                                   whose rows are checked against the posts.
+ * @return array{meta: array<int, array{0: string, 1: string, 2: string}>} `meta` is `[post type, meta key, shape]`.
  */
 function uamswp_dead_links_sources(): array
 {
 
-    $sources = ['meta' => [], 'tables' => [], 'own' => []];
+    $sources = ['meta' => []];
 
     foreach (uamswp_delete_cleanup_map() as $links) {
 
@@ -70,34 +72,9 @@ function uamswp_dead_links_sources(): array
 
         }
 
-        foreach ($links['tables'] as [$table, $field]) {
-
-            $sources['tables']["{$table}|{$field}"] = [$table, $field];
-
-        }
-
-        $sources['own'][$links['own_table']] = $links['own_table'];
-
     }
 
-    return [
-        'meta' => array_values($sources['meta']),
-        'tables' => array_values($sources['tables']),
-        'own' => array_values($sources['own']),
-    ];
-
-}
-
-/**
- * Whether a custom table exists.
- */
-function uamswp_dead_links_table_exists(string $table): bool
-{
-
-    /** @var wpdb $wpdb */
-    global $wpdb;
-
-    return $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($wpdb->prefix.$table))) === $wpdb->prefix.$table;
+    return ['meta' => array_values($sources['meta'])];
 
 }
 
@@ -168,11 +145,11 @@ function uamswp_dead_links_stored_ids(string $value): array
 }
 
 /**
- * Read every link field and custom table, and build the list of what is dead.
+ * Read every link field, and build the list of what is dead.
  *
- * @param  bool  $store  Keep the result as the run and its row backup. A check made after a removal
- *                       has started passes false, so it reports without replacing the undo.
- * @return DeadLinkRun The run: `items` (each a link or a row), `counts` and `status`.
+ * @param  bool  $store  Keep the result as the run and clear the storage backup. A check made after a
+ *                       removal has started passes false, so it reports without replacing the undo.
+ * @return DeadLinkRun The run: `items` (each a link with dead IDs), `counts` and `status`.
  */
 function uamswp_dead_links_scan(bool $store = true): array
 {
@@ -204,25 +181,6 @@ function uamswp_dead_links_scan(bool $store = true): array
 
     }
 
-    foreach ($sources['tables'] as [$table, $field]) {
-
-        if (! uamswp_dead_links_table_exists($table)) {
-
-            continue;
-
-        }
-
-        // Only rows whose post exists: a row with no post is listed as a row, not as a record with links.
-        $rows = $wpdb->get_results("SELECT t.post_id, t.`{$field}` AS links FROM {$wpdb->prefix}{$table} t INNER JOIN {$wpdb->posts} p ON p.ID = t.post_id WHERE t.`{$field}` <> ''", ARRAY_A);
-
-        foreach ((array) $rows as $row) {
-
-            $reads[] = [uamswp_fad_int(uamswp_fad_arr($row)['post_id']), $field, 'list', uamswp_dead_links_stored_ids(uamswp_fad_str(uamswp_fad_arr($row)['links']))];
-
-        }
-
-    }
-
     $all_ids = [];
 
     foreach ($reads as $read) {
@@ -246,8 +204,8 @@ function uamswp_dead_links_scan(bool $store = true): array
 
         }
 
-        // A field kept in both post meta and a custom table is one link to the editor: one item,
-        // listing the dead IDs found in either copy.
+        // A field stored in more than one meta row is one link to the editor: one item, listing the
+        // dead IDs found in any row.
         if (isset($at[$key])) {
 
             $items[$at[$key]]['dead'] = array_values(array_unique(array_merge($items[$at[$key]]['dead'], $dead)));
@@ -261,30 +219,10 @@ function uamswp_dead_links_scan(bool $store = true): array
 
     }
 
-    $rows_backup = [];
-
-    foreach ($sources['own'] as $table) {
-
-        if (! uamswp_dead_links_table_exists($table)) {
-
-            continue;
-
-        }
-
-        $orphans = $wpdb->get_results("SELECT t.* FROM {$wpdb->prefix}{$table} t LEFT JOIN {$wpdb->posts} p ON p.ID = t.post_id WHERE p.ID IS NULL", ARRAY_A);
-
-        foreach ((array) $orphans as $row) {
-
-            $items[] = ['kind' => 'row', 'table' => $table, 'post' => uamswp_fad_int(uamswp_fad_arr($row)['post_id']), 'state' => 'pending'];
-            $rows_backup[$table.'|'.uamswp_fad_int(uamswp_fad_arr($row)['post_id'])] = $row;
-
-        }
-
-    }
-
     /** @var array<int, DeadLinkItem> $list */
     $list = $items;
     $run = [
+        'format' => UAMSWP_DEAD_LINKS_FORMAT,
         'status' => 'scanned',
         'scanned_at' => time(),
         'cursor' => 0,
@@ -294,7 +232,7 @@ function uamswp_dead_links_scan(bool $store = true): array
 
     if ($store) {
 
-        uamswp_dead_links_save(UAMSWP_DEAD_LINKS_ROWS_OPTION, $rows_backup);
+        uamswp_dead_links_save(UAMSWP_DEAD_LINKS_ROWS_OPTION, []);
         uamswp_dead_links_save(UAMSWP_DEAD_LINKS_RUN_OPTION, $run);
 
     }
@@ -384,7 +322,7 @@ function uamswp_dead_links_unlock(): void
 }
 
 /**
- * Totals for a run: records and links with a dead ID, distinct dead IDs, orphan rows by table.
+ * Totals for a run: records and links with a dead ID, distinct dead IDs, and items by state.
  *
  * @param  array{items: array<int, DeadLinkItem>}  $run
  * @return DeadLinkCounts The totals, keyed by what they count.
@@ -392,7 +330,7 @@ function uamswp_dead_links_unlock(): void
 function uamswp_dead_links_counts(array $run): array
 {
 
-    $counts = ['links' => 0, 'rows' => [], 'done' => 0, 'skipped' => 0, 'failed' => 0];
+    $counts = ['links' => 0, 'done' => 0, 'skipped' => 0, 'failed' => 0];
     $records = [];
     $dead_ids = [];
 
@@ -412,24 +350,16 @@ function uamswp_dead_links_counts(array $run): array
 
         }
 
-        if ($item['kind'] === 'link') {
+        // Only the keys are counted, so the value stored makes no difference.
+        // @pest-mutate-ignore: TrueToFalse
+        $records[$item['post']] = true;
+        $counts['links'] += count($item['dead']);
+
+        foreach ($item['dead'] as $id) {
 
             // Only the keys are counted, so the value stored makes no difference.
             // @pest-mutate-ignore: TrueToFalse
-            $records[$item['post']] = true;
-            $counts['links'] += count($item['dead']);
-
-            foreach ($item['dead'] as $id) {
-
-                // Only the keys are counted, so the value stored makes no difference.
-                // @pest-mutate-ignore: TrueToFalse
-                $dead_ids[$id] = true;
-
-            }
-
-        } else {
-
-            $counts['rows'][$item['table']] = ($counts['rows'][$item['table']] ?? 0) + 1;
+            $dead_ids[$id] = true;
 
         }
 
@@ -443,7 +373,7 @@ function uamswp_dead_links_counts(array $run): array
 }
 
 /**
- * The IDs a link field holds now, read through ACF so the custom-table plugin answers for its fields.
+ * The IDs a link field holds now, read through ACF.
  *
  * @return array<int, int>
  */
@@ -455,7 +385,7 @@ function uamswp_dead_links_read(string $field, int $post_id): array
 }
 
 /**
- * Write a link field through ACF, so the custom-table plugin stores it in its own format.
+ * Write a link field through ACF.
  *
  * Lists are written as ID strings, the shape ACF stores a relationship field in.
  *
@@ -474,12 +404,11 @@ function uamswp_dead_links_write(string $field, array|string $value, int $post_i
 
 /**
  * The storage of a link field as the database holds it: its post meta rows (the value and ACF's
- * reference row) and the cell of each custom table that has the field, for the post.
+ * reference row) for the post.
  *
- * Read with direct SQL, so nothing is decoded: a serialized list keeps its keys and blank entries, and a
- * JSON cell keeps its shape.
+ * Read with direct SQL, so nothing is decoded: a serialized list keeps its keys and blank entries.
  *
- * @return array{meta: array<int, array{0: string, 1: string}>, cells: array<string, string|null>}
+ * @return array{meta: array<int, array{0: string, 1: string}>}
  */
 function uamswp_dead_links_capture(string $field, int $post_id): array
 {
@@ -496,38 +425,16 @@ function uamswp_dead_links_capture(string $field, int $post_id): array
 
     }
 
-    $cells = [];
-
-    foreach (uamswp_dead_links_sources()['tables'] as [$table, $column]) {
-
-        if ($column !== $field || ! uamswp_dead_links_table_exists($table)) {
-
-            continue;
-
-        }
-
-        $row = $wpdb->get_row($wpdb->prepare("SELECT `{$column}` AS cell FROM {$wpdb->prefix}{$table} WHERE post_id = %d", $post_id), ARRAY_A);
-
-        if (is_array($row)) {
-
-            $cell = $row['cell'];
-            $cells[$table] = $cell === null ? null : uamswp_fad_str($cell);
-
-        }
-
-    }
-
-    return ['meta' => $meta, 'cells' => $cells];
+    return ['meta' => $meta];
 
 }
 
 /**
  * Put a link field's storage back exactly as `uamswp_dead_links_capture()` read it.
  *
- * Post meta rows the removal added are deleted, and the saved ones are written back as they were. A
- * custom-table cell is set to its saved value; a row that is gone since is not made again.
+ * Post meta rows the removal added are deleted, and the saved ones are written back as they were.
  *
- * @param  array{meta: array<int, array{0: string, 1: string}>, cells: array<string, string|null>}  $storage
+ * @param  array{meta: array<int, array{0: string, 1: string}>}  $storage
  */
 function uamswp_dead_links_restore_storage(string $field, array $storage, int $post_id): void
 {
@@ -549,12 +456,6 @@ function uamswp_dead_links_restore_storage(string $field, array $storage, int $p
 
     wp_cache_delete($post_id, 'post_meta');
 
-    foreach ($storage['cells'] as $table => $cell) {
-
-        $wpdb->update($wpdb->prefix.$table, [$field => $cell], ['post_id' => $post_id]);
-
-    }
-
 }
 
 /**
@@ -568,10 +469,10 @@ function uamswp_dead_links_post_exists(int $post_id): bool
 }
 
 /**
- * Remove the dead IDs and orphan rows of the next batch.
+ * Remove the dead IDs of the next batch.
  *
  * Each item is read again first: its current value is kept as the backup, and an ID that names a
- * post now, or a row whose post is back, is left alone. The backup is saved, and read back from the
+ * post now is left alone. The backup is saved, and read back from the
  * database, before any write; if it cannot be saved the step stops with status `failed` and
  * writes nothing. An item whose backup was saved by a step that then ended early keeps that backup,
  * and is written, or recognized as already written, when the step runs again.
@@ -581,9 +482,6 @@ function uamswp_dead_links_post_exists(int $post_id): bool
  */
 function uamswp_dead_links_apply_step(array $run, int $limit = UAMSWP_DEAD_LINKS_BATCH): array
 {
-
-    /** @var wpdb $wpdb */
-    global $wpdb;
 
     $run['status'] = 'applying';
     $rows_backup = (array) get_option(UAMSWP_DEAD_LINKS_ROWS_OPTION, []);
@@ -602,79 +500,49 @@ function uamswp_dead_links_apply_step(array $run, int $limit = UAMSWP_DEAD_LINKS
 
         }
 
-        if ($item['kind'] === 'link') {
+        if (! uamswp_dead_links_post_exists($item['post'])) {
 
-            if (! uamswp_dead_links_post_exists($item['post'])) {
-
-                $run['items'][$i]['state'] = 'skipped';
-
-                continue;
-
-            }
-
-            $current = uamswp_dead_links_read($item['field'], $item['post']);
-
-            if (! isset($item['before'])) {
-
-                // uamswp_dead_links_missing() renumbers the IDs it is given, so the keys left by the intersection are never read.
-                // @pest-mutate-ignore: UnwrapArrayValues
-                $remove = uamswp_dead_links_missing(array_values(array_intersect($current, $item['dead'])));
-                $run['items'][$i]['before'] = $current;
-                $run['items'][$i]['remove'] = $remove;
-                $run['items'][$i]['after'] = $item['shape'] === 'single' ? [] : array_values(array_diff($current, $remove));
-
-                if ($remove === []) {
-
-                    $run['items'][$i]['state'] = 'skipped';
-
-                    continue;
-
-                }
-
-                $rows_backup['link|'.$item['post'].'|'.$item['field']] = uamswp_dead_links_capture($item['field'], $item['post']);
-                $run['items'][$i]['saved'] = true;
-                $writes[] = $i;
-
-                continue;
-
-            }
-
-            // An earlier step recorded this item and ended before it was marked.
-            if ($current === ($item['after'] ?? [])) {
-
-                $run['items'][$i]['state'] = 'done';
-
-            } elseif ($current === $item['before']) {
-
-                $writes[] = $i;
-
-            } else {
-
-                $run['items'][$i]['state'] = 'skipped';
-
-            }
+            $run['items'][$i]['state'] = 'skipped';
 
             continue;
 
         }
 
-        $key = $item['table'].'|'.$item['post'];
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}{$item['table']} WHERE post_id = %d", $item['post']), ARRAY_A);
+        $current = uamswp_dead_links_read($item['field'], $item['post']);
 
-        if (uamswp_dead_links_post_exists($item['post'])) {
+        if (! isset($item['before'])) {
 
-            $run['items'][$i]['state'] = 'skipped';
+            // uamswp_dead_links_missing() renumbers the IDs it is given, so the keys left by the intersection are never read.
+            // @pest-mutate-ignore: UnwrapArrayValues
+            $remove = uamswp_dead_links_missing(array_values(array_intersect($current, $item['dead'])));
+            $run['items'][$i]['before'] = $current;
+            $run['items'][$i]['remove'] = $remove;
+            $run['items'][$i]['after'] = $item['shape'] === 'single' ? [] : array_values(array_diff($current, $remove));
 
-        } elseif (is_array($row)) {
+            if ($remove === []) {
 
-            $rows_backup[$key] = $row;
+                $run['items'][$i]['state'] = 'skipped';
+
+                continue;
+
+            }
+
+            $rows_backup['link|'.$item['post'].'|'.$item['field']] = uamswp_dead_links_capture($item['field'], $item['post']);
             $run['items'][$i]['saved'] = true;
             $writes[] = $i;
 
-        } elseif (! empty($item['saved']) && isset($rows_backup[$key])) {
+            continue;
 
-            // An earlier step deleted it and ended before it was marked.
+        }
+
+        // An earlier step recorded this item and ended before it was marked.
+        if ($current === ($item['after'] ?? [])) {
+
             $run['items'][$i]['state'] = 'done';
+
+        } elseif ($current === $item['before']) {
+
+            $writes[] = $i;
 
         } else {
 
@@ -702,17 +570,8 @@ function uamswp_dead_links_apply_step(array $run, int $limit = UAMSWP_DEAD_LINKS
         /** @var DeadLinkItem $item */
         $item = $run['items'][$i];
 
-        if ($item['kind'] === 'link') {
-
-            uamswp_dead_links_write($item['field'], $item['shape'] === 'single' ? '' : ($item['after'] ?? []), $item['post']);
-            $run['items'][$i]['state'] = 'done';
-
-            continue;
-
-        }
-
-        $deleted = $wpdb->delete($wpdb->prefix.$item['table'], ['post_id' => $item['post']], ['%d']);
-        $run['items'][$i]['state'] = $deleted === false ? 'failed' : 'done';
+        uamswp_dead_links_write($item['field'], $item['shape'] === 'single' ? '' : ($item['after'] ?? []), $item['post']);
+        $run['items'][$i]['state'] = 'done';
 
     }
 
@@ -736,19 +595,15 @@ function uamswp_dead_links_apply_step(array $run, int $limit = UAMSWP_DEAD_LINKS
 }
 
 /**
- * Put back the IDs and rows of the next batch of a removal.
+ * Put back the IDs of the next batch of a removal.
  *
- * A field is restored only when it still holds what the removal wrote. A row is restored only when
- * its post is still gone and no row has taken its place.
+ * A field is restored only when it still holds what the removal wrote.
  *
  * @param  DeadLinkRun  $run
  * @return DeadLinkRun The run, with `status` set to `undone` once every item has been handled, or `failed`.
  */
 function uamswp_dead_links_undo_step(array $run, int $limit = UAMSWP_DEAD_LINKS_BATCH): array
 {
-
-    /** @var wpdb $wpdb */
-    global $wpdb;
 
     if ($run['status'] === 'applied') {
 
@@ -774,56 +629,28 @@ function uamswp_dead_links_undo_step(array $run, int $limit = UAMSWP_DEAD_LINKS_
         }
 
         $state = 'kept';
+        $now = uamswp_dead_links_read($item['field'], $item['post']);
 
-        if ($item['kind'] === 'link') {
+        if (! uamswp_dead_links_post_exists($item['post'])) {
 
-            $now = uamswp_dead_links_read($item['field'], $item['post']);
+        } elseif ($now === ($item['after'] ?? []) && ($item['before'] ?? []) !== ($item['after'] ?? [])) {
 
-            if (! uamswp_dead_links_post_exists($item['post'])) {
+            $storage = $rows_backup['link|'.$item['post'].'|'.$item['field']] ?? null;
 
-            } elseif ($now === ($item['after'] ?? []) && ($item['before'] ?? []) !== ($item['after'] ?? [])) {
+            // The removal saves the storage before it writes, so every item it marked done has a backup; one without
+            // is left as it is.
+            if (! empty($item['saved']) && is_array($storage)) {
 
-                $storage = $rows_backup['link|'.$item['post'].'|'.$item['field']] ?? null;
-
-                if (! empty($item['saved']) && is_array($storage)) {
-
-                    /** @var array{meta: array<int, array{0: string, 1: string}>, cells: array<string, string|null>} $storage */
-                    uamswp_dead_links_restore_storage($item['field'], $storage, $item['post']);
-
-                } else {
-
-                    // A run started before the storage was saved: put the IDs back through ACF. A single field reaches this
-                    // line only with an ID before the removal, since its after is always empty, so the default is never used.
-                    // @pest-mutate-ignore: EmptyStringToNotEmpty
-                    uamswp_dead_links_write($item['field'], $item['shape'] === 'single' ? uamswp_fad_str(($item['before'][0] ?? '')) : ($item['before'] ?? []), $item['post']);
-
-                }
-
-                $state = 'restored';
-
-            } elseif ($now === ($item['before'] ?? [])) {
-
-                // An earlier undo step put it back and ended before it was marked.
+                /** @var array{meta: array<int, array{0: string, 1: string}>} $storage */
+                uamswp_dead_links_restore_storage($item['field'], $storage, $item['post']);
                 $state = 'restored';
 
             }
 
-        } else {
+        } elseif ($now === ($item['before'] ?? [])) {
 
-            $row = $rows_backup[$item['table'].'|'.$item['post']] ?? null;
-            $present = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}{$item['table']} WHERE post_id = %d", $item['post']));
-
-            if (! is_array($row) || uamswp_dead_links_post_exists($item['post'])) {
-
-            } elseif ($present !== '0') {
-
-                // The row is back already: by an earlier undo step, or made again since.
-
-            } else {
-
-                $state = $wpdb->insert($wpdb->prefix.$item['table'], $row) === false ? 'failed' : 'restored';
-
-            }
+            // An earlier undo step put it back and ended before it was marked.
+            $state = 'restored';
 
         }
 
@@ -851,7 +678,8 @@ function uamswp_dead_links_undo_step(array $run, int $limit = UAMSWP_DEAD_LINKS_
 }
 
 /**
- * The stored run, or null before the first dry run or when what is stored is not a run.
+ * The stored run, or null before the first dry run, when what is stored is not a run, or when it was
+ * made in an earlier format (see the file's docblock).
  *
  * @return DeadLinkRun|null
  */
@@ -860,7 +688,7 @@ function uamswp_dead_links_run(): ?array
 
     $run = get_option(UAMSWP_DEAD_LINKS_RUN_OPTION, null);
 
-    if (! is_array($run) || ! isset($run['status'], $run['cursor'], $run['scanned_at'], $run['items'], $run['counts']) || ! is_array($run['items']) || ! is_array($run['counts']) || ! is_array($run['counts']['rows'] ?? null)) {
+    if (! is_array($run) || ($run['format'] ?? null) !== UAMSWP_DEAD_LINKS_FORMAT || ! isset($run['status'], $run['cursor'], $run['scanned_at'], $run['items'], $run['counts']) || ! is_array($run['items']) || ! is_array($run['counts'])) {
 
         return null;
 
@@ -950,7 +778,7 @@ function uamswp_dead_links_handle_scan(): void
     if ($run !== null && in_array($run['status'], ['applying', 'applied', 'undoing'], true)) {
 
         $left = uamswp_dead_links_scan(false)['counts'];
-        set_transient('uamswp_fad_dead_links_check', ['at' => time(), 'links' => $left['links'], 'rows' => array_sum($left['rows'])], DAY_IN_SECONDS);
+        set_transient('uamswp_fad_dead_links_check', ['at' => time(), 'links' => $left['links']], DAY_IN_SECONDS);
 
         uamswp_dead_links_back('checked');
 
@@ -1086,7 +914,7 @@ function uamswp_dead_links_screen(): void
     // @pest-mutate-ignore: EmptyStringToNotEmpty
     $notice = isset($_GET['notice']) ? sanitize_key(uamswp_fad_str(wp_unslash($_GET['notice']))) : '';
     $messages = [
-        'applied' => 'The dead links and orphan rows in the list were removed. Use Check what is left to confirm none remain.',
+        'applied' => 'The dead links in the list were removed. Use Check what is left to confirm none remain.',
         'undone' => 'The removal was undone.',
         'checked' => 'Checked. The result is under Last run; the removal and its undo are unchanged.',
         'nothing' => 'There was nothing to do for that step.',
@@ -1105,7 +933,7 @@ function uamswp_dead_links_screen(): void
 
     }
 
-    echo '<p>Providers and locations deleted before the delete cleanup existed left their IDs in the relationship fields of the records linked to them, and their rows in the custom tables. This screen finds them, removes them, and can put them back.</p>';
+    echo '<p>Providers and locations deleted before the delete cleanup existed left their IDs in the relationship fields of the records linked to them. This screen finds them, removes them, and can put them back.</p>';
     echo '<p><strong>Take a database backup first.</strong> The undo covers what this screen removed; it is not a database backup.</p>';
 
     $started = in_array($status, ['applying', 'applied', 'undoing'], true);
@@ -1113,7 +941,7 @@ function uamswp_dead_links_screen(): void
 
     echo '<p><a class="button" href="'.esc_url(uamswp_dead_links_step_url('uamswp_dead_links_scan')).'">'.esc_html($scan_label).'</a> ';
 
-    if ($run !== null && in_array($status, ['scanned', 'applying'], true) && ($run['counts']['links'] + array_sum($run['counts']['rows'])) > 0) {
+    if ($run !== null && in_array($status, ['scanned', 'applying'], true) && $run['counts']['links'] > 0) {
 
         echo '<a class="button button-primary" href="'.esc_url(uamswp_dead_links_step_url('uamswp_dead_links_apply', $run)).'">'.($status === 'applying' ? 'Continue the removal' : 'Remove everything in this list').'</a> ';
 
@@ -1141,32 +969,22 @@ function uamswp_dead_links_screen(): void
     echo '<h2>Last run</h2><p>'.esc_html($states[$status] ?? $status).' Dry run of '.esc_html((string) wp_date('F j, Y g:i a', uamswp_fad_int($run['scanned_at']))).'.</p>';
     echo '<ul><li>'.esc_html(uamswp_fad_str($counts['links'])).' dead links on '.esc_html(uamswp_fad_str($counts['records'])).' records ('.esc_html(uamswp_fad_str($counts['dead_ids'])).' deleted IDs)</li>';
 
-    foreach ($counts['rows'] as $table => $number) {
-
-        echo '<li>'.esc_html(uamswp_fad_str($number)).' orphan rows in <code>'.esc_html(uamswp_fad_str($table)).'</code></li>';
-
-    }
-
     echo '<li>'.esc_html(uamswp_fad_str($counts['done'])).' removed, '.esc_html(uamswp_fad_str($counts['skipped'])).' skipped because they were already fixed or their post had come back, '.esc_html(uamswp_fad_str($counts['failed'])).' failed</li></ul>';
 
     $check = get_transient('uamswp_fad_dead_links_check');
 
     if (is_array($check)) {
 
-        echo '<p><strong>Check made '.esc_html(uamswp_fad_str(wp_date('F j, Y g:i a', uamswp_fad_int($check['at'])))).':</strong> '.esc_html(uamswp_fad_str($check['links'])).' dead links and '.esc_html(uamswp_fad_str($check['rows'])).' orphan rows are left.</p>';
+        echo '<p><strong>Check made '.esc_html(uamswp_fad_str(wp_date('F j, Y g:i a', uamswp_fad_int($check['at'])))).':</strong> '.esc_html(uamswp_fad_str($check['links'])).' dead links are left.</p>';
 
     }
 
-    echo '<h2>Every dead link and orphan row</h2>';
-    echo '<table class="widefat striped"><thead><tr><th>Record</th><th>Field or table</th><th>Missing IDs</th><th>State</th></tr></thead><tbody>';
+    echo '<h2>Every dead link</h2>';
+    echo '<table class="widefat striped"><thead><tr><th>Record</th><th>Field</th><th>Missing IDs</th><th>State</th></tr></thead><tbody>';
 
     foreach ($run['items'] as $item) {
 
-        $where = $item['kind'] === 'link' ? '<code>'.esc_html($item['field']).'</code>' : 'row in <code>'.esc_html($item['table']).'</code>';
-        $ids = $item['kind'] === 'link' ? esc_html(implode(', ', $item['dead'])) : esc_html('#'.$item['post']);
-        $record = $item['kind'] === 'link' ? uamswp_dead_links_post_label($item['post']) : esc_html('#'.$item['post'].' (deleted)');
-
-        echo '<tr><td>'.$record.'</td><td>'.$where.'</td><td>'.$ids.'</td><td>'.esc_html($item['state']).'</td></tr>';
+        echo '<tr><td>'.uamswp_dead_links_post_label($item['post']).'</td><td><code>'.esc_html($item['field']).'</code></td><td>'.esc_html(implode(', ', $item['dead'])).'</td><td>'.esc_html($item['state']).'</td></tr>';
 
     }
 

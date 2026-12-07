@@ -169,13 +169,13 @@ final class RootFilesTest extends UnitTestCase
         $onDisk = array_map(basename(...), glob($this->root().'/includes/class.fad-*.php') ?: []);
         sort($onDisk);
 
-        $this->assertSame(32, count($included));
+        $this->assertSame(29, count($included));
         $this->assertSame(array_values(array_unique($included)), $included, 'no file is included twice');
         $this->assertSame(['class.fad-physicians.php', 'class.fad-custom-post.php', 'class.fad-helper-functions.php'], array_slice($included, 0, 3), 'the post types and helpers load first');
         $this->assertSame(
-            ['class.fad-acf-table-map-check.php', 'class.fad-expertise-attributes-meta-box.php', 'class.fad-set-session.php'],
+            ['class.fad-expertise-attributes-meta-box.php', 'class.fad-set-session.php'],
             array_values(array_diff($onDisk, $included)),
-            'the table map check is required by its notice; the other two are not loaded by the plugin'
+            'the plugin does not load these two'
         );
         $this->assertSame([], array_values(array_diff($included, $onDisk)), 'every listed file exists');
         $this->assertSame(

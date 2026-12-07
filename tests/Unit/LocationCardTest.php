@@ -94,7 +94,7 @@ function location_card_world(array $fields, array $options = []): void
         $GLOBALS['location_card_resets']++;
     });
     when('format_phone_dash')->alias(static fn (mixed $phone): string => $phone ? 'dash:'.$phone : '');
-    when('uamswp_custom_table_query')->alias(static fn (string $table, string $field, mixed $values): array => $fields['__table:'.$field] ?? []);
+    when('uamswp_fad_relationship_meta_query')->alias(static fn (string $post_type, string $field, mixed $values): array => $fields['__table:'.$field] ?? []);
 
     WP_Query::$queue = [];
     WP_Query::$queries = [];

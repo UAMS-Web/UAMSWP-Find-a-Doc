@@ -3,39 +3,6 @@
  * Advanced Custom Fields Functions
  */
 
-// ACF Custom Tables
-
-// Change the ACF Custom Database Tables JSON directory
-
-/**
- * Changes the ACF Custom Database Tables JSON directory.
- * This needs to run before the 'plugins_loaded' action hook, so
- * you need to put this in a plugin or in your wp-config.php file.
- */
-// A third level names the same folder on the CI runner, whose checkout path repeats the repository name (work/<repo>/<repo>).
-// @pest-mutate-ignore: IncrementInteger
-define('ACFCDT_JSON_DIR', WP_PLUGIN_DIR.'/'.basename(dirname(__FILE__, 2)).'/assets/json/acf-tables');
-
-// Disable storing of meta data values in core meta tables
-
-/**
- * Disables storing of meta data values in core meta tables where a custom
- * database table has been defined for fields. Any fields that aren't mapped
- * to a custom database table will still be stored in the core meta tables.
- */
-add_filter('acfcdt/settings/store_acf_values_in_core_meta', '__return_false');
-
-// Disable storing of ACF field key references in core meta tables
-
-/**
- * Disables storing of ACF field key references in core meta tables where a custom
- * database table has been defined for fields. Any fields that aren't mapped to a
- * custom database table will still have their key references stored in the core
- * meta tables.
- */
-
-// add_filter( 'acfcdt/settings/store_acf_keys_in_core_meta', '__return_false' );
-
 // Add a new load point for ACF to look in for local JSON
 
 /**
@@ -111,9 +78,8 @@ function set_default_portal($field)
  * Pre-select Yes for "Can a patient schedule an appointment for services rendered at this location?" on a new
  * location only.
  *
- * The field's `default_value` stays empty: ACF applies a default on read for a location with no stored value
- * while ACF Custom Database Tables is active, and on the edit screen of every location with no stored value,
- * so a default would change what published locations show and what an editor saves unchosen (#1383).
+ * The field's `default_value` stays empty: ACF applies a default on the edit screen of every location with no
+ * stored value, so a default would change what an editor saves unchosen (#1383).
  * `acf/prepare_field` runs only when the field renders, and a new location is the one with the `auto-draft`
  * status, so nothing a visitor sees and no existing location is affected.
  */
@@ -3672,21 +3638,3 @@ foreach (array_keys(uamswp_workday_id_validation_rules()) as $uamswp_workday_id_
 
 }
 unset($uamswp_workday_id_key);
-
-/**
- * Keep an unanswered provider field empty in the provider custom table.
- *
- * Without this, a Draft, Pending Review or Inactive provider saved with nothing
- * entered gets "No" or 0 in the integer columns. See
- * uamswp_provider_null_empty_value() in class.fad-provider-nullable-fields.php.
- */
-add_filter('acfcdt/filter_value_before_update', 'uamswp_provider_null_empty_value', 10, 3);
-
-/**
- * Show a provider's saved fields in a preview.
- *
- * ACF swaps the post for its latest revision during a preview, and the revision has no row in the provider
- * custom table. Priority 20 runs after ACF's own handler (10). See uamswp_fad_preview_keep_saved_post_id()
- * in class.fad-provider-preview.php.
- */
-add_filter('acf/validate_post_id', 'uamswp_fad_preview_keep_saved_post_id', 20, 2);

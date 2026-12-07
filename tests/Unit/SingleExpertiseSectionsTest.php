@@ -132,7 +132,7 @@ function expertise_section_cards(array $fields = []): ArrayObject
     when('esc_html')->alias(static fn (mixed $text): string => htmlspecialchars((string) $text));
     when('sanitize_title_with_dashes')->alias(static fn (string $text): string => strtolower(str_replace(' ', '-', $text)));
     when('format_phone_dash')->justReturn('');
-    when('uamswp_custom_table_query')->justReturn([]);
+    when('uamswp_fad_relationship_meta_query')->justReturn([]);
     when('get_the_excerpt')->justReturn('');
     when('get_the_content')->justReturn('');
     when('wp_strip_all_tags')->returnArg();

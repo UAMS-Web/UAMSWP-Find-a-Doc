@@ -5,20 +5,12 @@ declare(strict_types=1);
  * Delete cleanup.
  *
  * Permanently deleting a provider or a location used to leave its ID in the relationship lists
- * of the records linked to it, and leave its own row in the ACF Custom Database Tables. This
- * file removes both when the post is deleted for good. A post in the trash is still a post, so
- * trashing, restoring and editing change no list.
+ * of the records linked to it. This file removes it when the post is deleted for good. A post in
+ * the trash is still a post, so trashing, restoring and editing change no list.
  *
- * The links live in two places. Conditions, treatments, expertise and clinical resources keep
- * theirs in post meta, as a serialized array of ID strings (or one plain ID for a single
- * post-object field). Providers and locations keep theirs in the custom tables, as a JSON array
- * of integers in one column. Both are found with direct SQL, so no query filter (editor groups,
- * FacetWP) can hide a linked record from the cleanup, and written back through ACF so the
- * custom-table plugin stores the value in its own format.
- *
- * Once ACF Custom Database Tables is retired (uamswp_fad_custom_tables_active() is false), the
- * provider and location links are read from post meta like the others, and no custom-table row
- * is deleted.
+ * The links are post meta, as a serialized array of ID strings (or one plain ID for a single
+ * post-object field). They are found with direct SQL, so no query filter (editor groups,
+ * FacetWP) can hide a linked record from the cleanup, and written back through ACF.
  */
 // The guard exits the process when ABSPATH is missing. A mutant of it exits the test child before any test runs,
 // so no test can score it; the guard is plain WordPress boilerplate with no logic to pin.
@@ -28,12 +20,10 @@ defined('ABSPATH') || exit;
 /**
  * Where each deletable post type is linked from.
  *
- * `meta` lists post types that keep the link in post meta, as `[meta key, shape]` where the
- * shape is `list` (a relationship or multiple post-object field) or `single` (one post object).
- * `tables` lists custom-table links as `[table without prefix, ACF field name, post type]`.
- * `own_table` is the custom table that holds the deleted post's own row.
+ * `meta` lists the post types that link to it, each with its fields as `[meta key, shape]`, where
+ * the shape is `list` (a relationship or multiple post-object field) or `single` (one post object).
  *
- * @return array<string, array{meta: array<string, array<int, array{0: string, 1: string}>>, tables: array<int, array{0: string, 1: string, 2: string}>, own_table: string}>
+ * @return array<string, array{meta: array<string, array<int, array{0: string, 1: string}>>}>
  */
 function uamswp_delete_cleanup_map(): array
 {
@@ -45,11 +35,8 @@ function uamswp_delete_cleanup_map(): array
                 'condition' => [['condition_physicians', 'list']],
                 'treatment' => [['treatment_procedure_physicians', 'list']],
                 'expertise' => [['physician_expertise', 'list']],
+                'location' => [['physician_locations', 'list']],
             ],
-            'tables' => [
-                ['uamswp_locations', 'physician_locations', 'location'],
-            ],
-            'own_table' => 'uamswp_physicians',
         ],
         'location' => [
             'meta' => [
@@ -57,11 +44,8 @@ function uamswp_delete_cleanup_map(): array
                 'condition' => [['condition_locations', 'list']],
                 'treatment' => [['treatment_procedure_locations', 'list']],
                 'expertise' => [['location_expertise', 'list']],
+                'provider' => [['physician_locations', 'list']],
             ],
-            'tables' => [
-                ['uamswp_physicians', 'physician_locations', 'provider'],
-            ],
-            'own_table' => 'uamswp_locations',
         ],
     ];
 
@@ -141,48 +125,6 @@ function uamswp_delete_cleanup_meta_post_ids(string $post_type, string $meta_key
 }
 
 /**
- * The IDs of posts whose custom-table column lists an ID.
- *
- * The column holds a JSON array of integers. The LIKE only narrows the rows (it also matches
- * 12 inside 123); each candidate is decoded and checked, so only a real member is returned.
- * Table and column names come from uamswp_delete_cleanup_map(), never from input.
- *
- * @return array<int, int>
- */
-function uamswp_delete_cleanup_table_post_ids(string $table, string $field, int $id): array
-{
-
-    /** @var wpdb $wpdb */
-    global $wpdb;
-
-    $sql = $wpdb->prepare(
-        "SELECT post_id, `{$field}` AS links FROM {$wpdb->prefix}{$table} WHERE `{$field}` LIKE %s",
-        '%'.$wpdb->esc_like((string) $id).'%'
-    );
-
-    $found = [];
-
-    foreach ((array) $wpdb->get_results($sql, ARRAY_A) as $row) {
-
-        // ACF stores the column as a JSON list of ID strings, which decodes to the same list either way, and a NULL
-        // cell decodes to nothing whatever its default is.
-        // @pest-mutate-ignore: TrueToFalse, EmptyStringToNotEmpty
-        $decoded = json_decode(uamswp_fad_str((uamswp_fad_arr($row)['links'] ?? '')), true);
-        $ids = uamswp_delete_cleanup_ids(is_array($decoded) ? $decoded : []);
-
-        if (in_array($id, $ids, true)) {
-
-            $found[] = uamswp_fad_int(uamswp_fad_arr($row)['post_id']);
-
-        }
-
-    }
-
-    return $found;
-
-}
-
-/**
  * Remove an ID from one linked field of one post.
  *
  * Reads the stored IDs unformatted, and writes only when the ID is in the field.
@@ -214,32 +156,6 @@ function uamswp_delete_cleanup_unlink(int $linked_post_id, string $field, string
     update_field($field, $shape === 'single' ? '' : array_values(array_diff($stored, [$id])), $linked_post_id);
 
     return true;
-
-}
-
-/**
- * The custom table that holds a deleted post's own row, remembered until the post is gone.
- *
- * @param  int|null  $post_id  Remember this post's table.
- * @param  string|null  $table  The table (without prefix) to remember for it.
- * @return array<int, string> Every remembered post ID with its table.
- */
-function uamswp_delete_cleanup_pending(?int $post_id = null, ?string $table = null): array
-{
-
-    static $pending = [];
-
-    if ($post_id !== null && $table !== null) {
-
-        $pending[$post_id] = $table;
-
-    } elseif ($post_id !== null) {
-
-        unset($pending[$post_id]);
-
-    }
-
-    return $pending;
 
 }
 
@@ -276,21 +192,9 @@ function uamswp_delete_cleanup_before_delete($post_id): void
     }
 
     $id = (int) $post_id;
-    $links = $map[$post_type];
-    // While ACF Custom Database Tables serves provider and location fields, their links and the
-    // post's own row are in its custom tables; once it is retired, the links are post meta and
-    // there is no row of its own to delete.
-    $tables_active = uamswp_fad_custom_tables_active();
-
-    if ($tables_active) {
-
-        uamswp_delete_cleanup_pending($id, $links['own_table']);
-
-    }
-
     $targets = [];
 
-    foreach ($links['meta'] as $linked_type => $fields) {
+    foreach ($map[$post_type]['meta'] as $linked_type => $fields) {
 
         foreach ($fields as [$field, $shape]) {
 
@@ -299,20 +203,6 @@ function uamswp_delete_cleanup_before_delete($post_id): void
                 $targets[] = [$linked_id, $field, $shape];
 
             }
-
-        }
-
-    }
-
-    foreach ($links['tables'] as [$table, $field, $linked_type]) {
-
-        $linked_ids = $tables_active
-            ? uamswp_delete_cleanup_table_post_ids($table, $field, $id)
-            : uamswp_delete_cleanup_meta_post_ids($linked_type, $field, 'list', $id);
-
-        foreach ($linked_ids as $linked_id) {
-
-            $targets[] = [$linked_id, $field, 'list'];
 
         }
 
@@ -335,39 +225,7 @@ function uamswp_delete_cleanup_before_delete($post_id): void
 }
 
 /**
- * Once a provider or location is gone, delete its own custom-table row.
- *
- * @param  int|string  $post_id
- */
-function uamswp_delete_cleanup_after_delete($post_id): void
-{
-
-    if (! is_numeric($post_id)) {
-
-        return;
-
-    }
-
-    $pending = uamswp_delete_cleanup_pending();
-    $id = (int) $post_id;
-
-    if (! isset($pending[$id])) {
-
-        return;
-
-    }
-
-    /** @var wpdb $wpdb */
-    global $wpdb;
-
-    $wpdb->delete($wpdb->prefix.$pending[$id], ['post_id' => $id], ['%d']);
-
-    uamswp_delete_cleanup_pending($id);
-
-}
-
-/**
- * Register the delete hooks.
+ * Register the delete hook.
  *
  * `before_delete_post` runs only for a permanent delete, from every route: the list screen,
  * the edit screen, `wp_delete_post( $id, true )` and the scheduled emptying of the trash.
@@ -376,7 +234,6 @@ function uamswp_delete_cleanup_register(): void
 {
 
     add_action('before_delete_post', 'uamswp_delete_cleanup_before_delete');
-    add_action('deleted_post', 'uamswp_delete_cleanup_after_delete');
 
 }
 
