@@ -1385,6 +1385,43 @@ final class FunctionsFiltersTest extends UnitTestCase
         );
     }
 
+    /**
+     * Run a filter callback with a region in the query string and the given cookies, and return the tax query of its
+     * region-only query.
+     *
+     * @param  string  $callback  The filter callback to run.
+     * @param  array<string, string>  $cookie  The cookies the request carries.
+     * @return array<mixed>
+     */
+    private function regionQuery(string $callback, array $cookie): array
+    {
+        $_GET = ['_filter_region' => 'north<b>'];
+        $_COOKIE = $cookie;
+        $this->callbackStubs([]);
+        when('setcookie')->justReturn(true);
+        \WP_Query::$queries = [];
+
+        ob_start();
+
+        try {
+            $callback();
+        } finally {
+            ob_end_clean();
+            $_GET = [];
+        }
+
+        return \uamswp_fad_arr(\WP_Query::$queries[1]['tax_query'] ?? null);
+    }
+
+    #[DataProvider('region_callbacks')]
+    public function test_a_region_in_the_query_string_filters_the_same_request_with_or_without_a_cookie(string $callback): void
+    {
+        $region = [['taxonomy' => 'region', 'field' => 'slug', 'terms' => 'north&lt;b&gt;']];
+
+        $this->assertSame($region, $this->regionQuery($callback, []), 'with no cookie yet');
+        $this->assertSame($region, $this->regionQuery($callback, ['wp_filter_region' => 'south']), 'the query string wins over an older cookie');
+    }
+
     public function test_the_title_callback_prints_a_card_and_the_ids_and_each_title_once_for_the_providers_found(): void
     {
         $_POST = ['providers' => '4,5,6'];
