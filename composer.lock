@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "antecedent/patchwork",
-            "version": "2.2.4",
+            "version": "2.2.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/antecedent/patchwork.git",
-                "reference": "d5d5c6032b7109477163b68e25ff531f7654ebf9"
+                "reference": "d588654e5c1304810b038db2b5c98d39b6f76c61"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/antecedent/patchwork/zipball/d5d5c6032b7109477163b68e25ff531f7654ebf9",
-                "reference": "d5d5c6032b7109477163b68e25ff531f7654ebf9",
+                "url": "https://api.github.com/repos/antecedent/patchwork/zipball/d588654e5c1304810b038db2b5c98d39b6f76c61",
+                "reference": "d588654e5c1304810b038db2b5c98d39b6f76c61",
                 "shasum": ""
             },
             "require": {
@@ -52,9 +52,10 @@
             ],
             "support": {
                 "issues": "https://github.com/antecedent/patchwork/issues",
-                "source": "https://github.com/antecedent/patchwork/tree/2.2.4"
+                "source": "https://github.com/antecedent/patchwork/tree/2.2.6"
             },
-            "time": "2026-10-25T05:26:39+00:00"
+            "time": "2026-11-25T15:28:12+00:00",
+            "published-time": "2026-12-02T11:27:06+00:00"
         },
         {
             "name": "nikic/php-parser",
@@ -828,29 +829,22 @@
         },
         {
             "name": "uams-web/patches-patchwork",
-            "version": "v1.0.0",
+            "version": "v1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/patches-patchwork.git",
-                "reference": "37ac0b03dc0047213b4bd96c59ac9d1272c80a0d"
+                "reference": "0af400df7bb9c7bd2081c2ecd1d1118da85d2a78"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/patches-patchwork/zipball/37ac0b03dc0047213b4bd96c59ac9d1272c80a0d",
-                "reference": "37ac0b03dc0047213b4bd96c59ac9d1272c80a0d",
+                "url": "https://api.github.com/repos/UAMS-Web/patches-patchwork/zipball/0af400df7bb9c7bd2081c2ecd1d1118da85d2a78",
+                "reference": "0af400df7bb9c7bd2081c2ecd1d1118da85d2a78",
                 "shasum": ""
             },
             "require": {
-                "antecedent/patchwork": "2.2.4"
+                "antecedent/patchwork": "2.2.6"
             },
             "type": "library",
-            "extra": {
-                "patches": {
-                    "antecedent/patchwork": {
-                        "Retain delegated directory wrappers (temporary; see UAMS-Web/UAMSWP-Logo-List#82)": "vendor/uams-web/patches-patchwork/patches/patchwork-directory-wrapper.patch"
-                    }
-                }
-            },
             "license": [
                 "MIT"
             ],
@@ -864,7 +858,7 @@
                 "issues": "https://github.com/UAMS-Web/patches-patchwork/issues",
                 "source": "https://github.com/UAMS-Web/patches-patchwork"
             },
-            "time": "2026-11-11T21:02:16+00:00"
+            "time": "2026-12-03T00:09:27+00:00"
         },
         {
             "name": "uams-web/patches-pest-plugin-mutate",
