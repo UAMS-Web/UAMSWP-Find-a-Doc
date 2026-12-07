@@ -44,8 +44,10 @@ const UAMSWP_DEAD_LINKS_RUN_OPTION = 'uamswp_fad_dead_links_run';
 
 const UAMSWP_DEAD_LINKS_ROWS_OPTION = 'uamswp_fad_dead_links_rows';
 
+/** How many posts one scan, removal or undo step reads or writes before it hands back to the browser. */
 const UAMSWP_DEAD_LINKS_BATCH = 25;
 
+/** The stored run's layout version; a run stored in another version is read as no run. */
 const UAMSWP_DEAD_LINKS_FORMAT = 2;
 
 /**
