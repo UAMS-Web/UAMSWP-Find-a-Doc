@@ -8,7 +8,8 @@ description: >-
   installs, so dev patches never leak into the consumer), the mirrored-patch case where the chain
   lives in another repository, the shared patch package that replaces copies once two
   repositories carry the same patch (the `vcs` entry it is read through,
-  `require` in an application and `require-dev` plus a root `patches.json` in a package,
+  `require` for a patch to production code and `require-dev` plus a root registration for a
+  patch to a development tool or in a package,
   migration, `patches.lock.json`), the `afk` mode of each ticket, the removal procedure in its
   load-bearing dependency order (the patch comes out BEFORE the package moves, or
   `composer install` fails for everyone), when `patches.lock.json` alone is enough and when
@@ -28,7 +29,7 @@ description: >-
   Edit it there, not here; the next sync overwrites this copy.
   Delivered to this repository through the profile(s): php.
 -->
-<!-- cspell:ignore lockfiles Packagist retargeted -->
+<!-- cspell:ignore Packagist retargeted -->
 
 # Carry and retire a vendor Composer patch
 
@@ -70,19 +71,27 @@ The two forms differ in one mechanic: how many lock files a change touches, whic
 below spells out. Everything else in this skill applies to both.
 
 **A locked `uams-web/patches-*` package's own `extra.patches` does not apply itself.** The plugin
-resolves a dependency's declared patches only from the lock's `packages`, never `packages-dev`, and
-a consumer requires the patches packages in `require-dev`, so the root registration is the only
-thing that applies them. When a release of the package declares a new patch and the consumer moves
+resolves a dependency's declared patches only from the lock's `packages`, never `packages-dev`, so
+where a consumer requires a patches package in `require-dev` (a package always, an application for
+a patch to a development tool, *How a consumer requires it* below), the root registration is the
+only thing that applies them. When a release of the package declares a new patch and the consumer moves
 its pin, the new patch stays unapplied unless the same change adds it to the root list
 (UAMS-Web/aether-redirects#134 measured nine omitted patches that way). The check that catches it
 reads the outcome rather than inferring it from where the package is required: it compares each
 locked `uams-web/patches-*` package's declared patches (`composer.lock`, `packages` and
 `packages-dev`) with the patch `url` values in `patches.lock.json`, which records what
 composer-patches resolved, matches by file path, and fails naming each missing file. A package in
-`require` (the application form, whose declaration the plugin reads itself) and one in
+`require` (an application's patch to production code, whose declaration the plugin reads itself) and one in
 `require-dev` (registered at the root) are judged the same way. It fails, naming the cause, when a
 patch is declared and `patches.lock.json` is absent (a `--no-dev` relock deletes it), and passes when
-no patches package declares a patch (UAMS-Web/uams-claude-skills#797):
+no patches package declares a patch (UAMS-Web/uams-claude-skills#797). A root whose Composer
+`config.vendor-dir` is not `vendor` (a repository that keeps a committed runtime autoloader in
+`vendor/` and installs its development toolchain into `vendor-dev/`) registers the package's
+`vendor/<package>/...` patch paths under that directory, so the check reads the root's
+`composer.json` and maps the leading `vendor/` of each declared path to it before comparing; a patch
+registered under `vendor/` there fails, naming the path under the configured directory. The
+`update-patches-package.mjs` script maps the same way when it registers a patch. A root with the
+default is unchanged (UAMS-Web/uams-claude-skills#970):
 
 ```bash
 node .claude/skills/upstream-patch-lifecycle/scripts/check-registered-patches.mjs
@@ -92,7 +101,11 @@ It exits 0 when every declared patch is recorded, 1 when one is missing or the l
 and 2 when it could not answer (a control failed, or a file is not JSON). The shared `local-ci` runner runs it on its own
 as the `patches-registered` job whenever `composer.lock` locks a `uams-web/patches-*` package, with
 no `local-ci.json` entry; `"registeredPatches": false` in `local-ci.json` turns that off
-(UAMS-Web/uams-claude-skills#768, UAMS-Web/uams-claude-skills#770).
+(UAMS-Web/uams-claude-skills#768, UAMS-Web/uams-claude-skills#770). In Actions, the
+`synced-checks.yml` workflow the sync writes into a `statamic-package` repository runs it on every
+pull request (UAMS-Web/uams-claude-skills#1060). The shared reusable chain also runs it, as a step of
+its `synced-files` job, for a caller whose pin carries that step (UAMS-Web/uams-claude-skills#1064).
+A repository with none of the three runs it only where it carries a step of its own.
 
 ---
 
@@ -163,7 +176,10 @@ A patch is then changed once and released once, and it retires everywhere in one
 
 **A patch only one repository needs stays in that repository's own registration.** The package
 holds what two or more consumers share. Creating the package repository and tagging and
-releasing it are the operator's acts.
+releasing it are the operator's acts. A new package repository starts from
+[`UAMS-Web/patches-template`](https://github.com/UAMS-Web/patches-template), and the steps are
+*Starting a patches repository* in the `patches-repository-lifecycle` skill, which the
+`uams-web/patches-*` repositories carry.
 
 **A package is read from its GitHub repository through a `vcs` entry, not from Packagist**
 (decided 2026-11-11, `UAMS-Web/uams-claude-skills#696`). The `vcs` driver resolves a package's
@@ -180,20 +196,43 @@ Moved to the `patch-package` skill, which the `uams-web/patches-*` repositories 
 
 Moved to the `patch-package` skill, which the `uams-web/patches-*` repositories carry (UAMS-Web/uams-claude-skills#702).
 
-#### How a consumer requires it: the repository's shape decides, as for its own patches
+#### How a consumer requires it: what the patch patches decides, then the repository's shape
 
-The same split as *Where a patch is registered*, for the same reason (decided on
-`UAMS-Web/uams-claude-skills#548`, option B, and measured there):
+A package's consumers were decided on `UAMS-Web/uams-claude-skills#548` (option B, measured
+there), and an application's on `UAMS-Web/uams-claude-skills#1027`:
 
-- **An application requires the package in `require`.** The plugin applies the package's own
-  `extra.patches`, and only from `packages` in `composer.lock`: in `require-dev` the package is
-  installed and silently not applied.
-- **A package that another repository installs requires it in `require-dev`, and lists the
-  package's patch files in its own root `patches.json` by the same `vendor/` path.** Its root
-  `patches.json` applies when it is the root project; downstream, neither the patch package nor
-  the patches are installed, so a dev tool's patches never reach the application's production
-  install. The package's own declaration is skipped in that consumer, because it sits in
-  `packages-dev`, so nothing applies twice.
+- **A patch to production code is required in `require`, in an application.** The plugin applies
+  the package's own `extra.patches`, and only from `packages` in `composer.lock`.
+- **A patch to a development tool (a test runner, a mutation plugin, an analyzer) may be required in
+  `require-dev`, in an application as well as a package, and the root then registers the package's
+  patch files by the same `vendor/` path** (in `patches.json`, or in `extra.patches` where the
+  application registers its own patches). In `require`, the patch package carries the tool into
+  production: `uams-web/patches-pest-plugin-mutate` in `require` moved ten packages into an
+  application's production dependencies (`UAMS-Web/roll-call`, measured on
+  `UAMS-Web/uams-claude-skills#1027`).
+- **A package that another repository installs requires every patch package in `require-dev`, and
+  registers it in its own root `patches.json`.** Its root `patches.json` applies when it is the root
+  project; downstream, neither the patch package nor the patches are installed, so a dev tool's
+  patches never reach the application's production install.
+
+**A patch package in `require-dev` without the root registration is installed and silently not
+applied.** Its own declaration sits in `packages-dev`, which the plugin does not read, so the root
+list is the only thing that applies it, and nothing applies twice. The registration check above
+fails, naming each file, when a declared patch is missing from `patches.lock.json`; run it after any
+change to the require or the list.
+
+**A `--no-dev` install of an application using the `require-dev` form installs neither the patch
+package nor the tool, and applies nothing.** Measured on macOS (Darwin 27.2.0), Composer 2.11.2,
+PHP 8.5.13, `cweagans/composer-patches` 2.0.0, in `UAMS-Web/roll-call` at `524deb6` with
+`uams-web/patches-pest-plugin-mutate` v1.6.2 (17 patches, `cweagans/composer-patches` in
+`require-dev`): `composer install --no-dev` exited 0 with 99 installs, no `Patching` line and no
+`vendor/uams-web/` or `vendor/pestphp/`, and the install hook printed `note:
+pestphp/pest-plugin-mutate is not installed, so its 17 locked patch(es) were not checked`. A scratch
+copy with `cweagans/composer-patches` moved to `require` (the plugin installed and active, the root
+`patches.json` naming a package that is not installed) gave the same result: exit 0, 101 installs,
+no `Patching` line. As the control, a plain `composer install` of the same checkout applied all 17,
+and the hook printed `Patches: all 17 checked patch(es) are applied in vendor/.` Windows is not yet
+measured.
 
 **Either form needs the `vcs` entry in the consumer's root `composer.json`**, an application's and
 a package's alike, because the package is not on Packagist. Composer reads `repositories` only from
@@ -224,15 +263,20 @@ the package's order and description keys. The patch files themselves stay in one
 
 #### Moving a consumer to the package
 
+**Moving a consumer that already requires the package to a newer release is one command**,
+`scripts/update-patches-package.mjs` in this skill (*Moving to a newer release* below). The
+steps that follow are the first adoption, and the manual form of what that script does.
+
 1. **Take out the copies the package now ships**: their entries in `extra.patches` or
    `patches.json`, and their files under `patches/`. A patch only this repository carries stays.
 2. **Add the `vcs` entry before the require** (*How a consumer requires it*), or Composer looks for
    the package on Packagist:
    `composer config repositories.patches-pest-plugin-mutate vcs https://github.com/UAMS-Web/patches-pest-plugin-mutate.git`.
 3. **Require the package with plugins off**, so the first resolution cannot run before the files
-   exist: `composer require --no-plugins uams-web/patches-pest-plugin-mutate:^1.0` in an
-   application, with `--dev` added in a package.
-4. **In a package, add the package's patches to the root `patches.json`**, by
+   exist: `composer require --no-plugins uams-web/patches-pest-plugin-mutate:^1.0` for a patch to
+   production code in an application, with `--dev` added in a package or for a patch to a
+   development tool.
+4. **Where the package is in `require-dev`, add its patches to the root registration**, by
    `vendor/uams-web/patches-<package>/patches/<basename>.patch`, in the package's order, with its
    description keys.
 5. **`composer patches-relock`, then `composer patches-repatch`**, and `composer update --lock`
@@ -252,6 +296,47 @@ the package's order and description keys. The patch files themselves stay in one
    `Found cached patch` line per patch) and
    run the gate that proves the patched tool works (*Proving it worked*). Commit `composer.json`,
    `composer.lock`, `patches.json` where it changed, and `patches.lock.json` together.
+
+#### Moving to a newer release
+
+```bash
+node .claude/skills/upstream-patch-lifecycle/scripts/update-patches-package.mjs     --package uams-web/patches-<package> --release vX.Y.Z --dry-run
+```
+
+Drop `--dry-run` to perform it. The script reads the release's `composer.json` at the tag over
+REST (`gh`), or from `--manifest <file>`, and works in `--root <dir>` (default: the current
+directory). It does what steps 4 and 5 above do, in this order:
+
+1. **Registers** each patch the release declares that the root `patches.json` lacks, in the
+   package's order, after the last entry already pointing into `vendor/<package>/` for that
+   target, leaving every other entry in place. Only where the package is in `require-dev`: a
+   package in `require` is applied from its own declaration, so nothing is registered.
+   Entries of a target are keyed by description, so a declared description already in
+   `patches.json` is handled by whose file it points at: a file of this package the release no
+   longer declares (a renamed file) has its entry updated in place; any other file (a patch the consumer
+   carries under that description) is a **conflict**, and the script writes nothing, runs no
+   command and exits 1, naming it. A `patches.json` that lists a target's patches as an array is
+   refused (exit 2).
+2. **Moves the package to the release**: `composer update <package> --with-dependencies
+   --no-plugins --no-scripts --with <package>:<version>`. `--no-scripts` is required: the
+   install hook `ensure-patches-applied.php` (*The traps already paid for*) would otherwise fail
+   the update against the old `patches.lock.json`.
+3. **`composer patches-relock`, then `composer patches-repatch`.**
+4. **Runs `check-registered-patches.mjs`** and fails when it does.
+
+`--dry-run` prints the plan (each entry it would add, each command) and writes nothing. It
+**names but does not remove** a registered entry the release no longer declares, which a person
+retires (*Removing a patch*). It does not commit, does not run `composer update --lock`, and its
+last step proves registration, not application: `composer patches-repatch` exits 0 when a patch
+fails to apply, so finish with a `composer install` from a deleted `vendor/` and commit
+`composer.lock`, `patches.json` and `patches.lock.json` together. Exit `0` done, `1` a step or the
+check failed, `2` it could not answer (bad arguments, an unreadable file).
+
+Measured on Windows 11 (Composer 2.11.2, PHP 8.4) against `aether-redirects` at `3a774fa`, moving
+`patches-pest-plugin-mutate` `v1.4.0` to `v1.5.1`: the plan named the one added patch; the run
+exited 0 with the check clean at 18 declared patches; the changed `patches.lock.json` installed
+cold, and the previous one failed the same cold install. Without `--no-scripts` the same run
+failed at the install hook. macOS and Linux are not yet measured.
 
 **Steps 2, 3 and 5 were run in this order on one real package consumer**, 2026-11-11 on macOS 27.3,
 PHP 8.4.27, Composer 2.11.1, `cweagans/composer-patches` 2.0.0, against
@@ -357,7 +442,7 @@ Writing a patch and documenting it moved to the `patch-package` skill, which the
 6. Name the gate that proves the patched tool works (see *Proving it worked*.
 7. `vendor/bin/pint --dirty`.
 
-### The relock, and when it is two lockfiles
+### The relock, and when it is two lock files
 
 `composer patches-relock` rewrites **`patches.lock.json`** (the per-patch SHA-256s and the set
 `_hash`). It does **not** touch **`composer.lock`**.
@@ -491,10 +576,29 @@ The mutation run needs a coverage driver.
 
   ```json
   "scripts": {
-      "post-install-cmd": ["@php .claude/skills/upstream-patch-lifecycle/scripts/ensure-patches-applied.php"],
-      "post-update-cmd": ["@php .claude/skills/upstream-patch-lifecycle/scripts/ensure-patches-applied.php"]
+      "post-install-cmd": [
+          "Composer\\Config::disableProcessTimeout",
+          "@php .claude/skills/upstream-patch-lifecycle/scripts/ensure-patches-applied.php"
+      ],
+      "post-update-cmd": [
+          "Composer\\Config::disableProcessTimeout",
+          "@php .claude/skills/upstream-patch-lifecycle/scripts/ensure-patches-applied.php"
+      ]
   }
   ```
+
+  **The `Composer\Config::disableProcessTimeout` entry keeps the hook inside Composer's limit**
+  (UAMS-Web/uams-claude-skills#920). Composer ends a script that outlasts `process-timeout`
+  (300 s by default), and the reinstall runs inside the hook, so a run that reinstalls several
+  packages can pass it: observed on `UAMS-Web/aether-redirects#153` (Windows 11, PHP 8.4), where
+  a run reinstalling three packages stopped with `exceeded the timeout of 300 seconds`. The
+  entry lifts the limit for the script after it in the same list, and the script does not bound
+  its own run. Measured on Windows 11 with Composer 2.11.2 and PHP 8.4.27, `composer run-script
+  post-install-cmd` over a script that sleeps 8 s under `COMPOSER_PROCESS_TIMEOUT=3`: without the
+  entry it stops with "The following exception is caused by a process timeout" and exits 1; with
+  the entry it prints the script's output and exits 0. A run past the real 300 s default is not
+  measured, and neither is another platform. A consumer already wired without the entry adds it
+  to both lists.
 
   A correctly patched `vendor/` passes with nothing reinstalled. `--check` reports without
   reinstalling (exit 1 when a patch is missing). It does not check a remote patch url, skips a

@@ -13,8 +13,12 @@ name: Pull-request body checks
 # check-workflow-copies.mjs fails when the copy differs from the template.
 #
 # The checks themselves are the reusable workflow `pr-body-checks.yml` in
-# UAMS-Web/uams-ci-workflows (UAMS-Web/uams-ci-workflows#24). `uses:` names a release tag, never
-# a branch, so a change to the shared checks reaches this repository only when the tag here moves.
+# UAMS-Web/uams-ci-workflows (UAMS-Web/uams-ci-workflows#24). `uses:` names the commit a release
+# tag points to, with the tag in a comment, never a branch or the tag itself: a tag can be moved to
+# other code and a commit cannot (UAMS-Web/uams-claude-skills#1033). A change to the shared checks
+# reaches this repository only when the commit here moves. Read a tag's commit with
+# `git ls-remote <repository> 'refs/tags/vX.Y.Z' 'refs/tags/vX.Y.Z^{}'`: the `^{}` line when
+# the tag is annotated, the only line when it is not.
 # The called jobs check out this repository and run the synced scripts under
 # `.claude/skills/writing-pull-requests/scripts/`, so the repository must carry that skill.
 #
@@ -44,7 +48,7 @@ permissions: {}
 jobs:
   checks:
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml@v0.15.0
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml@29865bddda4c1e5ad6ba59138a9e5dde6593cedd # v0.20.0
     permissions:
       contents: read
       pull-requests: read
