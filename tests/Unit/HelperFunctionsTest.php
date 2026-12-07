@@ -210,10 +210,12 @@ final class HelperFunctionsTest extends UnitTestCase
         $this->assertSame($expected, \partition($list, $parts));
     }
 
-    private function metaDatabase(): object
+    private function metaDatabase(mixed $rows = ['4', '9']): object
     {
-        return new class
+        return new class($rows)
         {
+            public function __construct(private readonly mixed $rows) {}
+
             public string $posts = 'wp_posts';
 
             public string $postmeta = 'wp_postmeta';
@@ -234,11 +236,11 @@ final class HelperFunctionsTest extends UnitTestCase
                 return $query;
             }
 
-            public function get_col(string $sql): array
+            public function get_col(string $sql): mixed
             {
                 $this->sql = $sql;
 
-                return ['4', '9'];
+                return $this->rows;
             }
         };
     }
@@ -364,6 +366,54 @@ final class HelperFunctionsTest extends UnitTestCase
         $this->assertSame([], $none);
         $this->assertSame([], $unknown);
         $this->assertSame('', $sql);
+    }
+
+    public function test_an_empty_value_does_not_end_the_search_for_the_values_after_it(): void
+    {
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase();
+
+        try {
+            $ids = \uamswp_fad_relationship_meta_query('uamswp_physicians', 'physician_locations', ['', null, ['x'], '12']);
+            $sql = $wpdb->sql;
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertSame(['4', '9'], $ids);
+        $this->assertStringContainsString("(m.meta_value LIKE '%\"12\"%' OR m.meta_value = '12')", $sql);
+    }
+
+    public function test_the_post_meta_query_returns_ids_as_strings_whatever_the_database_returns(): void
+    {
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase([4, 9]);
+
+        try {
+            $ids = \uamswp_fad_relationship_meta_query('uamswp_physicians', 'physician_locations', ['12']);
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertSame(['4', '9'], $ids);
+    }
+
+    public function test_a_database_layer_that_returns_no_list_gives_an_empty_result_instead_of_a_type_error(): void
+    {
+        // `wpdb::get_col()` always returns an array, but a drop-in database layer can answer a failed query with null.
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase(null);
+
+        try {
+            $ids = \uamswp_fad_relationship_meta_query('uamswp_physicians', 'physician_locations', ['12']);
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertSame([], $ids);
     }
 
     public function test_a_provider_name_is_escaped_but_keeps_its_non_breaking_space(): void
