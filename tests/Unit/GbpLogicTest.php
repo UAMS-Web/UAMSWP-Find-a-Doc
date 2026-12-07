@@ -254,6 +254,30 @@ final class GbpLogicTest extends UnitTestCase
         $this->assertSame([], UAMSWP_FAD_GBP_Logic::changed_fields(['websiteUri' => $live['websiteUri']], $live));
     }
 
+    public function test_an_update_leaves_out_the_pin_and_keeps_the_other_changes(): void
+    {
+        // The production case from #1546: the listing returns no `latlng`, and the title also differs.
+        $live = $this->live();
+        unset($live['latlng']);
+        $live['title'] = 'Old title';
+        $desired = UAMSWP_FAD_GBP_Logic::fields_from_row($this->row(), self::CATEGORIES);
+
+        $changed = UAMSWP_FAD_GBP_Logic::changed_fields($desired, $live);
+
+        $this->assertArrayHasKey('latlng', $desired, 'the row carries coordinates, so a create still sends them');
+        $this->assertSame(['title'], array_keys($changed));
+        $this->assertSame('title', UAMSWP_FAD_GBP_Logic::update_mask($changed));
+    }
+
+    public function test_a_listing_that_differs_only_in_its_pin_matches(): void
+    {
+        $live = $this->live();
+        $live['latlng'] = ['latitude' => 1.0, 'longitude' => 2.0];
+        $desired = UAMSWP_FAD_GBP_Logic::fields_from_row($this->row(), self::CATEGORIES);
+
+        $this->assertSame([], UAMSWP_FAD_GBP_Logic::changed_fields($desired, $live));
+    }
+
     public function test_the_mask_never_names_a_field_the_sync_does_not_own(): void
     {
         $this->assertSame('title,websiteUri', UAMSWP_FAD_GBP_Logic::update_mask(['websiteUri' => 'x', 'regularHours' => ['y'], 'title' => 'z']));

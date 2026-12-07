@@ -13,6 +13,13 @@ class UAMSWP_FAD_GBP_Logic
     /** The Business Profile fields the sync owns. Photos are added but never replaced or removed; posts, hours and Q&A are never written. */
     const OWNED_FIELDS = ['title', 'storefrontAddress', 'latlng', 'phoneNumbers', 'websiteUri', 'categories', 'profile'];
 
+    /**
+     * Owned fields a create sends and an update never does. Google refuses a `latlng` update on a listing whose pin it
+     * manages (`LAT_LNG_UPDATES_NOT_PERMITTED`), and one refused field fails the whole PATCH (#1546), so an existing
+     * listing's pin is left to Google.
+     */
+    const CREATE_ONLY_FIELDS = ['latlng'];
+
     /** Modes a silo can be in, from least to most permissive. */
     const MODES = ['off', 'dry-run', 'live'];
 
@@ -300,8 +307,9 @@ class UAMSWP_FAD_GBP_Logic
     /**
      * The desired fields that differ from the live listing.
      *
-     * Values are compared after normalization (phone digits only, coordinates to five places,
-     * categories by resource name), so formatting differences do not count as changes.
+     * Values are compared after normalization (phone digits only, categories by resource name),
+     * so formatting differences do not count as changes. A field in self::CREATE_ONLY_FIELDS is
+     * never reported: an update does not send it.
      *
      * @param  array<string, mixed>  $desired  Fields from self::fields_from_row().
      * @param  array<string, mixed>  $live  The live listing as the API returns it.
@@ -312,7 +320,7 @@ class UAMSWP_FAD_GBP_Logic
 
         $changed = [];
 
-        foreach (self::OWNED_FIELDS as $field) {
+        foreach (array_diff(self::OWNED_FIELDS, self::CREATE_ONLY_FIELDS) as $field) {
 
             if (! isset($desired[$field])) {
                 continue;
@@ -362,12 +370,6 @@ class UAMSWP_FAD_GBP_Logic
 
             case 'phoneNumbers':
                 return ['primaryPhone' => preg_replace('/\D+/', '', uamswp_fad_str(($fields['primaryPhone'] ?? null)))];
-
-            case 'latlng':
-                return [
-                    round(uamswp_fad_float(($fields['latitude'] ?? 0)), 5),
-                    round(uamswp_fad_float(($fields['longitude'] ?? 0)), 5),
-                ];
 
             case 'storefrontAddress':
                 return [
