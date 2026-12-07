@@ -6,10 +6,10 @@ name: CI
 # The lint and unit chain is the shared one, `UAMS-Web/uams-ci-workflows`, called by the
 # `checks` job, so this plugin does not carry a copy that drifts. The call runs the Composer,
 # synced-files, emoji, aggregate-needs, Pint, Rector and PHPStan jobs, the unit suite as
-# `composer test:unit` and the PHP 8.2 floor lint. It runs on Linux only. The mutation job is off
-# (`mutate: false`) until the coverage work closes (#1395); when it is on, a pull request and a push mutate
-# the first-party PHP files they change (`mutate-paths`), and a manual run and the weekly schedule mutate
-# everything `composer mutate` covers, under the chain's default full-run timeout. `download-archive` is off in the call
+# `composer test:unit` and the PHP 8.2 floor lint. It runs on Linux only. The mutation job is on (#1541): a pull
+# request and a push mutate the whole of each first-party PHP file they change (`mutate-paths`), and a manual run
+# and the weekly schedule mutate everything `composer mutate` covers, split across `mutate-shards` jobs under
+# `mutate-full-timeout-minutes`. Any survivor fails its job. `download-archive` is off in the call
 # because this repository runs that check from its own `download-archive.yml`. `phpcs` stays off:
 # this plugin has no PHPCS configuration. The chain's own header lists every input and default.
 #
@@ -55,10 +55,14 @@ jobs:
     uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.20.0
     with:
       linux-only: true
-      # Mutation testing is off until the coverage work closes (#1395): a pull request that changes a file mutates the
-      # whole file, and the templates and helpers already carry about 300 survivors (#1400). The inputs below stay so
-      # that turning it back on is this one line.
-      mutate: false
+      # Mutation testing is on now that the coverage work's slices are closed (#1395, #1541). A pull request or a push
+      # mutates the whole of each PHP file it changes; the chain has no input that turns that off while keeping the
+      # full pass. A serial full pass takes about 8 to 9 hours, past GitHub's 360-minute job limit, so a scheduled or
+      # manual run splits it across 8 jobs with a 345-minute limit each (the measured 8-shard run's longest job took
+      # 133 minutes).
+      mutate: true
+      mutate-shards: 8
+      mutate-full-timeout-minutes: 345
       # The first-party PHP the `mutate` job selects changed files from, and that `composer mutate` mutates: the
       # `includes` and `templates` folders and the two root files. `includes/_unused` holds code nothing loads and no
       # test covers, so a git pathspec leaves it out of the selection.
