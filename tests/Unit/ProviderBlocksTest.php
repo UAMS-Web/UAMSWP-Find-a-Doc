@@ -51,7 +51,7 @@ function provider_blocks_world(array $fields = [], array $terms = [], array $opt
     when('wp_reset_postdata')->alias(static function (): void {
         $GLOBALS['provider_blocks_resets']++;
     });
-    when('uamswp_custom_table_query')->alias(static fn (string $table, string $field, mixed $values): array => $fields['__table:'.$field] ?? []);
+    when('uamswp_fad_relationship_meta_query')->alias(static fn (string $post_type, string $field, mixed $values): array => $fields['__table:'.$field] ?? []);
 
     WP_Query::$queue = [];
     WP_Query::$queries = [];

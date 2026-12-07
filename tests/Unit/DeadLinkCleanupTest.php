@@ -96,7 +96,7 @@ function dead_links_world(?array $run = null): ArrayObject
  */
 function dead_links_stored_run(string $status): array
 {
-    return ['status' => $status, 'cursor' => 0, 'scanned_at' => 1700000000, 'items' => [], 'counts' => ['rows' => []]];
+    return ['format' => 2, 'status' => $status, 'cursor' => 0, 'scanned_at' => 1700000000, 'items' => [], 'counts' => []];
 }
 
 test('loading the file hooks the screen on admin_menu at priority 106 and the three steps on admin_post', function (): void {
@@ -109,7 +109,8 @@ test('loading the file hooks the screen on admin_menu at priority 106 and the th
     ])
         ->and(UAMSWP_DEAD_LINKS_BATCH)->toBe(25)
         ->and(UAMSWP_DEAD_LINKS_RUN_OPTION)->toBe('uamswp_fad_dead_links_run')
-        ->and(UAMSWP_DEAD_LINKS_ROWS_OPTION)->toBe('uamswp_fad_dead_links_rows');
+        ->and(UAMSWP_DEAD_LINKS_ROWS_OPTION)->toBe('uamswp_fad_dead_links_rows')
+        ->and(UAMSWP_DEAD_LINKS_FORMAT)->toBe(2);
 });
 
 test('going back to the screen redirects there with the notice and ends the request', function (string $notice, string $expected): void {
@@ -178,8 +179,8 @@ function dead_links_is_serialized(mixed $data): bool
 /**
  * Load the file and give it an in-memory database, with the WordPress and ACF calls it makes stubbed over it.
  *
- * Both custom tables exist and are empty. `get_field()` reads a field's post meta row and `update_field()`
- * replaces it, serializing a list the way ACF does; each call is recorded in `$db->calls`.
+ * `get_field()` reads a field's post meta row and `update_field()` replaces it, serializing a list the way ACF
+ * does; each call is recorded in `$db->calls`.
  */
 function dead_links_db(): DeadLinksDb
 {
@@ -188,7 +189,6 @@ function dead_links_db(): DeadLinksDb
     defined('ARRAY_A') || define('ARRAY_A', 'ARRAY_A');
 
     $db = new DeadLinksDb;
-    $db->tables = ['uamswp_physicians' => [], 'uamswp_locations' => []];
     $GLOBALS['wpdb'] = $db;
 
     $unserialize = static fn (string $value): mixed => dead_links_is_serialized($value) ? unserialize($value) : $value;
@@ -300,17 +300,6 @@ function dead_links_link(int $post, string $field, string $shape, array $dead, s
 }
 
 /**
- * A row item as a dry run lists it.
- *
- * @param  array<string, mixed>  $more
- * @return array<string, mixed>
- */
-function dead_links_row(string $table, int $post, string $state = 'pending', array $more = []): array
-{
-    return ['kind' => 'row', 'table' => $table, 'post' => $post, 'state' => $state] + $more;
-}
-
-/**
  * A run over the given items.
  *
  * @param  array<int, array<string, mixed>>  $items
@@ -318,10 +307,10 @@ function dead_links_row(string $table, int $post, string $state = 'pending', arr
  */
 function dead_links_make_run(array $items, string $status = 'scanned', int $cursor = 0): array
 {
-    return ['status' => $status, 'scanned_at' => 1700000000, 'cursor' => $cursor, 'items' => $items, 'counts' => uamswp_dead_links_counts(['items' => $items])];
+    return ['format' => 2, 'status' => $status, 'scanned_at' => 1700000000, 'cursor' => $cursor, 'items' => $items, 'counts' => uamswp_dead_links_counts(['items' => $items])];
 }
 
-test('the sources are every link field of the delete cleanup map once, by post type, and the two custom tables', function (): void {
+test('the sources are every link field of the delete cleanup map once, by post type', function (): void {
     dead_links_load();
 
     expect(uamswp_dead_links_sources())->toBe([
@@ -331,41 +320,22 @@ test('the sources are every link field of the delete cleanup map once, by post t
             ['condition', 'condition_physicians', 'list'],
             ['treatment', 'treatment_procedure_physicians', 'list'],
             ['expertise', 'physician_expertise', 'list'],
+            ['location', 'physician_locations', 'list'],
             ['clinical-resource', 'clinical_resource_locations', 'list'],
             ['condition', 'condition_locations', 'list'],
             ['treatment', 'treatment_procedure_locations', 'list'],
             ['expertise', 'location_expertise', 'list'],
+            ['provider', 'physician_locations', 'list'],
         ],
-        'tables' => [
-            ['uamswp_locations', 'physician_locations'],
-            ['uamswp_physicians', 'physician_locations'],
-        ],
-        'own' => ['uamswp_physicians', 'uamswp_locations'],
     ]);
 });
 
-test('a field or table named twice in the map is a source once', function (): void {
+test('a field named twice in the map is a source once', function (): void {
     dead_links_load();
-    $twice = [
-        'meta' => ['condition' => [['condition_physicians', 'list']]],
-        'tables' => [['uamswp_locations', 'physician_locations', 'location']],
-        'own_table' => 'uamswp_physicians',
-    ];
+    $twice = ['meta' => ['condition' => [['condition_physicians', 'list']]]];
     when('uamswp_delete_cleanup_map')->justReturn(['provider' => $twice, 'again' => $twice]);
 
-    expect(uamswp_dead_links_sources())->toBe([
-        'meta' => [['condition', 'condition_physicians', 'list']],
-        'tables' => [['uamswp_locations', 'physician_locations']],
-        'own' => ['uamswp_physicians'],
-    ]);
-});
-
-test('a custom table exists when SHOW TABLES names it with the prefix', function (): void {
-    $db = dead_links_db();
-
-    expect(uamswp_dead_links_table_exists('uamswp_locations'))->toBeTrue()
-        ->and(uamswp_dead_links_table_exists('uamswp_gone'))->toBeFalse()
-        ->and($db->queries)->toBe(["SHOW TABLES LIKE 'wp\\\\_uamswp\\\\_locations'", "SHOW TABLES LIKE 'wp\\\\_uamswp\\\\_gone'"]);
+    expect(uamswp_dead_links_sources())->toBe(['meta' => [['condition', 'condition_physicians', 'list']]]);
 });
 
 test('the missing IDs are the positive IDs that name no post, each once, in the order given', function (): void {
@@ -540,7 +510,7 @@ test('unlocking deletes the lock', function (): void {
         ->and($db->option_values)->toBe([]);
 });
 
-test('the counts total the links, records, dead IDs, rows by table and the states', function (): void {
+test('the counts total the links, the states, the records and the dead IDs', function (): void {
     dead_links_load();
 
     expect(uamswp_dead_links_counts(['items' => [
@@ -548,16 +518,14 @@ test('the counts total the links, records, dead IDs, rows by table and the state
         dead_links_link(10, 'condition_locations', 'list', [98], 'skipped'),
         dead_links_link(11, 'physician_expertise', 'list', [97], 'failed'),
         dead_links_link(12, 'physician_expertise', 'list', [99], 'pending'),
-        dead_links_row('uamswp_physicians', 96, 'done'),
-        dead_links_row('uamswp_physicians', 95, 'skipped'),
-        dead_links_row('uamswp_locations', 94, 'restored'),
-    ]]))->toBe(['links' => 5, 'rows' => ['uamswp_physicians' => 2, 'uamswp_locations' => 1], 'done' => 2, 'skipped' => 2, 'failed' => 1, 'records' => 3, 'dead_ids' => 3]);
+        dead_links_link(13, 'physician_locations', 'list', [96], 'restored'),
+    ]]))->toBe(['links' => 6, 'done' => 1, 'skipped' => 1, 'failed' => 1, 'records' => 4, 'dead_ids' => 4]);
 });
 
 test('an empty list counts nothing', function (): void {
     dead_links_load();
 
-    expect(uamswp_dead_links_counts(['items' => []]))->toBe(['links' => 0, 'rows' => [], 'done' => 0, 'skipped' => 0, 'failed' => 0, 'records' => 0, 'dead_ids' => 0]);
+    expect(uamswp_dead_links_counts(['items' => []]))->toBe(['links' => 0, 'done' => 0, 'skipped' => 0, 'failed' => 0, 'records' => 0, 'dead_ids' => 0]);
 });
 
 test('a link field is read through ACF unformatted, as IDs', function (): void {
@@ -581,9 +549,10 @@ test('a link field is written through ACF, a list as ID strings and a cleared si
 });
 
 /**
- * A database with dead IDs in post meta fields of each shape, in both custom tables, and an orphan row in each.
+ * A database with dead IDs in post meta fields of each shape, a provider's and a location's
+ * `physician_locations` among them.
  *
- * 94 to 99 name no post.
+ * 95 to 99 name no post.
  */
 function dead_links_scan_world(): DeadLinksDb
 {
@@ -593,6 +562,7 @@ function dead_links_scan_world(): DeadLinksDb
     $db->post(12, 'clinical-resource');
     $db->post(20, 'provider');
     $db->post(30, 'location');
+    $db->post(31, 'location');
 
     $db->add_meta(12, 'clinical_resource_spotlight_provider', '98');
     $db->add_meta(12, 'clinical_resource_providers', serialize(['20']));
@@ -601,24 +571,16 @@ function dead_links_scan_world(): DeadLinksDb
     // A key of another post type's field is not that field.
     $db->add_meta(10, 'physician_expertise', serialize(['99']));
     $db->add_meta(11, 'physician_expertise', '[97,20]');
-
-    $db->tables['uamswp_locations'] = [
-        ['post_id' => '30', 'physician_locations' => serialize(['99', '20'])],
-        ['post_id' => '31', 'physician_locations' => ''],
-        ['post_id' => '94', 'physician_locations' => serialize(['20'])],
-    ];
-    $db->tables['uamswp_physicians'] = [
-        ['post_id' => '20', 'physician_locations' => serialize(['96'])],
-        ['post_id' => '30', 'physician_locations' => serialize(['95', '99'])],
-        ['post_id' => '96', 'physician_locations' => null],
-    ];
-    $db->post(31, 'location');
+    $db->add_meta(30, 'physician_locations', serialize(['99', '20', '95']));
+    $db->add_meta(31, 'physician_locations', '');
+    $db->add_meta(20, 'physician_locations', serialize(['96', '30']));
 
     return $db;
 }
 
-test('a dry run lists each field holding a dead ID once, and each orphan row, and keeps the run and the rows', function (): void {
+test('a dry run lists each field holding a dead ID once, keeps the run in the current format, and empties the storage backup', function (): void {
     $db = dead_links_scan_world();
+    $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = serialize(['link|10|condition_physicians' => ['meta' => []]]);
     $before = time();
 
     $run = uamswp_dead_links_scan();
@@ -629,23 +591,19 @@ test('a dry run lists each field holding a dead ID once, and each orphan row, an
         dead_links_link(11, 'physician_expertise', 'list', [97]),
         dead_links_link(30, 'physician_locations', 'list', [99, 95]),
         dead_links_link(20, 'physician_locations', 'list', [96]),
-        dead_links_row('uamswp_physicians', 96),
-        dead_links_row('uamswp_locations', 94),
     ];
 
     expect($run['scanned_at'])->toBeGreaterThanOrEqual($before)->toBeLessThanOrEqual(time())
         ->and($run)->toBe([
+            'format' => 2,
             'status' => 'scanned',
             'scanned_at' => $run['scanned_at'],
             'cursor' => 0,
             'items' => $items,
-            'counts' => ['links' => 6, 'rows' => ['uamswp_physicians' => 1, 'uamswp_locations' => 1], 'done' => 0, 'skipped' => 0, 'failed' => 0, 'records' => 5, 'dead_ids' => 5],
+            'counts' => ['links' => 6, 'done' => 0, 'skipped' => 0, 'failed' => 0, 'records' => 5, 'dead_ids' => 5],
         ])
         ->and(unserialize($db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION]))->toBe($run)
-        ->and(unserialize($db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION]))->toBe([
-            'uamswp_physicians|96' => ['post_id' => '96', 'physician_locations' => null],
-            'uamswp_locations|94' => ['post_id' => '94', 'physician_locations' => serialize(['20'])],
-        ])
+        ->and(unserialize($db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION]))->toBe([])
         ->and(array_column($db->calls, 1))->toBe([UAMSWP_DEAD_LINKS_ROWS_OPTION, UAMSWP_DEAD_LINKS_RUN_OPTION]);
 });
 
@@ -659,21 +617,6 @@ test('a dry run that is only a check keeps nothing', function (): void {
         ->and($db->calls)->toBe([]);
 });
 
-test('a dry run skips a custom table that does not exist', function (): void {
-    $db = dead_links_scan_world();
-    unset($db->tables['uamswp_physicians']);
-
-    $run = uamswp_dead_links_scan(false);
-
-    expect($run['items'])->toBe([
-        dead_links_link(12, 'clinical_resource_spotlight_provider', 'single', [98]),
-        dead_links_link(10, 'condition_physicians', 'list', [99]),
-        dead_links_link(11, 'physician_expertise', 'list', [97]),
-        dead_links_link(30, 'physician_locations', 'list', [99]),
-        dead_links_row('uamswp_locations', 94),
-    ]);
-});
-
 test('a dry run of a clean site lists nothing', function (): void {
     $db = dead_links_db();
     $db->post(10, 'condition');
@@ -682,64 +625,56 @@ test('a dry run of a clean site lists nothing', function (): void {
     expect(uamswp_dead_links_scan(false)['items'])->toBe([]);
 });
 
-test('the storage of a field is its meta rows in order and its cell in each custom table that has it', function (): void {
+test('the storage of a field is its value and reference meta rows for the post, in order', function (): void {
     $db = dead_links_db();
     $db->add_meta(30, '_physician_locations', 'field_1');
     $db->add_meta(30, 'other', 'x');
     $db->add_meta(30, 'physician_locations', serialize([1 => '20', 3 => '']));
     $db->add_meta(31, 'physician_locations', 'not this post');
-    $db->tables['uamswp_locations'] = [['post_id' => '30', 'physician_locations' => '{"a":"20"}']];
-    $db->tables['uamswp_physicians'] = [['post_id' => '30', 'physician_locations' => null]];
 
     expect(uamswp_dead_links_capture('physician_locations', 30))->toBe([
         'meta' => [['_physician_locations', 'field_1'], ['physician_locations', serialize([1 => '20', 3 => ''])]],
-        'cells' => ['uamswp_locations' => '{"a":"20"}', 'uamswp_physicians' => null],
-    ])->and($db->queries[0])->toBe("SELECT meta_key, meta_value FROM wp_postmeta WHERE post_id = 30 AND meta_key IN ('physician_locations', '_physician_locations') ORDER BY meta_id");
+    ])->and($db->queries)->toBe(["SELECT meta_key, meta_value FROM wp_postmeta WHERE post_id = 30 AND meta_key IN ('physician_locations', '_physician_locations') ORDER BY meta_id"]);
 });
 
-test('the storage of a field has no cell for a table without a row for the post, a missing table or a field no table has', function (): void {
+test('the storage of a field with no meta rows for the post is empty', function (): void {
     $db = dead_links_db();
-    $db->tables['uamswp_physicians'] = [['post_id' => '31', 'physician_locations' => '1']];
-    unset($db->tables['uamswp_locations']);
     $db->add_meta(10, 'condition_physicians', serialize(['20']));
 
-    expect(uamswp_dead_links_capture('physician_locations', 30))->toBe(['meta' => [], 'cells' => []])
-        ->and(uamswp_dead_links_capture('condition_physicians', 10))->toBe(['meta' => [['condition_physicians', serialize(['20'])]], 'cells' => []]);
+    expect(uamswp_dead_links_capture('physician_locations', 10))->toBe(['meta' => []])
+        ->and(uamswp_dead_links_capture('condition_physicians', 10))->toBe(['meta' => [['condition_physicians', serialize(['20'])]]]);
 });
 
-test('restoring a field deletes its meta rows, writes the saved ones back, clears the meta cache and sets each cell', function (): void {
+test('restoring a field deletes its meta rows, writes the saved ones back and clears the meta cache', function (): void {
     $db = dead_links_db();
     $db->add_meta(30, 'physician_locations', serialize(['20']));
     $db->add_meta(30, '_physician_locations', 'field_1');
     $db->add_meta(30, 'other', 'kept');
     $db->add_meta(31, 'physician_locations', 'other post');
-    $db->tables['uamswp_locations'] = [['post_id' => '30', 'physician_locations' => serialize(['20'])], ['post_id' => '31', 'physician_locations' => 'x']];
 
     uamswp_dead_links_restore_storage('physician_locations', [
         'meta' => [['_physician_locations', 'field_1'], ['physician_locations', serialize(['20', '99'])]],
-        'cells' => ['uamswp_locations' => serialize(['20', '99'])],
     ], 30);
 
     expect($db->meta_of(30))->toBe([['other', 'kept'], ['_physician_locations', 'field_1'], ['physician_locations', serialize(['20', '99'])]])
         ->and($db->meta_of(31))->toBe([['physician_locations', 'other post']])
-        ->and($db->tables['uamswp_locations'])->toBe([['post_id' => '30', 'physician_locations' => serialize(['20', '99'])], ['post_id' => '31', 'physician_locations' => 'x']])
         ->and($db->calls)->toBe([['wp_cache_delete', 30, 'post_meta']])
-        ->and(array_slice($db->writes, 0, 2))->toBe([
+        ->and($db->writes)->toBe([
             ['delete', 'wp_postmeta', [['post_id' => 30, 'meta_key' => 'physician_locations'], ['%d', '%s']]],
             ['delete', 'wp_postmeta', [['post_id' => 30, 'meta_key' => '_physician_locations'], ['%d', '%s']]],
+            ['insert', 'wp_postmeta', ['post_id' => 30, 'meta_key' => '_physician_locations', 'meta_value' => 'field_1']],
+            ['insert', 'wp_postmeta', ['post_id' => 30, 'meta_key' => 'physician_locations', 'meta_value' => serialize(['20', '99'])]],
         ]);
 });
 
-test('restoring a field with no saved meta rows leaves it with none, and a cell can be put back to null', function (): void {
+test('restoring a field with no saved meta rows leaves it with none', function (): void {
     $db = dead_links_db();
     $db->add_meta(30, 'physician_locations', serialize([]));
     $db->add_meta(30, '_physician_locations', 'field_1');
-    $db->tables['uamswp_physicians'] = [['post_id' => '30', 'physician_locations' => 'a:0:{}']];
 
-    uamswp_dead_links_restore_storage('physician_locations', ['meta' => [], 'cells' => ['uamswp_physicians' => null]], 30);
+    uamswp_dead_links_restore_storage('physician_locations', ['meta' => []], 30);
 
-    expect($db->meta_of(30))->toBe([])
-        ->and($db->tables['uamswp_physicians'])->toBe([['post_id' => '30', 'physician_locations' => null]]);
+    expect($db->meta_of(30))->toBe([]);
 });
 
 test('a post exists when get_post() finds it, and an ID with no post does not', function (): void {
@@ -750,13 +685,29 @@ test('a post exists when get_post() finds it, and an ID with no post does not', 
         ->and(uamswp_dead_links_post_exists(6))->toBeFalse();
 });
 
-test('the stored run is returned when it has every part', function (): void {
+test('the stored run is returned when it has every part and the current format', function (): void {
     $db = dead_links_db();
-    $run = dead_links_make_run([dead_links_row('uamswp_locations', 94)]);
+    $run = dead_links_make_run([dead_links_link(10, 'condition_physicians', 'list', [94])]);
     $db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION] = serialize($run);
 
-    expect(uamswp_dead_links_run())->toBe($run);
+    expect($run['format'])->toBe(2)
+        ->and(uamswp_dead_links_run())->toBe($run);
 });
+
+test('a stored run made in an earlier format is not used', function (array $format): void {
+    $db = dead_links_db();
+    $run = dead_links_make_run([dead_links_link(10, 'condition_physicians', 'list', [94])]);
+    unset($run['format']);
+    $db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION] = serialize($format + $run);
+
+    expect(uamswp_dead_links_run())->toBeNull();
+})->with([
+    'no format' => [[]],
+    'format 1' => [['format' => 1]],
+    'format 3' => [['format' => 3]],
+    'format 2 as a string' => [['format' => '2']],
+    'a null format' => [['format' => null]],
+]);
 
 test('what is stored is not a run when a part is missing or of the wrong kind', function (mixed $stored): void {
     $db = dead_links_db();
@@ -769,18 +720,16 @@ test('what is stored is not a run when a part is missing or of the wrong kind', 
 })->with([
     'nothing' => [null],
     'not an array' => ['scanned'],
-    'no status' => [['cursor' => 0, 'scanned_at' => 1, 'items' => [], 'counts' => ['rows' => []]]],
-    'no cursor' => [['status' => 'scanned', 'scanned_at' => 1, 'items' => [], 'counts' => ['rows' => []]]],
-    'no time' => [['status' => 'scanned', 'cursor' => 0, 'items' => [], 'counts' => ['rows' => []]]],
-    'no items' => [['status' => 'scanned', 'cursor' => 0, 'scanned_at' => 1, 'counts' => ['rows' => []]]],
-    'no counts' => [['status' => 'scanned', 'cursor' => 0, 'scanned_at' => 1, 'items' => []]],
-    'items not a list' => [['status' => 'scanned', 'cursor' => 0, 'scanned_at' => 1, 'items' => 'x', 'counts' => ['rows' => []]]],
-    'counts not an array' => [['status' => 'scanned', 'cursor' => 0, 'scanned_at' => 1, 'items' => [], 'counts' => 'x']],
-    'no row counts' => [['status' => 'scanned', 'cursor' => 0, 'scanned_at' => 1, 'items' => [], 'counts' => []]],
-    'row counts not an array' => [['status' => 'scanned', 'cursor' => 0, 'scanned_at' => 1, 'items' => [], 'counts' => ['rows' => 1]]],
+    'no status' => [['format' => 2, 'cursor' => 0, 'scanned_at' => 1, 'items' => [], 'counts' => []]],
+    'no cursor' => [['format' => 2, 'status' => 'scanned', 'scanned_at' => 1, 'items' => [], 'counts' => []]],
+    'no time' => [['format' => 2, 'status' => 'scanned', 'cursor' => 0, 'items' => [], 'counts' => []]],
+    'no items' => [['format' => 2, 'status' => 'scanned', 'cursor' => 0, 'scanned_at' => 1, 'counts' => []]],
+    'no counts' => [['format' => 2, 'status' => 'scanned', 'cursor' => 0, 'scanned_at' => 1, 'items' => []]],
+    'items not a list' => [['format' => 2, 'status' => 'scanned', 'cursor' => 0, 'scanned_at' => 1, 'items' => 'x', 'counts' => []]],
+    'counts not an array' => [['format' => 2, 'status' => 'scanned', 'cursor' => 0, 'scanned_at' => 1, 'items' => [], 'counts' => 'x']],
 ]);
 
-test('the run and its row backup are kept in two options, and a step handles 25 items', function (): void {
+test('the run and its storage backup are kept in two options, and a step handles 25 items', function (): void {
     dead_links_load();
 
     expect(UAMSWP_DEAD_LINKS_RUN_OPTION)->toBe('uamswp_fad_dead_links_run')
@@ -800,66 +749,54 @@ function dead_links_apply_world(): array
     $db->post(12, 'clinical-resource');
     $db->post(20, 'provider');
     $db->post(93, 'location');
-    $db->post(94, 'location');
 
     $db->add_meta(10, '_condition_physicians', 'field_cp');
     $db->add_meta(10, 'condition_physicians', serialize(['20', '99']));
     $db->add_meta(12, 'clinical_resource_spotlight_provider', '98');
     $db->add_meta(10, 'condition_locations', serialize(['93']));
-    $db->tables['uamswp_physicians'] = [['post_id' => '96', 'physician_locations' => serialize(['20'])]];
-    $db->tables['uamswp_locations'] = [['post_id' => '94', 'physician_locations' => '']];
-    $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = serialize(['uamswp_locations|94' => ['post_id' => '94']]);
+    // Saved by an earlier step of this removal.
+    $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = serialize(['link|5|condition_physicians' => ['meta' => [['condition_physicians', serialize(['90'])]]]]);
 
     return [$db, dead_links_make_run([
         dead_links_link(10, 'condition_physicians', 'list', [99]),
+        // The dead ID names a post again. An item after it is still handled.
+        dead_links_link(10, 'condition_locations', 'list', [93]),
         dead_links_link(12, 'clinical_resource_spotlight_provider', 'single', [98]),
         // The record is gone.
         dead_links_link(11, 'physician_expertise', 'list', [97]),
-        // The dead ID names a post again.
-        dead_links_link(10, 'condition_locations', 'list', [93]),
-        dead_links_row('uamswp_physicians', 96),
-        // The post is back.
-        dead_links_row('uamswp_locations', 94),
-        // The row is gone and was never saved.
-        dead_links_row('uamswp_locations', 92),
         dead_links_link(10, 'treatment_procedure_physicians', 'list', [91], 'done'),
     ])];
 }
 
-test('a removal saves what it replaces, then removes the dead IDs and orphan rows that are still dead', function (): void {
+test('a removal saves what it replaces, then removes the dead IDs that are still dead', function (): void {
     [$db, $run] = dead_links_apply_world();
 
     $result = uamswp_dead_links_apply_step($run);
 
     $items = [
         dead_links_link(10, 'condition_physicians', 'list', [99], 'done', ['before' => [20, 99], 'remove' => [99], 'after' => [20], 'saved' => true]),
+        dead_links_link(10, 'condition_locations', 'list', [93], 'skipped', ['before' => [93], 'remove' => [], 'after' => [93]]),
         dead_links_link(12, 'clinical_resource_spotlight_provider', 'single', [98], 'done', ['before' => [98], 'remove' => [98], 'after' => [], 'saved' => true]),
         dead_links_link(11, 'physician_expertise', 'list', [97], 'skipped'),
-        dead_links_link(10, 'condition_locations', 'list', [93], 'skipped', ['before' => [93], 'remove' => [], 'after' => [93]]),
-        dead_links_row('uamswp_physicians', 96, 'done', ['saved' => true]),
-        dead_links_row('uamswp_locations', 94, 'skipped'),
-        dead_links_row('uamswp_locations', 92, 'skipped'),
         dead_links_link(10, 'treatment_procedure_physicians', 'list', [91], 'done'),
     ];
 
-    expect($result)->toBe(['status' => 'applied', 'scanned_at' => 1700000000, 'cursor' => 8, 'items' => $items, 'counts' => uamswp_dead_links_counts(['items' => $items])])
+    expect($result)->toBe(['format' => 2, 'status' => 'applied', 'scanned_at' => 1700000000, 'cursor' => 5, 'items' => $items, 'counts' => uamswp_dead_links_counts(['items' => $items])])
         ->and(unserialize($db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION]))->toBe($result)
         ->and(unserialize($db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION]))->toBe([
-            'uamswp_locations|94' => ['post_id' => '94'],
-            'link|10|condition_physicians' => ['meta' => [['_condition_physicians', 'field_cp'], ['condition_physicians', serialize(['20', '99'])]], 'cells' => []],
-            'link|12|clinical_resource_spotlight_provider' => ['meta' => [['clinical_resource_spotlight_provider', '98']], 'cells' => []],
-            'uamswp_physicians|96' => ['post_id' => '96', 'physician_locations' => serialize(['20'])],
+            'link|5|condition_physicians' => ['meta' => [['condition_physicians', serialize(['90'])]]],
+            'link|10|condition_physicians' => ['meta' => [['_condition_physicians', 'field_cp'], ['condition_physicians', serialize(['20', '99'])]]],
+            'link|12|clinical_resource_spotlight_provider' => ['meta' => [['clinical_resource_spotlight_provider', '98']]],
         ])
         ->and($db->meta_of(10))->toBe([['_condition_physicians', 'field_cp'], ['condition_physicians', serialize(['20'])], ['condition_locations', serialize(['93'])]])
         ->and($db->meta_of(12))->toBe([['clinical_resource_spotlight_provider', '']])
-        ->and($db->tables['uamswp_physicians'])->toBe([])
-        ->and($db->tables['uamswp_locations'])->toBe([['post_id' => '94', 'physician_locations' => '']])
-        ->and($db->writes[0])->toBe(['delete', 'wp_uamswp_physicians', [['post_id' => 96], ['%d']]])
+        // Every write goes through ACF; nothing is written to a table directly.
+        ->and($db->writes)->toBe([])
         // The backup and the run are saved before the first write.
         ->and(array_map(static fn (array $call): string => $call[0].' '.$call[1], $db->calls))->toBe([
             'get_field condition_physicians',
-            'get_field clinical_resource_spotlight_provider',
             'get_field condition_locations',
+            'get_field clinical_resource_spotlight_provider',
             'update_option '.UAMSWP_DEAD_LINKS_ROWS_OPTION,
             'update_option '.UAMSWP_DEAD_LINKS_RUN_OPTION,
             'update_field condition_physicians',
@@ -869,8 +806,9 @@ test('a removal saves what it replaces, then removes the dead IDs and orphan row
 });
 
 test('a removal handles one batch from the cursor and leaves the rest for the next step', function (): void {
-    $db = dead_links_db();
-    $run = dead_links_make_run([dead_links_row('uamswp_locations', 91), dead_links_row('uamswp_locations', 92), dead_links_row('uamswp_locations', 93)]);
+    dead_links_db();
+    // None of the records exist, so each item is passed over as skipped.
+    $run = dead_links_make_run(array_map(static fn (int $post): array => dead_links_link($post, 'condition_physicians', 'list', [99]), [91, 92, 93]));
 
     $first = uamswp_dead_links_apply_step($run, 2);
     $second = uamswp_dead_links_apply_step($first, 2);
@@ -886,7 +824,7 @@ test('a removal handles one batch from the cursor and leaves the rest for the ne
 
 test('a removal handles 25 items a step by default', function (): void {
     dead_links_db();
-    $items = array_map(static fn (int $post): array => dead_links_row('uamswp_locations', $post), range(1, 26));
+    $items = array_map(static fn (int $post): array => dead_links_link($post, 'condition_physicians', 'list', [99]), range(1, 26));
 
     $result = uamswp_dead_links_apply_step(dead_links_make_run($items));
 
@@ -931,31 +869,6 @@ test('a resumed single field is cleared, and one recorded with no after is done 
         ->and($db->meta_of(12))->toBe([['clinical_resource_spotlight_provider', '']]);
 });
 
-test('a resumed row that is gone is done when it was saved and backed up, and skipped otherwise', function (): void {
-    $db = dead_links_db();
-    $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = serialize(['uamswp_locations|91' => ['post_id' => '91']]);
-
-    $result = uamswp_dead_links_apply_step(dead_links_make_run([
-        dead_links_row('uamswp_locations', 91, 'pending', ['saved' => true]),
-        dead_links_row('uamswp_locations', 92, 'pending', ['saved' => true]),
-        dead_links_row('uamswp_locations', 91),
-    ], 'applying'));
-
-    expect(array_column($result['items'], 'state'))->toBe(['done', 'skipped', 'skipped']);
-});
-
-test('a row whose delete fails is marked failed', function (): void {
-    $db = dead_links_db();
-    $db->tables['uamswp_locations'] = [['post_id' => '91']];
-    $db->refuse['uamswp_locations'] = true;
-
-    $result = uamswp_dead_links_apply_step(dead_links_make_run([dead_links_row('uamswp_locations', 91)]));
-
-    expect($result['items'][0]['state'])->toBe('failed')
-        ->and($result['counts']['failed'])->toBe(1)
-        ->and($result['status'])->toBe('applied');
-});
-
 test('a removal whose backup cannot be saved writes nothing and fails', function (string $lost): void {
     [$db, $run] = dead_links_apply_world();
     $db->lose[$lost] = true;
@@ -969,7 +882,7 @@ test('a removal whose backup cannot be saved writes nothing and fails', function
         ->and($db->writes)->toBe([])
         ->and(array_column($db->calls, 0))->not->toContain('update_field');
 })->with([
-    'the row backup' => ['uamswp_fad_dead_links_rows'],
+    'the storage backup' => ['uamswp_fad_dead_links_rows'],
     'the run' => ['uamswp_fad_dead_links_run'],
 ]);
 
@@ -980,7 +893,7 @@ test('a removal that cannot save the run after writing fails', function (): void
     $result = uamswp_dead_links_apply_step($run);
 
     expect($result['status'])->toBe('failed')
-        ->and($result['cursor'])->toBe(8)
+        ->and($result['cursor'])->toBe(5)
         ->and($result['items'][0]['state'])->toBe('done');
 });
 
@@ -993,7 +906,7 @@ function dead_links_undo_world(): array
 {
     $db = dead_links_db();
 
-    foreach ([10, 12, 13, 14, 15, 16, 93, 20] as $post) {
+    foreach ([10, 12, 13, 14, 15, 16, 20] as $post) {
         $db->post($post, 'condition');
     }
 
@@ -1006,70 +919,55 @@ function dead_links_undo_world(): array
     $db->add_meta(14, 'condition_physicians', serialize(['21']));
     $db->add_meta(15, 'condition_physicians', serialize(['20', '99']));
     $db->add_meta(16, 'condition_physicians', serialize(['20']));
-    $db->tables['uamswp_locations'] = [['post_id' => '92', 'physician_locations' => 'new']];
 
     $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = serialize([
-        'link|10|condition_physicians' => ['meta' => [['_condition_physicians', 'field_cp'], ['condition_physicians', serialize([0 => '20', 2 => '99'])]], 'cells' => []],
-        'uamswp_physicians|96' => ['post_id' => '96', 'physician_locations' => serialize(['20'])],
-        'uamswp_locations|93' => ['post_id' => '93'],
-        'uamswp_locations|92' => ['post_id' => '92', 'physician_locations' => 'old'],
+        'link|10|condition_physicians' => ['meta' => [['_condition_physicians', 'field_cp'], ['condition_physicians', serialize([0 => '20', 2 => '99'])]]],
+        'link|13|condition_physicians' => ['meta' => [['condition_physicians', serialize(['20', '99'])]]],
     ]);
 
     return [$db, dead_links_make_run([
         dead_links_link(10, 'condition_physicians', 'list', [99], 'done', $removed + ['saved' => true]),
-        // Removed by a run that predates the saved storage.
-        dead_links_link(12, 'clinical_resource_spotlight_provider', 'single', [98], 'done', ['before' => [98], 'remove' => [98], 'after' => []]),
+        // Marked saved, but its storage is not in the backup.
+        dead_links_link(12, 'clinical_resource_spotlight_provider', 'single', [98], 'done', ['before' => [98], 'remove' => [98], 'after' => [], 'saved' => true]),
+        // Its storage is in the backup, but it is not marked saved.
         dead_links_link(13, 'condition_physicians', 'list', [99], 'done', $removed),
         // Edited since.
-        dead_links_link(14, 'condition_physicians', 'list', [99], 'done', $removed),
+        dead_links_link(14, 'condition_physicians', 'list', [99], 'done', $removed + ['saved' => true]),
         // Put back by an earlier undo step.
-        dead_links_link(15, 'condition_physicians', 'list', [99], 'done', $removed),
+        dead_links_link(15, 'condition_physicians', 'list', [99], 'done', $removed + ['saved' => true]),
         // The record is gone.
-        dead_links_link(11, 'condition_physicians', 'list', [99], 'done', $removed),
+        dead_links_link(11, 'condition_physicians', 'list', [99], 'done', $removed + ['saved' => true]),
         // The removal changed nothing.
         dead_links_link(16, 'condition_physicians', 'list', [99], 'done', ['before' => [20], 'remove' => [], 'after' => [20]]),
-        dead_links_row('uamswp_physicians', 96, 'done', ['saved' => true]),
-        // No backup.
-        dead_links_row('uamswp_locations', 94, 'done', ['saved' => true]),
-        // The post is back.
-        dead_links_row('uamswp_locations', 93, 'done', ['saved' => true]),
-        // A row has taken its place.
-        dead_links_row('uamswp_locations', 92, 'done', ['saved' => true]),
-        dead_links_row('uamswp_locations', 91, 'skipped'),
-    ], 'applied', 12)];
+        dead_links_link(17, 'condition_physicians', 'list', [99], 'skipped'),
+    ], 'applied', 8)];
 }
 
-test('an undo puts back each field that still holds what the removal wrote, and each row that is still gone', function (): void {
+test('an undo puts back the saved storage of each field that still holds what the removal wrote', function (): void {
     [$db, $run] = dead_links_undo_world();
 
     $result = uamswp_dead_links_undo_step($run);
 
-    expect(array_column($result['items'], 'state'))->toBe(['restored', 'restored', 'restored', 'kept', 'restored', 'kept', 'restored', 'restored', 'kept', 'kept', 'kept', 'skipped'])
+    expect(array_column($result['items'], 'state'))->toBe(['restored', 'kept', 'kept', 'kept', 'restored', 'kept', 'restored', 'skipped'])
         ->and($result['status'])->toBe('undone')
-        ->and($result['cursor'])->toBe(12)
+        ->and($result['cursor'])->toBe(8)
         ->and($result['counts'])->toBe(uamswp_dead_links_counts(['items' => $result['items']]))
         ->and(unserialize($db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION]))->toBe($result)
         // The saved storage comes back exactly, keys and reference row included.
         ->and($db->meta_of(10))->toBe([['_condition_physicians', 'field_cp'], ['condition_physicians', serialize([0 => '20', 2 => '99'])]])
-        ->and($db->meta_of(12))->toBe([['clinical_resource_spotlight_provider', '98']])
-        ->and($db->meta_of(13))->toBe([['condition_physicians', serialize(['20', '99'])]])
+        ->and($db->meta_of(12))->toBe([['clinical_resource_spotlight_provider', '']])
+        ->and($db->meta_of(13))->toBe([['condition_physicians', serialize(['20'])]])
         ->and($db->meta_of(14))->toBe([['condition_physicians', serialize(['21'])]])
+        ->and($db->meta_of(15))->toBe([['condition_physicians', serialize(['20', '99'])]])
         ->and($db->meta_of(16))->toBe([['condition_physicians', serialize(['20'])]])
-        ->and($db->tables['uamswp_physicians'])->toBe([['post_id' => '96', 'physician_locations' => serialize(['20'])]])
-        ->and($db->tables['uamswp_locations'])->toBe([['post_id' => '92', 'physician_locations' => 'new']])
-        ->and(array_values(array_filter($db->calls, static fn (array $call): bool => $call[0] === 'update_field')))->toBe([
-            ['update_field', 'clinical_resource_spotlight_provider', '98', 12],
-            ['update_field', 'condition_physicians', ['20', '99'], 13],
-        ])
-        ->and(array_column($db->calls, 0))->toContain('wp_cache_delete')
-        ->and(array_filter($db->writes, static fn (array $write): bool => $write[0] === 'insert' && $write[1] !== 'wp_postmeta'))->toBe([
-            array_search(['insert', 'wp_uamswp_physicians', ['post_id' => '96', 'physician_locations' => serialize(['20'])]], $db->writes, true) => ['insert', 'wp_uamswp_physicians', ['post_id' => '96', 'physician_locations' => serialize(['20'])]],
-        ])
-        ->and(array_values(array_filter($db->queries, static fn (string $sql): bool => str_starts_with($sql, 'SELECT COUNT'))))->toBe([
-            'SELECT COUNT(*) FROM wp_uamswp_physicians WHERE post_id = 96',
-            'SELECT COUNT(*) FROM wp_uamswp_locations WHERE post_id = 94',
-            'SELECT COUNT(*) FROM wp_uamswp_locations WHERE post_id = 93',
-            'SELECT COUNT(*) FROM wp_uamswp_locations WHERE post_id = 92',
+        // Nothing is written back through ACF.
+        ->and(array_column($db->calls, 0))->not->toContain('update_field')
+        ->and(array_values(array_filter($db->calls, static fn (array $call): bool => $call[0] === 'wp_cache_delete')))->toBe([['wp_cache_delete', 10, 'post_meta']])
+        ->and($db->writes)->toBe([
+            ['delete', 'wp_postmeta', [['post_id' => 10, 'meta_key' => 'condition_physicians'], ['%d', '%s']]],
+            ['delete', 'wp_postmeta', [['post_id' => 10, 'meta_key' => '_condition_physicians'], ['%d', '%s']]],
+            ['insert', 'wp_postmeta', ['post_id' => 10, 'meta_key' => '_condition_physicians', 'meta_value' => 'field_cp']],
+            ['insert', 'wp_postmeta', ['post_id' => 10, 'meta_key' => 'condition_physicians', 'meta_value' => serialize([0 => '20', 2 => '99'])]],
         ]);
 });
 
@@ -1086,22 +984,35 @@ test('a field that already holds what it held before the removal is restored wit
         ->and(array_values(array_filter($db->calls, static fn (array $call): bool => $call[0] === 'update_field')))->toBe([]);
 });
 
-test('a single field with saved state but no saved storage is put back through ACF', function (): void {
+test('a removed field without its saved storage is kept as it is, and nothing is written', function (array $more, mixed $backup): void {
     $db = dead_links_db();
     $db->post(12, 'clinical-resource');
     $db->add_meta(12, 'clinical_resource_spotlight_provider', '');
 
+    if ($backup !== null) {
+        $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = serialize(['link|12|clinical_resource_spotlight_provider' => $backup]);
+    }
+
     $result = uamswp_dead_links_undo_step(dead_links_make_run([
-        dead_links_link(12, 'clinical_resource_spotlight_provider', 'single', [98], 'done', ['before' => [98], 'remove' => [98], 'after' => [], 'saved' => true]),
+        dead_links_link(12, 'clinical_resource_spotlight_provider', 'single', [98], 'done', ['before' => [98], 'remove' => [98], 'after' => []] + $more),
     ], 'applied'));
 
-    expect($result['items'][0]['state'])->toBe('restored')
-        ->and($db->meta_of(12))->toBe([['clinical_resource_spotlight_provider', '98']]);
-});
+    expect($result['items'][0]['state'])->toBe('kept')
+        ->and($result['status'])->toBe('undone')
+        ->and($db->meta_of(12))->toBe([['clinical_resource_spotlight_provider', '']])
+        ->and(array_column($db->calls, 0))->not->toContain('update_field')
+        ->and($db->writes)->toBe([]);
+})->with([
+    'saved, with no backup' => [['saved' => true], null],
+    'saved, with a backup that is not storage' => [['saved' => true], 'not storage'],
+    'backed up, not marked saved' => [[], ['meta' => [['clinical_resource_spotlight_provider', '98']]]],
+    'backed up, marked not saved' => [['saved' => false], ['meta' => [['clinical_resource_spotlight_provider', '98']]]],
+]);
 
 test('an undo continues from the cursor unless the removal had just finished', function (): void {
     dead_links_db();
-    $items = [dead_links_row('uamswp_locations', 91, 'done'), dead_links_row('uamswp_locations', 92, 'done'), dead_links_row('uamswp_locations', 93, 'done')];
+    // None of the records exist, so each item handled is kept.
+    $items = array_map(static fn (int $post): array => dead_links_link($post, 'condition_physicians', 'list', [99], 'done'), [91, 92, 93]);
 
     $continued = uamswp_dead_links_undo_step(dead_links_make_run($items, 'undoing', 1), 1);
     $started = uamswp_dead_links_undo_step(dead_links_make_run($items, 'applied', 2), 2);
@@ -1116,7 +1027,7 @@ test('an undo continues from the cursor unless the removal had just finished', f
 
 test('an undo handles 25 items a step by default', function (): void {
     dead_links_db();
-    $items = array_map(static fn (int $post): array => dead_links_row('uamswp_locations', $post, 'done'), range(1, 26));
+    $items = array_map(static fn (int $post): array => dead_links_link($post, 'condition_physicians', 'list', [99], 'done'), range(1, 26));
 
     $result = uamswp_dead_links_undo_step(dead_links_make_run($items, 'applied'));
 
@@ -1126,22 +1037,11 @@ test('an undo handles 25 items a step by default', function (): void {
         ->and($result['items'][25]['state'])->toBe('done');
 });
 
-test('a row whose insert fails is marked failed', function (): void {
-    $db = dead_links_db();
-    $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = serialize(['uamswp_locations|91' => ['post_id' => '91']]);
-    $db->refuse['uamswp_locations'] = true;
-
-    $result = uamswp_dead_links_undo_step(dead_links_make_run([dead_links_row('uamswp_locations', 91, 'done')], 'applied'));
-
-    expect($result['items'][0]['state'])->toBe('failed')
-        ->and($result['status'])->toBe('undone');
-});
-
 test('an undo that cannot save the run fails', function (): void {
     $db = dead_links_db();
     $db->lose[UAMSWP_DEAD_LINKS_RUN_OPTION] = true;
 
-    $result = uamswp_dead_links_undo_step(dead_links_make_run([dead_links_row('uamswp_locations', 91, 'done')], 'applied'));
+    $result = uamswp_dead_links_undo_step(dead_links_make_run([dead_links_link(91, 'condition_physicians', 'list', [99], 'done')], 'applied'));
 
     expect($result['status'])->toBe('failed')
         ->and($result['cursor'])->toBe(1);
@@ -1211,12 +1111,12 @@ test("an administrator's request has its nonce checked for the action", function
 
 test('a dry run replaces the run and goes back to the screen', function (): void {
     [$db, $redirects] = dead_links_admin();
-    $db->post(91, 'location');
-    $db->tables['uamswp_locations'] = [['post_id' => '90']];
+    $db->post(10, 'condition');
+    $db->add_meta(10, 'condition_physicians', serialize(['90']));
 
     expect(fn () => uamswp_dead_links_handle_scan())->toThrow(ExitCalled::class)
         ->and($db->calls[0])->toBe(['check_admin_referer', 'uamswp_dead_links_scan'])
-        ->and(uamswp_dead_links_run()['items'])->toBe([dead_links_row('uamswp_locations', 90)])
+        ->and(uamswp_dead_links_run()['items'])->toBe([dead_links_link(10, 'condition_physicians', 'list', [90])])
         ->and($redirects->getArrayCopy())->toBe(['https://example.test/wp-admin/admin.php?page=uamswp-dead-links']);
 });
 
@@ -1235,10 +1135,13 @@ test('a dry run that is not kept reports that it failed', function (bool $earlie
 
 test('a dry run once a removal has started only checks what is left, and keeps the run', function (string $status): void {
     [$db, $redirects] = dead_links_admin();
-    $stored = serialize(dead_links_make_run([dead_links_row('uamswp_locations', 89, 'done')], $status));
+    $stored = serialize(dead_links_make_run([dead_links_link(10, 'condition_physicians', 'list', [89], 'done')], $status));
     $db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION] = $stored;
-    $db->tables['uamswp_locations'] = [['post_id' => '90'], ['post_id' => '91']];
-    $db->tables['uamswp_physicians'] = [['post_id' => '92']];
+    $db->post(10, 'condition');
+    $db->post(11, 'condition');
+    $db->add_meta(10, 'condition_physicians', serialize(['90', '91']));
+    $db->add_meta(11, 'condition_locations', serialize(['92']));
+
     $transients = [];
     when('set_transient')->alias(static function (mixed ...$arguments) use (&$transients): bool {
         $transients[] = $arguments;
@@ -1253,17 +1156,18 @@ test('a dry run once a removal has started only checks what is left, and keeps t
         ->and($transients)->toHaveCount(1)
         ->and($transients[0][0])->toBe('uamswp_fad_dead_links_check')
         ->and($transients[0][1]['at'])->toBeGreaterThanOrEqual($before)->toBeLessThanOrEqual(time())
-        ->and(array_slice($transients[0][1], 1))->toBe(['links' => 0, 'rows' => 3])
+        ->and(array_slice($transients[0][1], 1))->toBe(['links' => 3])
         ->and($transients[0][2])->toBe(86400);
 })->with(['applying', 'applied', 'undoing']);
 
 test('a dry run after a finished or undone removal starts a new list', function (string $status): void {
     [$db, $redirects] = dead_links_admin();
     $db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION] = serialize(dead_links_make_run([], $status));
-    $db->tables['uamswp_locations'] = [['post_id' => '90']];
+    $db->post(10, 'condition');
+    $db->add_meta(10, 'condition_physicians', serialize(['90']));
 
     expect(fn () => uamswp_dead_links_handle_scan())->toThrow(ExitCalled::class)
-        ->and(uamswp_dead_links_run()['items'])->toBe([dead_links_row('uamswp_locations', 90)])
+        ->and(uamswp_dead_links_run()['items'])->toBe([dead_links_link(10, 'condition_physicians', 'list', [90])])
         ->and($redirects->getArrayCopy())->toBe(['https://example.test/wp-admin/admin.php?page=uamswp-dead-links']);
 })->with(['scanned', 'undone', 'failed']);
 
@@ -1320,13 +1224,14 @@ test('a step releases the lock when it finishes, and when it throws', function (
 
 test('removing goes from a dry run or an unfinished removal through the removal step', function (string $status): void {
     [$db, $redirects] = dead_links_admin();
-    $db->tables['uamswp_locations'] = [['post_id' => '90']];
-    $db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION] = serialize(dead_links_make_run([dead_links_row('uamswp_locations', 90)], $status));
+    $db->post(10, 'condition');
+    $db->add_meta(10, 'condition_physicians', serialize(['90']));
+    $db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION] = serialize(dead_links_make_run([dead_links_link(10, 'condition_physicians', 'list', [90])], $status));
     $_GET['run'] = '1700000000';
 
     expect(fn () => uamswp_dead_links_handle_apply())->toThrow(ExitCalled::class)
         ->and($db->calls[0])->toBe(['check_admin_referer', 'uamswp_dead_links_apply'])
-        ->and($db->tables['uamswp_locations'])->toBe([])
+        ->and($db->meta_of(10))->toBe([['condition_physicians', serialize([])]])
         ->and(uamswp_dead_links_run()['status'])->toBe('applied')
         ->and($redirects->getArrayCopy())->toBe(['https://example.test/wp-admin/admin.php?page=uamswp-dead-links&notice=applied']);
 })->with(['scanned', 'applying']);
@@ -1342,13 +1247,15 @@ test('removing does nothing once the removal has finished', function (): void {
 
 test('undoing goes from a finished or unfinished removal through the undo step', function (string $status): void {
     [$db, $redirects] = dead_links_admin();
-    $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = serialize(['uamswp_locations|90' => ['post_id' => '90']]);
-    $db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION] = serialize(dead_links_make_run([dead_links_row('uamswp_locations', 90, 'done')], $status));
+    $db->post(10, 'condition');
+    $db->add_meta(10, 'condition_physicians', serialize([]));
+    $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = serialize(['link|10|condition_physicians' => ['meta' => [['condition_physicians', serialize(['90'])]]]]);
+    $db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION] = serialize(dead_links_make_run([dead_links_link(10, 'condition_physicians', 'list', [90], 'done', ['before' => [90], 'remove' => [90], 'after' => [], 'saved' => true])], $status));
     $_GET['run'] = '1700000000';
 
     expect(fn () => uamswp_dead_links_handle_undo())->toThrow(ExitCalled::class)
         ->and($db->calls[0])->toBe(['check_admin_referer', 'uamswp_dead_links_undo'])
-        ->and($db->tables['uamswp_locations'])->toBe([['post_id' => '90']])
+        ->and($db->meta_of(10))->toBe([['condition_physicians', serialize(['90'])]])
         ->and(uamswp_dead_links_run()['status'])->toBe('undone')
         ->and($redirects->getArrayCopy())->toBe(['https://example.test/wp-admin/admin.php?page=uamswp-dead-links&notice=undone']);
 })->with(['applied', 'undoing']);
@@ -1420,8 +1327,8 @@ function dead_links_screen_items(): array
 {
     return [
         dead_links_link(10, 'condition_physicians', 'list', [99, 98], 'done'),
-        dead_links_row('uamswp_locations', 94, 'skipped'),
-        dead_links_row('uamswp_physicians', 93, 'failed'),
+        dead_links_link(11, 'physician_locations', 'list', [94], 'skipped'),
+        dead_links_link(11, 'condition_locations', 'list', [93], 'failed'),
     ];
 }
 
@@ -1441,11 +1348,11 @@ test('the screen refuses a user who cannot manage options', function (): void {
 });
 
 test('before the first dry run the screen offers only the dry run', function (): void {
-    expect(dead_links_screen_html(null))->toBe('<div class="wrap"><h1>Dead Link Cleanup</h1><p>Providers and locations deleted before the delete cleanup existed left their IDs in the relationship fields of the records linked to them, and their rows in the custom tables. This screen finds them, removes them, and can put them back.</p><p><strong>Take a database backup first.</strong> The undo covers what this screen removed; it is not a database backup.</p><p><a class="button" href="https://example.test/wp-admin/admin-post.php?action=uamswp_dead_links_scan&amp;_wpnonce=uamswp_dead_links_scan">Run the dry run</a> </p></div>');
+    expect(dead_links_screen_html(null))->toBe('<div class="wrap"><h1>Dead Link Cleanup</h1><p>Providers and locations deleted before the delete cleanup existed left their IDs in the relationship fields of the records linked to them. This screen finds them, removes them, and can put them back.</p><p><strong>Take a database backup first.</strong> The undo covers what this screen removed; it is not a database backup.</p><p><a class="button" href="https://example.test/wp-admin/admin-post.php?action=uamswp_dead_links_scan&amp;_wpnonce=uamswp_dead_links_scan">Run the dry run</a> </p></div>');
 });
 
 test('after a dry run the screen shows the notice, the totals, every item and the removal button', function (): void {
-    expect(dead_links_screen_html(dead_links_make_run(dead_links_screen_items()), 'Applied'))->toBe('<div class="wrap"><h1>Dead Link Cleanup</h1><div class="notice notice-success"><p>The dead links and orphan rows in the list were removed. Use Check what is left to confirm none remain.</p></div><p>Providers and locations deleted before the delete cleanup existed left their IDs in the relationship fields of the records linked to them, and their rows in the custom tables. This screen finds them, removes them, and can put them back.</p><p><strong>Take a database backup first.</strong> The undo covers what this screen removed; it is not a database backup.</p><p><a class="button" href="https://example.test/wp-admin/admin-post.php?action=uamswp_dead_links_scan&amp;_wpnonce=uamswp_dead_links_scan">Run the dry run again</a> <a class="button button-primary" href="https://example.test/wp-admin/admin-post.php?action=uamswp_dead_links_apply&amp;run=1700000000&amp;_wpnonce=uamswp_dead_links_apply">Remove everything in this list</a> </p><h2>Last run</h2><p>Dry run done; nothing has been changed. Dry run of F j, Y g:i a@1700000000.</p><ul><li>2 dead links on 1 records (2 deleted IDs)</li><li>1 orphan rows in <code>uamswp_locations</code></li><li>1 orphan rows in <code>uamswp_physicians</code></li><li>1 removed, 1 skipped because they were already fixed or their post had come back, 1 failed</li></ul><h2>Every dead link and orphan row</h2><table class="widefat striped"><thead><tr><th>Record</th><th>Field or table</th><th>Missing IDs</th><th>State</th></tr></thead><tbody><tr><td><a href="https://example.test/edit/10">#10 Post 10</a></td><td><code>condition_physicians</code></td><td>99, 98</td><td>done</td></tr><tr><td>#94 (deleted)</td><td>row in <code>uamswp_locations</code></td><td>#94</td><td>skipped</td></tr><tr><td>#93 (deleted)</td><td>row in <code>uamswp_physicians</code></td><td>#93</td><td>failed</td></tr></tbody></table></div>');
+    expect(dead_links_screen_html(dead_links_make_run(dead_links_screen_items()), 'Applied'))->toBe('<div class="wrap"><h1>Dead Link Cleanup</h1><div class="notice notice-success"><p>The dead links in the list were removed. Use Check what is left to confirm none remain.</p></div><p>Providers and locations deleted before the delete cleanup existed left their IDs in the relationship fields of the records linked to them. This screen finds them, removes them, and can put them back.</p><p><strong>Take a database backup first.</strong> The undo covers what this screen removed; it is not a database backup.</p><p><a class="button" href="https://example.test/wp-admin/admin-post.php?action=uamswp_dead_links_scan&amp;_wpnonce=uamswp_dead_links_scan">Run the dry run again</a> <a class="button button-primary" href="https://example.test/wp-admin/admin-post.php?action=uamswp_dead_links_apply&amp;run=1700000000&amp;_wpnonce=uamswp_dead_links_apply">Remove everything in this list</a> </p><h2>Last run</h2><p>Dry run done; nothing has been changed. Dry run of F j, Y g:i a@1700000000.</p><ul><li>4 dead links on 2 records (4 deleted IDs)</li><li>1 removed, 1 skipped because they were already fixed or their post had come back, 1 failed</li></ul><h2>Every dead link</h2><table class="widefat striped"><thead><tr><th>Record</th><th>Field</th><th>Missing IDs</th><th>State</th></tr></thead><tbody><tr><td><a href="https://example.test/edit/10">#10 Post 10</a></td><td><code>condition_physicians</code></td><td>99, 98</td><td>done</td></tr><tr><td><a href="https://example.test/edit/11">#11 Post 11</a></td><td><code>physician_locations</code></td><td>94</td><td>skipped</td></tr><tr><td><a href="https://example.test/edit/11">#11 Post 11</a></td><td><code>condition_locations</code></td><td>93</td><td>failed</td></tr></tbody></table></div>');
 });
 
 test('the screen names each notice, as an error or a success, and ignores one it does not know', function (string $notice, ?string $shown): void {
@@ -1457,7 +1364,7 @@ test('the screen names each notice, as an error or a success, and ignores one it
         expect($html)->toContain('<h1>Dead Link Cleanup</h1>'.$shown.'<p>Providers');
     }
 })->with([
-    'applied' => ['applied', '<div class="notice notice-success"><p>The dead links and orphan rows in the list were removed. Use Check what is left to confirm none remain.</p></div>'],
+    'applied' => ['applied', '<div class="notice notice-success"><p>The dead links in the list were removed. Use Check what is left to confirm none remain.</p></div>'],
     'undone' => ['undone', '<div class="notice notice-success"><p>The removal was undone.</p></div>'],
     'checked' => ['checked', '<div class="notice notice-success"><p>Checked. The result is under Last run; the removal and its undo are unchanged.</p></div>'],
     'nothing' => ['nothing', '<div class="notice notice-success"><p>There was nothing to do for that step.</p></div>'],
@@ -1482,23 +1389,23 @@ test('the screen offers the step that comes next for the state of the run', func
     'a status it does not name' => ['failed', 'Run the dry run again</a> ', 'failed'],
 ]);
 
-test('a dry run with nothing in it offers no removal, and one with only orphan rows does', function (): void {
+test('a dry run with nothing in it offers no removal, and one with a dead link does', function (): void {
     expect(dead_links_screen_html(dead_links_make_run([])))->toContain('Run the dry run again</a> </p><h2>Last run</h2>')
         ->toContain('<ul><li>0 dead links on 0 records (0 deleted IDs)</li><li>0 removed, 0 skipped because they were already fixed or their post had come back, 0 failed</li></ul>')
         ->toContain('<tbody></tbody>')
-        ->and(dead_links_screen_html(dead_links_make_run([dead_links_row('uamswp_locations', 94)])))->toContain('>Remove everything in this list</a>');
+        ->and(dead_links_screen_html(dead_links_make_run([dead_links_link(10, 'condition_physicians', 'list', [94])])))->toContain('>Remove everything in this list</a>');
 });
 
 test('the screen shows the last check made after a removal started', function (): void {
-    expect(dead_links_screen_html(dead_links_make_run(dead_links_screen_items(), 'applied'), null, ['at' => 1700000100, 'links' => 2, 'rows' => 1]))
-        ->toContain('failed</li></ul><p><strong>Check made F j, Y g:i a@1700000100:</strong> 2 dead links and 1 orphan rows are left.</p><h2>Every dead link and orphan row</h2>');
+    expect(dead_links_screen_html(dead_links_make_run(dead_links_screen_items(), 'applied'), null, ['at' => 1700000100, 'links' => 2]))
+        ->toContain('failed</li></ul><p><strong>Check made F j, Y g:i a@1700000100:</strong> 2 dead links are left.</p><h2>Every dead link</h2>');
 });
 
-test('an empty delete cleanup map gives three empty lists of sources', function (): void {
+test('an empty delete cleanup map gives an empty list of sources', function (): void {
     dead_links_load();
     when('uamswp_delete_cleanup_map')->justReturn([]);
 
-    expect(uamswp_dead_links_sources())->toBe(['meta' => [], 'tables' => [], 'own' => []]);
+    expect(uamswp_dead_links_sources())->toBe(['meta' => []]);
 });
 
 test('a dry run whose reads fail lists nothing instead of failing', function (): void {
@@ -1506,45 +1413,22 @@ test('a dry run whose reads fail lists nothing instead of failing', function ():
     $db->fail_results = true;
 
     expect(uamswp_dead_links_scan(false)['items'])->toBe([])
-        ->and(uamswp_dead_links_capture('physician_locations', 30))->toBe(['meta' => [], 'cells' => ['uamswp_locations' => serialize(['99', '20']), 'uamswp_physicians' => serialize(['95', '99'])]]);
-});
-
-test('a dry run with the first custom table missing still reads the second', function (): void {
-    $db = dead_links_scan_world();
-    unset($db->tables['uamswp_locations']);
-
-    expect(uamswp_dead_links_scan(false)['items'])->toBe([
-        dead_links_link(12, 'clinical_resource_spotlight_provider', 'single', [98]),
-        dead_links_link(10, 'condition_physicians', 'list', [99]),
-        dead_links_link(11, 'physician_expertise', 'list', [97]),
-        dead_links_link(20, 'physician_locations', 'list', [96]),
-        dead_links_link(30, 'physician_locations', 'list', [95, 99]),
-        dead_links_row('uamswp_physicians', 96),
-    ]);
+        ->and(uamswp_dead_links_capture('physician_locations', 30))->toBe(['meta' => []]);
 });
 
 test('a field found twice lists each dead ID once, and later reads are still listed', function (): void {
     $db = dead_links_db();
     $db->post(30, 'location');
     $db->post(31, 'location');
-    $db->tables['uamswp_locations'] = [['post_id' => '30', 'physician_locations' => serialize(['99'])]];
-    $db->tables['uamswp_physicians'] = [
-        ['post_id' => '30', 'physician_locations' => serialize(['99', '95'])],
-        ['post_id' => '31', 'physician_locations' => serialize(['94'])],
-    ];
+    // A field stored in two meta rows of one post.
+    $db->add_meta(30, 'physician_locations', serialize(['99']));
+    $db->add_meta(30, 'physician_locations', serialize(['99', '95']));
+    $db->add_meta(31, 'physician_locations', serialize(['94']));
 
     expect(uamswp_dead_links_scan(false)['items'])->toBe([
         dead_links_link(30, 'physician_locations', 'list', [99, 95]),
         dead_links_link(31, 'physician_locations', 'list', [94]),
     ]);
-});
-
-test('the storage of a field reads the second custom table when the first is missing', function (): void {
-    $db = dead_links_db();
-    unset($db->tables['uamswp_locations']);
-    $db->tables['uamswp_physicians'] = [['post_id' => '30', 'physician_locations' => 'x']];
-
-    expect(uamswp_dead_links_capture('physician_locations', 30))->toBe(['meta' => [], 'cells' => ['uamswp_physicians' => 'x']]);
 });
 
 test('a removal removes only the dead IDs it listed, keeps the order of the rest, and passes over handled items', function (): void {
@@ -1555,7 +1439,7 @@ test('a removal removes only the dead IDs it listed, keeps the order of the rest
     $db->add_meta(10, 'condition_physicians', serialize(['99', '20', '88']));
 
     $result = uamswp_dead_links_apply_step(dead_links_make_run([
-        dead_links_row('uamswp_locations', 91, 'done'),
+        dead_links_link(91, 'condition_physicians', 'list', [98], 'done'),
         dead_links_link(10, 'condition_physicians', 'list', [99]),
     ]));
 
@@ -1579,31 +1463,27 @@ test('the run saved before a removal writes is marked as applying', function ():
 
 test('an undo passes over items it did not remove and still handles the ones after them', function (): void {
     $db = dead_links_db();
-    $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = serialize(['uamswp_locations|91' => ['post_id' => '91']]);
+    $db->post(10, 'condition');
+    $db->add_meta(10, 'condition_physicians', serialize([]));
+    $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = serialize(['link|10|condition_physicians' => ['meta' => [['condition_physicians', serialize(['91'])]]]]);
 
     $result = uamswp_dead_links_undo_step(dead_links_make_run([
-        dead_links_row('uamswp_locations', 90, 'skipped'),
-        dead_links_row('uamswp_locations', 91, 'done'),
+        dead_links_link(10, 'condition_locations', 'list', [90], 'skipped'),
+        dead_links_link(10, 'condition_physicians', 'list', [91], 'done', ['before' => [91], 'remove' => [91], 'after' => [], 'saved' => true]),
     ], 'applied'));
 
     expect(array_column($result['items'], 'state'))->toBe(['skipped', 'restored'])
-        ->and($db->tables['uamswp_locations'])->toBe([['post_id' => '91']]);
+        ->and($db->meta_of(10))->toBe([['condition_physicians', serialize(['91'])]]);
 });
 
-test('a field of two post types, and two fields of one table, are each their own source', function (): void {
+test('a field of two post types is a source for each', function (): void {
     dead_links_load();
     when('uamswp_delete_cleanup_map')->justReturn([
-        'one' => [
-            'meta' => ['condition' => [['shared_field', 'list']], 'treatment' => [['shared_field', 'list']]],
-            'tables' => [['uamswp_locations', 'first'], ['uamswp_locations', 'second']],
-            'own_table' => 'uamswp_locations',
-        ],
+        'one' => ['meta' => ['condition' => [['shared_field', 'list']], 'treatment' => [['shared_field', 'list']]]],
     ]);
 
     expect(uamswp_dead_links_sources())->toBe([
         'meta' => [['condition', 'shared_field', 'list'], ['treatment', 'shared_field', 'list']],
-        'tables' => [['uamswp_locations', 'first'], ['uamswp_locations', 'second']],
-        'own' => ['uamswp_locations'],
     ]);
 });
 
@@ -1619,15 +1499,16 @@ test('two fields of one record with dead IDs are two items', function (): void {
     ]);
 });
 
-test('a removal over a row backup that is not a list keeps it as one and still saves the new rows', function (): void {
+test('a removal over a storage backup that is not a list keeps it as one and still saves the new storage', function (): void {
     $db = dead_links_db();
     $db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION] = 'not a list';
-    $db->tables['uamswp_locations'] = [['post_id' => '91']];
+    $db->post(10, 'condition');
+    $db->add_meta(10, 'condition_physicians', serialize(['91']));
 
-    $result = uamswp_dead_links_apply_step(dead_links_make_run([dead_links_row('uamswp_locations', 91)]));
+    $result = uamswp_dead_links_apply_step(dead_links_make_run([dead_links_link(10, 'condition_physicians', 'list', [91])]));
 
     expect($result['status'])->toBe('applied')
-        ->and(unserialize($db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION]))->toBe([0 => 'not a list', 'uamswp_locations|91' => ['post_id' => '91']]);
+        ->and(unserialize($db->option_values[UAMSWP_DEAD_LINKS_ROWS_OPTION]))->toBe([0 => 'not a list', 'link|10|condition_physicians' => ['meta' => [['condition_physicians', serialize(['91'])]]]]);
 });
 
 test('going back to the screen with no notice named sends no notice', function (): void {

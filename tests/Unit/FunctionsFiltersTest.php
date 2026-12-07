@@ -782,7 +782,7 @@ final class FunctionsFiltersTest extends UnitTestCase
         require_once UAMS_FAD_PATH.'includes/class.fad-location-address.php';
         when('get_field_object')->justReturn();
         when('format_phone_dash')->justReturn('');
-        when('uamswp_custom_table_query')->justReturn([]);
+        when('uamswp_fad_relationship_meta_query')->justReturn([]);
         when('get_post')->alias(static fn (mixed $id): object => (object) ['ID' => (int) $id, 'post_title' => 'Title '.$id]);
         when('get_term')->justReturn(false);
         when('sanitize_title_with_dashes')->returnArg();

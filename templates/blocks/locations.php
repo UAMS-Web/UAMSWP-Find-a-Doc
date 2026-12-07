@@ -92,7 +92,7 @@ $filter_aoe = get_field('block_fad_locations_filter_aoe') ?: [];
 
 $post_ids = [];
 if (! empty($filter_aoe)) {
-    $aoe_ids = uamswp_custom_table_query('uamswp_locations', 'location_expertise', $filter_aoe);
+    $aoe_ids = uamswp_fad_relationship_meta_query('location', 'location_expertise', $filter_aoe);
 }
 if (! empty($aoe_ids)) {
     $post_ids = $aoe_ids;

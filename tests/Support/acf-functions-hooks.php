@@ -9,7 +9,6 @@
 declare(strict_types=1);
 
 return [
-    ['filter', 'acfcdt/settings/store_acf_values_in_core_meta', '__return_false', 10, 1],
     ['filter', 'acf/settings/load_json', 'uamswp_fad_json_load_point', 10, 1],
     ['filter', 'acf/prepare_field/key=field_physician_portal', 'set_default_portal', 20, 1],
     ['filter', 'acf/prepare_field/key=field_location_portal', 'set_default_portal', 20, 1],
@@ -68,6 +67,4 @@ return [
     ['filter', 'acf/update_value/key=field_physician_workday_employee_id', 'uamswp_workday_id_trim', 10, 3],
     ['filter', 'acf/update_value/key=field_physician_workday_contingent_worker_id', 'uamswp_workday_id_trim', 10, 3],
     ['filter', 'acf/update_value/key=field_physician_workday_student_id', 'uamswp_workday_id_trim', 10, 3],
-    ['filter', 'acfcdt/filter_value_before_update', 'uamswp_provider_null_empty_value', 10, 3],
-    ['filter', 'acf/validate_post_id', 'uamswp_fad_preview_keep_saved_post_id', 20, 2],
 ];

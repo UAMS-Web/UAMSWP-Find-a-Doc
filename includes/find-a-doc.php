@@ -24,11 +24,8 @@ function files(): array
         'class.fad-template-helpers.php', // Callbacks several page templates share
         'class.fad-template-titles.php', // Page title filters of the page templates
         'class.fad-acf-functions.php', // ACF specific functions
-        'class.fad-acf-table-map-notice.php', // Admin notice when the custom table cache disagrees with the table JSON
         'class.fad-alpha-version-notice.php', // Admin notice when FacetWP - Alpha for UAMS is missing or older than 1.3.5.2
-        'class.fad-provider-nullable-fields.php', // Keep unanswered provider fields empty in the custom table
-        'class.fad-provider-preview.php', // Read a provider's saved fields during a preview
-        'class.fad-delete-cleanup.php', // Remove a deleted provider or location from linked records and custom tables
+        'class.fad-delete-cleanup.php', // Remove a deleted provider or location from linked records
         'class.fad-dead-link-cleanup.php', // Admin screen: remove dead links and orphan custom-table rows left by earlier deletes
         'class.fad-fwp-functions.php', // FacetWP specific functions
         'class.fad-functions.php',

@@ -107,12 +107,12 @@ if (! empty($filter_region)) {
         'terms' => $filter_region,
     ];
 }
-// Use custom table function
+// The providers linked to the chosen locations and areas of expertise
 if (! empty($filter_location)) {
-    $location_ids = uamswp_custom_table_query('uamswp_physicians', 'physician_locations', $filter_location);
+    $location_ids = uamswp_fad_relationship_meta_query('provider', 'physician_locations', $filter_location);
 }
 if (! empty($filter_aoe)) {
-    $aoe_ids = uamswp_custom_table_query('uamswp_physicians', 'physician_expertise', $filter_aoe);
+    $aoe_ids = uamswp_fad_relationship_meta_query('provider', 'physician_expertise', $filter_aoe);
 }
 
 // Build $post_ids from $location_ids and $aoe_ids

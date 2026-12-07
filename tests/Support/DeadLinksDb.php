@@ -11,7 +11,7 @@ namespace UamswpFindADoc\Tests\Support;
 use LogicException;
 
 /**
- * Stands in for `$wpdb` with the posts, post meta, options and custom tables the dead link cleanup reads.
+ * Stands in for `$wpdb` with the posts, post meta and options the dead link cleanup reads.
  *
  * It answers only the exact SQL statements `includes/class.fad-dead-link-cleanup.php` sends, and throws on any
  * other, so a change to a statement fails the test that sent it instead of quietly reading nothing. Values come
@@ -33,9 +33,6 @@ final class DeadLinksDb
     /** @var array<int, array{id: int, post: int, key: string, value: string}> */
     public array $meta = [];
 
-    /** @var array<string, array<int, array<string, string|null>>> Custom table (without the prefix) to its rows. */
-    public array $tables = [];
-
     /** @var array<string, string> Option name to its stored (serialized) value. */
     public array $option_values = [];
 
@@ -53,9 +50,6 @@ final class DeadLinksDb
 
     /** @var array<string, int> Options whose writes are lost after this many have been stored. */
     public array $keep_writes = [];
-
-    /** @var array<string, true> Custom tables whose deletes and inserts fail. */
-    public array $refuse = [];
 
     /** @var bool Whether get_results() fails, returning null as wpdb does on a query error. */
     public bool $fail_results = false;
@@ -99,11 +93,6 @@ final class DeadLinksDb
         return $rows;
     }
 
-    public function esc_like(string $text): string
-    {
-        return addcslashes($text, '_%\\');
-    }
-
     public function prepare(string $sql, mixed ...$args): string
     {
         if (count($args) === 1 && is_array($args[0])) {
@@ -126,19 +115,8 @@ final class DeadLinksDb
         $this->queries[] = $sql;
         $this->run_before($sql);
 
-        if (preg_match("/^SHOW TABLES LIKE '(.+)'$/", $sql, $m)) {
-            // Undo prepare()'s quoting, then esc_like()'s escapes.
-            $name = (string) preg_replace('/\\\\(.)/', '$1', stripslashes($m[1]));
-
-            return str_starts_with($name, $this->prefix) && isset($this->tables[substr($name, strlen($this->prefix))]) ? $name : null;
-        }
-
         if (preg_match("/^SELECT option_value FROM wp_options WHERE option_name = '([^']+)'$/", $sql, $m)) {
             return $this->option_values[$m[1]] ?? null;
-        }
-
-        if (preg_match('/^SELECT COUNT\\(\\*\\) FROM wp_(\\w+) WHERE post_id = (\\d+)$/', $sql, $m)) {
-            return (string) count($this->table_rows($m[1], (int) $m[2]));
         }
 
         throw new LogicException('Unexpected get_var(): '.$sql);
@@ -227,24 +205,6 @@ final class DeadLinksDb
             return $rows;
         }
 
-        if (preg_match("/^SELECT t\\.post_id, t\\.`(\\w+)` AS links FROM wp_(\\w+) t INNER JOIN wp_posts p ON p\\.ID = t\\.post_id WHERE t\\.`\\1` <> ''$/", $sql, $m)) {
-            $rows = [];
-
-            foreach ($this->table_rows($m[2]) as $row) {
-                $value = $row[$m[1]] ?? null;
-
-                if (isset($this->post_types[(int) $row['post_id']]) && $value !== null && $value !== '') {
-                    $rows[] = ['post_id' => (string) $row['post_id'], 'links' => $value];
-                }
-            }
-
-            return $rows;
-        }
-
-        if (preg_match('/^SELECT t\\.\\* FROM wp_(\\w+) t LEFT JOIN wp_posts p ON p\\.ID = t\\.post_id WHERE p\\.ID IS NULL$/', $sql, $m)) {
-            return array_values(array_filter($this->table_rows($m[1]), fn (array $row): bool => ! isset($this->post_types[(int) $row['post_id']])));
-        }
-
         if (preg_match("/^SELECT meta_key, meta_value FROM wp_postmeta WHERE post_id = (\\d+) AND meta_key IN \\('([^']+)', '([^']+)'\\) ORDER BY meta_id$/", $sql, $m)) {
             $rows = [];
 
@@ -261,97 +221,34 @@ final class DeadLinksDb
     }
 
     /**
-     * @return array<string, string|null>|null
-     */
-    public function get_row(string $sql, string $output = 'OBJECT'): ?array
-    {
-        $this->queries[] = $sql;
-        $this->array_a($output);
-
-        if (preg_match('/^SELECT `(\\w+)` AS cell FROM wp_(\\w+) WHERE post_id = (\\d+)$/', $sql, $m)) {
-            $row = $this->table_rows($m[2], (int) $m[3])[0] ?? null;
-
-            return $row === null ? null : ['cell' => $row[$m[1]] ?? null];
-        }
-
-        if (preg_match('/^SELECT \\* FROM wp_(\\w+) WHERE post_id = (\\d+)$/', $sql, $m)) {
-            return $this->table_rows($m[1], (int) $m[2])[0] ?? null;
-        }
-
-        throw new LogicException('Unexpected get_row(): '.$sql);
-    }
-
-    /**
+     * Delete the post meta rows of a post with a key.
+     *
      * @param  array<string, int|string>  $where
      * @param  array<int, string>  $format
      */
-    public function delete(string $table, array $where, array $format = []): int|false
+    public function delete(string $table, array $where, array $format = []): int
     {
         $this->writes[] = ['delete', $table, [$where, $format]];
+        $this->postmeta_only($table);
+        $this->format_is($format, ['%d', '%s']);
+        $before = count($this->meta);
+        $this->meta = array_values(array_filter($this->meta, fn (array $row): bool => $row['post'] !== (int) $where['post_id'] || $row['key'] !== $where['meta_key']));
 
-        if ($table === $this->postmeta) {
-            $this->format_is($format, ['%d', '%s']);
-            $before = count($this->meta);
-            $this->meta = array_values(array_filter($this->meta, fn (array $row): bool => $row['post'] !== (int) $where['post_id'] || $row['key'] !== $where['meta_key']));
-
-            return $before - count($this->meta);
-        }
-
-        $name = $this->custom($table);
-        $this->format_is($format, ['%d']);
-
-        if (isset($this->refuse[$name])) {
-            return false;
-        }
-
-        $before = count($this->tables[$name]);
-        $this->tables[$name] = array_values(array_filter($this->tables[$name], fn (array $row): bool => (int) $row['post_id'] !== (int) $where['post_id']));
-
-        return $before - count($this->tables[$name]);
+        return $before - count($this->meta);
     }
 
     /**
+     * Add a post meta row.
+     *
      * @param  array<string, int|string|null>  $data
      */
-    public function insert(string $table, array $data): int|false
+    public function insert(string $table, array $data): int
     {
         $this->writes[] = ['insert', $table, $data];
-
-        if ($table === $this->postmeta) {
-            $this->add_meta((int) $data['post_id'], (string) $data['meta_key'], (string) $data['meta_value']);
-
-            return 1;
-        }
-
-        $name = $this->custom($table);
-
-        if (isset($this->refuse[$name])) {
-            return false;
-        }
-
-        $this->tables[$name][] = array_map(fn (mixed $value): ?string => $value === null ? null : (string) $value, $data);
+        $this->postmeta_only($table);
+        $this->add_meta((int) $data['post_id'], (string) $data['meta_key'], (string) $data['meta_value']);
 
         return 1;
-    }
-
-    /**
-     * @param  array<string, string|null>  $data
-     * @param  array<string, int>  $where
-     */
-    public function update(string $table, array $data, array $where): int
-    {
-        $this->writes[] = ['update', $table, [$data, $where]];
-        $name = $this->custom($table);
-        $changed = 0;
-
-        foreach ($this->tables[$name] as $i => $row) {
-            if ((int) $row['post_id'] === (int) $where['post_id']) {
-                $this->tables[$name][$i] = array_replace($row, $data);
-                $changed++;
-            }
-        }
-
-        return $changed;
     }
 
     /**
@@ -380,31 +277,13 @@ final class DeadLinksDb
     }
 
     /**
-     * The rows of a custom table, optionally only those of one post.
-     *
-     * @return array<int, array<string, string|null>>
+     * Refuse a direct write to any table but post meta: the cleanup writes no other table directly.
      */
-    private function table_rows(string $table, ?int $post = null): array
+    private function postmeta_only(string $table): void
     {
-        if (! isset($this->tables[$table])) {
-            throw new LogicException('No custom table '.$table);
+        if ($table !== $this->postmeta) {
+            throw new LogicException('Unexpected write to '.$table);
         }
-
-        return array_values(array_filter($this->tables[$table], fn (array $row): bool => $post === null || (int) $row['post_id'] === $post));
-    }
-
-    /**
-     * The custom table a prefixed name names.
-     */
-    private function custom(string $table): string
-    {
-        $name = str_starts_with($table, $this->prefix) ? substr($table, strlen($this->prefix)) : '';
-
-        if (! isset($this->tables[$name])) {
-            throw new LogicException('No custom table '.$table);
-        }
-
-        return $name;
     }
 
     private function array_a(string $output): void
