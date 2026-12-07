@@ -35,9 +35,10 @@ declare(strict_types=1);
  * changes how it is called, or a repository whose `patchwork.json` lists no internal is never read as a
  * clean result. The message says what `patchwork.json` lists, because that is the usual cause.
  *
- * It loads Patchwork from the repository's `vendor/antecedent/patchwork/Patchwork.php`, which also reads
- * the repository's own `patchwork.json`, as the Unit suite's bootstrap does. It finds the root by walking
- * up from its own path for that file, or takes `--root=`.
+ * It loads Patchwork from `antecedent/patchwork/Patchwork.php` in the repository's vendor directory
+ * (Composer's `config.vendor-dir`, else `vendor`), which also reads the repository's own
+ * `patchwork.json`, as the Unit suite's bootstrap does. It finds the root by walking up from its own
+ * path for that file, or takes `--root=`.
  *
  * Measured against antecedent/patchwork 2.2.3 on Windows 11 and PHP 8.4 in a scratch project with
  * `redefinable-internals: ["array_filter"]` (UAMS-Web/uams-claude-skills#859), where it exits 1 and
@@ -64,12 +65,18 @@ foreach (array_slice($argv, 1) as $argument) {
 $root = $rootOverride !== null ? (is_dir($rootOverride) ? (realpath($rootOverride) ?: $rootOverride) : null) : findPatchworkRoot(__DIR__);
 
 if ($root === null) {
-    fwrite(STDERR, "check-patchwork-lines: vendor/antecedent/patchwork/Patchwork.php not found above this script or under --root. Run composer install in the repository root.\n");
+    fwrite(STDERR, "check-patchwork-lines: antecedent/patchwork/Patchwork.php (in the vendor directory, vendor/ unless composer.json sets config.vendor-dir) not found above this script or under --root. Run composer install in the repository root.\n");
 
     exit(2);
 }
 
-$patchwork = $root.'/vendor/antecedent/patchwork/Patchwork.php';
+try {
+    $patchwork = patchworkPath($root);
+} catch (RuntimeException $exception) {
+    fwrite(STDERR, 'check-patchwork-lines: '.$exception->getMessage()."\n");
+
+    exit(2);
+}
 
 if (! is_file($patchwork)) {
     fwrite(STDERR, "check-patchwork-lines: Patchwork is not installed at {$patchwork}. Run composer install.\n");
@@ -176,14 +183,79 @@ function describePatchworkConfig(string $root): string
 }
 
 /**
- * Walk up from `$start` until a directory holding `vendor/antecedent/patchwork/Patchwork.php` is found.
+ * Read a directory setting from the root composer.json `config` block, with forward slashes and no
+ * leading `./` or trailing slash (UAMS-Web/uams-claude-skills#1014).
+ *
+ * @return string|null The directory, or null when composer.json is absent or does not set it
+ *
+ * @throws RuntimeException when composer.json exists and is not valid JSON
+ */
+function composerDirectory(string $root, string $key): ?string
+{
+    $path = $root.'/composer.json';
+
+    if (! is_file($path)) {
+        return null;
+    }
+
+    $data = json_decode((string) file_get_contents($path), true);
+
+    if (! is_array($data)) {
+        throw new RuntimeException("{$path} is not valid JSON, so config.{$key} cannot be read");
+    }
+
+    $value = $data['config'][$key] ?? null;
+
+    if (! is_string($value)) {
+        return null;
+    }
+
+    $directory = str_replace('\\', '/', trim($value));
+
+    while (substr($directory, 0, 2) === './') {
+        $directory = substr($directory, 2);
+    }
+
+    $directory = rtrim($directory, '/');
+
+    return $directory === '' ? null : $directory;
+}
+
+/**
+ * Resolve a configured directory against the root, leaving an absolute one alone.
+ */
+function underRoot(string $root, string $directory): string
+{
+    $absolute = substr($directory, 0, 1) === '/' || preg_match('/^[A-Za-z]:\//', $directory) === 1;
+
+    return $absolute ? $directory : $root.'/'.$directory;
+}
+
+/**
+ * Where Patchwork is installed for a root: under Composer's vendor directory.
+ *
+ * @throws RuntimeException when composer.json exists and is not valid JSON
+ */
+function patchworkPath(string $root): string
+{
+    return underRoot($root, composerDirectory($root, 'vendor-dir') ?? 'vendor').'/antecedent/patchwork/Patchwork.php';
+}
+
+/**
+ * Walk up from `$start` until a directory whose vendor directory holds Patchwork is found.
  */
 function findPatchworkRoot(string $start): ?string
 {
     $dir = $start;
 
     while (true) {
-        if (is_file($dir.'/vendor/antecedent/patchwork/Patchwork.php')) {
+        try {
+            $patchwork = patchworkPath($dir);
+        } catch (RuntimeException $exception) {
+            $patchwork = $dir.'/vendor/antecedent/patchwork/Patchwork.php';
+        }
+
+        if (is_file($patchwork)) {
             return $dir;
         }
 

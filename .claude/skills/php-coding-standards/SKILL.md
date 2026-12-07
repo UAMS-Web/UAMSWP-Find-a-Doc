@@ -188,8 +188,8 @@ if ($foo == 'bar') {
 }
 ```
 
-Prefer an early return to a nested conditional. Where Rector's `earlyReturn` set is on it rewrites
-the nested form, so write the early return directly:
+Prefer an early return to a nested conditional. Rector's `codeQuality` set, which has carried the
+early-return rules since Rector 2.6.2, rewrites some nested forms, so write the early return directly:
 
 ```php
 if (! str_starts_with(ltrim($request->get_route(), '/'), REST_NAMESPACE)) {

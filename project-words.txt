@@ -12,13 +12,20 @@
 # `UnwrapStrtolower` that the pcov-setup skill quotes (UAMS-Web/uams-claude-skills#839).
 ampcode
 cntrl
+esac
 frontmatter
+gsub
+inrun
+inscore
+intests
 Larastan
 laravel
 Livewire
 multisite
 Packagist
+PATHEXT
 PCOV
+perfile
 phpcs
 phpstan
 phpunit
