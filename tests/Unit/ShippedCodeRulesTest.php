@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Keeps two structural decisions true: shipped code carries no debugging dump or `eval`, and the Business
- * Profile logic class stays free of WordPress.
+ * Keeps two structural decisions true: shipped code carries no debugging dump or `eval`, and the three
+ * Business Profile sync classes, which document that they need no WordPress, stay free of it.
  *
  * These are token scans rather than Pest `arch()` rules. `arch()` reads classes it can reach through
  * Composer's PSR-4 map, and this plugin's code is procedural files and global-namespace classes loaded by
@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace UamswpFindADoc\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use UamswpFindADoc\Tests\Support\SourceCalls;
@@ -127,16 +128,30 @@ final class ShippedCodeRulesTest extends UnitTestCase
         $this->assertGreaterThan(10, count($helpers));
     }
 
-    public function test_the_business_profile_logic_class_calls_no_wordpress_function(): void
+    /**
+     * The classes whose own header says they need no WordPress.
+     *
+     * @return array<string, array{string, string}> The path under the plugin root, and the declaration the file must hold.
+     */
+    public static function wordPressFreeFiles(): array
     {
-        $path = $this->root().'/includes/class.fad-gbp-logic.php';
-        $source = (string) file_get_contents($path);
+        return [
+            'logic' => ['includes/class.fad-gbp-logic.php', 'class UAMSWP_FAD_GBP_Logic'],
+            'client' => ['includes/class.fad-gbp-client.php', 'class UAMSWP_FAD_GBP_Client'],
+            'sync' => ['includes/class.fad-gbp-sync.php', 'class UAMSWP_FAD_GBP_Sync'],
+        ];
+    }
 
-        // It names itself as the decisions that need no WordPress; a file that is read as empty would pass.
-        $this->assertStringContainsString('class UAMSWP_FAD_GBP_Logic', $source);
+    #[DataProvider('wordPressFreeFiles')]
+    public function test_a_business_profile_sync_class_calls_no_wordpress_function(string $path, string $declaration): void
+    {
+        $source = (string) file_get_contents($this->root().'/'.$path);
+
+        // A file that is read as empty would pass, so the file must hold the class this case is named for.
+        $this->assertStringContainsString($declaration, $source);
 
         $calls = SourceCalls::in($source, SourceCalls::wordPressFunctions());
 
-        $this->assertSame([], $calls, 'The Business Profile logic class calls a WordPress function.');
+        $this->assertSame([], $calls, $path.' calls a WordPress function.');
     }
 }
