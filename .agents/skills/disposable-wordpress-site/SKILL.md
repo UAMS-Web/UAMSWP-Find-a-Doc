@@ -40,6 +40,13 @@ provisioned, answered with HTTP 200 and removed; `1` the site did not come up, t
 not activate or the request failed; `2` bad usage; `3` the port was still listening after the
 stop.
 
+The script waits up to 420 seconds for the site to come up, and `--startup-timeout <seconds>`
+changes that limit. A start on a Windows 11 machine with Node 22.22.3 took 207 seconds
+(UAMS-Web/uams-claude-skills#1037), so the default is about twice that one measurement; other
+platforms were not measured. A site that does not come up is reported with the limit that was hit,
+or, when Playground ended first, with how it ended. A caller that bounds the command itself needs
+a bound above the startup limit.
+
 The request is posted without logging in, so `--ajax` reaches only an action the plugin registers
 with `wp_ajax_nopriv_`. An action that checks a nonce (`check_ajax_referer`) answers `403` with
 `-1`, and the script then exits `1`: that is the plugin's own handler refusing the request, not a

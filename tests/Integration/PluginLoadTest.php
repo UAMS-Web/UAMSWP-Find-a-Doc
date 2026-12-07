@@ -56,7 +56,7 @@ final class PluginLoadTest extends IntegrationTestCase
         $files = [
             'class.fad-physicians.php', 'class.fad-custom-post.php', 'class.fad-helper-functions.php', 'class.fad-location-address.php',
             'class.fad-settings.php', 'class.fad-templates.php', 'class.fad-acf-functions.php', 'class.fad-acf-table-map-notice.php',
-            'class.fad-provider-nullable-fields.php', 'class.fad-provider-preview.php', 'class.fad-delete-cleanup.php',
+            'class.fad-alpha-version-notice.php', 'class.fad-provider-nullable-fields.php', 'class.fad-provider-preview.php', 'class.fad-delete-cleanup.php',
             'class.fad-dead-link-cleanup.php', 'class.fad-fwp-functions.php', 'class.fad-functions.php', 'class.fad-settings-pages.php',
             'class.fad-acf-blocks.php', 'class.fad-gmb-settings-page.php', 'class.fad-editor-groups.php', 'class.fad-edit-flow-status.php',
             'class.fad-gbp-logic.php', 'class.fad-gbp-client.php', 'class.fad-gbp-sync.php', 'class.fad-gbp-runtime.php',
@@ -106,7 +106,6 @@ final class PluginLoadTest extends IntegrationTestCase
             'acf-maskfield' => ['Advanced Custom Fields: Mask Field', true, $root.'/plugins/acf-maskfield.zip'],
             'acf-extended' => ['Advanced Custom Fields: Extended', true, 'repo'],
             'facetwp' => ['FacetWP', true, $root.'/plugins/facetwp.zip'],
-            'facetwp-alpha-uams' => ['FacetWP - Alpha for UAMS', true, $root.'/plugins/facetwp-alpha-uams.zip'],
             'facetwp-cache' => ['FacetWP - Cache', false, $root.'/plugins/facetwp-cache.zip'],
             'ajax-search-pro' => ['Ajax Search Pro', false, $root.'/plugins/ajax-search-pro.zip'],
         ];

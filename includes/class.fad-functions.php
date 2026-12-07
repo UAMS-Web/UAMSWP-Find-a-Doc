@@ -1274,10 +1274,11 @@ function provider_ajax_filter_callback(): void
     }
 
     $provider_region = '';
-    if (isset($_COOKIE['wp_filter_region']) || isset($_GET['_filter_region'])) {
-        if (isset($_GET['_filter_region'])) {
-            setcookie('wp_filter_region', htmlspecialchars(uamswp_fad_str($_GET['_filter_region'])), ['expires' => 0, 'path' => '/', 'domain' => uamswp_fad_str($_SERVER['HTTP_HOST'] ?? '')]);
-        }
+    if (isset($_GET['_filter_region'])) {
+        // Filter this request by the query-string region as well: setcookie() does not add it to $_COOKIE.
+        $provider_region = htmlspecialchars(uamswp_fad_str($_GET['_filter_region']));
+        setcookie('wp_filter_region', $provider_region, ['expires' => 0, 'path' => '/', 'domain' => uamswp_fad_str($_SERVER['HTTP_HOST'] ?? '')]);
+    } elseif (isset($_COOKIE['wp_filter_region'])) {
         $provider_region = $_COOKIE['wp_filter_region'];
     } elseif (isset($_POST['provider_region'])) {
         $provider_region = sanitize_text_field(uamswp_fad_str($_POST['provider_region']));
@@ -1599,6 +1600,9 @@ function provider_title_ajax_filter_callback(): void
             $title_list[] = get_field('physician_title', $id);
             include UAMS_FAD_PATH.'/templates/loops/physician-card.php';
         }
+        // The clinical title field holds a term ID or nothing, and implode() and array_unique() read either as text
+        // already, so the map only gives static analysis a list of strings.
+        // @pest-mutate-ignore: UnwrapArrayMap
         echo '<data id="provider_ids" data-postids="'.implode(',', $provider_ids).'," data-titles="'.implode(',', array_unique(array_map(uamswp_fad_str(...), $title_list))).',"></data>';
     } else {
         // var_dump($args);
@@ -1690,10 +1694,11 @@ function location_ajax_filter_callback(): void
 
     // Get data variables
     $location_region = '';
-    if (isset($_COOKIE['wp_filter_region']) || isset($_GET['_filter_region'])) {
-        if (isset($_GET['_filter_region'])) {
-            setcookie('wp_filter_region', htmlspecialchars(uamswp_fad_str($_GET['_filter_region'])), ['expires' => 0, 'path' => '/', 'domain' => uamswp_fad_str($_SERVER['HTTP_HOST'] ?? '')]);
-        }
+    if (isset($_GET['_filter_region'])) {
+        // Filter this request by the query-string region as well: setcookie() does not add it to $_COOKIE.
+        $location_region = htmlspecialchars(uamswp_fad_str($_GET['_filter_region']));
+        setcookie('wp_filter_region', $location_region, ['expires' => 0, 'path' => '/', 'domain' => uamswp_fad_str($_SERVER['HTTP_HOST'] ?? '')]);
+    } elseif (isset($_COOKIE['wp_filter_region'])) {
         $location_region = $_COOKIE['wp_filter_region'];
     } elseif (isset($_POST['location_region'])) {
         $location_region = sanitize_text_field(uamswp_fad_str($_POST['location_region']));

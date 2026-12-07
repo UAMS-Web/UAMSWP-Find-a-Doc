@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace UamswpFindADoc\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
 use function Brain\Monkey\Filters\expectApplied;
@@ -209,6 +210,41 @@ final class HelperFunctionsTest extends UnitTestCase
         $this->assertSame($expected, \partition($list, $parts));
     }
 
+    private function metaDatabase(mixed $rows = ['4', '9']): object
+    {
+        return new class($rows)
+        {
+            public function __construct(private readonly mixed $rows) {}
+
+            public string $posts = 'wp_posts';
+
+            public string $postmeta = 'wp_postmeta';
+
+            public string $sql = '';
+
+            public function esc_like(string $text): string
+            {
+                return addcslashes($text, '_%\\');
+            }
+
+            public function prepare(string $query, mixed ...$args): string
+            {
+                foreach ($args as $arg) {
+                    $query = (string) preg_replace('/%s/', "'".str_replace(['\\', '$'], ['\\\\', '\\$'], (string) $arg)."'", $query, 1);
+                }
+
+                return $query;
+            }
+
+            public function get_col(string $sql): mixed
+            {
+                $this->sql = $sql;
+
+                return $this->rows;
+            }
+        };
+    }
+
     private function database(): object
     {
         return new class
@@ -228,6 +264,7 @@ final class HelperFunctionsTest extends UnitTestCase
 
     public function test_the_custom_table_query_matches_any_of_the_values_in_post_order(): void
     {
+        when('uamswp_fad_custom_tables_active')->justReturn(true);
         global $wpdb;
         $previous = $wpdb;
         $wpdb = $this->database();
@@ -248,6 +285,7 @@ final class HelperFunctionsTest extends UnitTestCase
 
     public function test_one_value_adds_no_or_and_none_leaves_the_condition_empty(): void
     {
+        when('uamswp_fad_custom_tables_active')->justReturn(true);
         global $wpdb;
         $previous = $wpdb;
         $wpdb = $this->database();
@@ -263,6 +301,119 @@ final class HelperFunctionsTest extends UnitTestCase
 
         $this->assertSame("SELECT `post_id` FROM `wp_t` WHERE `f` LIKE '%a%' ORDER BY `post_id` ASC;", $one);
         $this->assertSame('SELECT `post_id` FROM `wp_t` WHERE ORDER BY `post_id` ASC;', $none);
+    }
+
+    public function test_the_custom_tables_are_active_only_while_their_plugin_is_loaded_unless_filtered(): void
+    {
+        // The Unit suite never loads ACF Custom Database Tables, so the filter is handed false.
+        $this->assertFalse(\uamswp_fad_custom_tables_active());
+
+        expectApplied('uamswp_fad_use_custom_tables')->once()->with(false)->andReturn(1);
+        $this->assertTrue(\uamswp_fad_custom_tables_active());
+    }
+
+    public function test_with_the_custom_tables_retired_the_query_reads_the_relationship_from_post_meta(): void
+    {
+        when('uamswp_fad_custom_tables_active')->justReturn(false);
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase();
+
+        try {
+            $ids = \uamswp_custom_table_query('uamswp_physicians', 'physician_locations', ['12', 7, ['x'], null, '']);
+            $sql = $wpdb->sql;
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertSame(['4', '9'], $ids);
+        $this->assertSame(
+            "SELECT DISTINCT p.ID FROM wp_posts p INNER JOIN wp_postmeta m ON m.post_id = p.ID WHERE p.post_type = 'provider' AND m.meta_key = 'physician_locations' AND (m.meta_value LIKE '%\"12\"%' OR m.meta_value = '12' OR m.meta_value LIKE '%\"7\"%' OR m.meta_value = '7') ORDER BY p.ID ASC",
+            $sql
+        );
+    }
+
+    public function test_a_location_relationship_is_read_from_location_posts(): void
+    {
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase();
+
+        try {
+            \uamswp_fad_relationship_meta_query('uamswp_locations', 'location_expertise', [31]);
+            $sql = $wpdb->sql;
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertStringContainsString("WHERE p.post_type = 'location' AND m.meta_key = 'location_expertise'", $sql);
+    }
+
+    public function test_the_post_meta_query_runs_no_sql_for_no_usable_values_or_an_unknown_table(): void
+    {
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase();
+
+        try {
+            $none = \uamswp_fad_relationship_meta_query('uamswp_physicians', 'physician_locations', [null, '', ['x']]);
+            $unknown = \uamswp_fad_relationship_meta_query('fad_providers', 'specialty', ['12']);
+            $sql = $wpdb->sql;
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertSame([], $none);
+        $this->assertSame([], $unknown);
+        $this->assertSame('', $sql);
+    }
+
+    public function test_an_empty_value_does_not_end_the_search_for_the_values_after_it(): void
+    {
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase();
+
+        try {
+            $ids = \uamswp_fad_relationship_meta_query('uamswp_physicians', 'physician_locations', ['', null, ['x'], '12']);
+            $sql = $wpdb->sql;
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertSame(['4', '9'], $ids);
+        $this->assertStringContainsString("(m.meta_value LIKE '%\"12\"%' OR m.meta_value = '12')", $sql);
+    }
+
+    public function test_the_post_meta_query_returns_ids_as_strings_whatever_the_database_returns(): void
+    {
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase([4, 9]);
+
+        try {
+            $ids = \uamswp_fad_relationship_meta_query('uamswp_physicians', 'physician_locations', ['12']);
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertSame(['4', '9'], $ids);
+    }
+
+    public function test_a_database_layer_that_returns_no_list_gives_an_empty_result_instead_of_a_type_error(): void
+    {
+        // `wpdb::get_col()` always returns an array, but a drop-in database layer can answer a failed query with null.
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = $this->metaDatabase(null);
+
+        try {
+            $ids = \uamswp_fad_relationship_meta_query('uamswp_physicians', 'physician_locations', ['12']);
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertSame([], $ids);
     }
 
     public function test_a_provider_name_is_escaped_but_keeps_its_non_breaking_space(): void
@@ -366,6 +517,73 @@ final class HelperFunctionsTest extends UnitTestCase
         foreach (['', [], null, false, 'not json', '5', '[1,2]', [1, 2], 7] as $stored) {
             $this->assertNull(\uamswp_fad_pg_payload($stored), var_export($stored, true));
         }
+    }
+
+    // The helper calls `strftime()`, which PHP has deprecated since 8.1; the deprecation is the function's, not the test's.
+    #[IgnoreDeprecations]
+    #[DataProvider('apStyleTimes')]
+    public function test_an_ap_style_date_is_a_twelve_hour_time_without_empty_minutes(string $input, string $expected): void
+    {
+        // `%l` is not supported by `strftime()` on Windows, where the helper answers with an empty string.
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('strftime() does not support %l on Windows.');
+        }
+
+        $this->assertSame($expected, \apStyleDate($input));
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function apStyleTimes(): array
+    {
+        return [
+            'on the hour drops the minutes' => ['2:00 pm', ' 2 PM'],
+            'minutes stay' => ['9:30 am', ' 9:30 AM'],
+            'noon' => ['12:00 pm', '12 PM'],
+            'a time that cannot be read is midnight at the epoch' => ['not a time', '12 AM'],
+        ];
+    }
+
+    public function test_a_stored_array_is_encoded_only_when_it_has_items(): void
+    {
+        // An empty array and a scalar are answered without encoding anything.
+        expect('wp_json_encode')->never();
+
+        foreach ([[], 7, 1.5, true] as $stored) {
+            $this->assertNull(\uamswp_fad_pg_payload($stored), var_export($stored, true));
+        }
+    }
+
+    public function test_an_array_the_encoder_refuses_is_null_instead_of_a_type_error(): void
+    {
+        // `wp_json_encode()` returns `false` for a value it cannot encode, and `json_decode()` takes a string.
+        when('wp_json_encode')->justReturn(false);
+
+        $this->assertNull(\uamswp_fad_pg_payload(['a' => 1]));
+    }
+
+    public function test_the_custom_table_query_returns_ids_as_strings_whatever_the_database_returns(): void
+    {
+        when('uamswp_fad_custom_tables_active')->justReturn(true);
+        global $wpdb;
+        $previous = $wpdb;
+        $wpdb = new class
+        {
+            public string $prefix = 'wp_';
+
+            /** @return list<int> */
+            public function get_col(string $sql): array
+            {
+                return [4, 9];
+            }
+        };
+
+        try {
+            $ids = \uamswp_custom_table_query('t', 'f', ['a']);
+        } finally {
+            $wpdb = $previous;
+        }
+
+        $this->assertSame(['4', '9'], $ids);
     }
 
     public function test_an_array_is_returned_as_it_is_and_anything_else_is_empty(): void

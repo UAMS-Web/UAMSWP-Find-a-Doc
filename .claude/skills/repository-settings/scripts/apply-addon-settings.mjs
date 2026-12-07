@@ -17,12 +17,15 @@
 // It then prints what stays with a human: the manifest entry and the sync dispatch, the wiki's
 // first page, and the first release (tags and Packagist for an add-on, the release zip for a plugin).
 //
-// The same code serves two kinds of repository and both visibilities (UAMS-Web/uams-claude-skills#565).
-// The kind is the PROFILE: `addon` (this command's default) or `plugin`, chosen with `--profile` on
-// `apply-repository-settings.mjs`, which is the entry point for both. The visibility is read from the
-// repository, never chosen: a private repository follows the baseline's private column, so it takes the
+// The same code serves three kinds of repository and both visibilities (UAMS-Web/uams-claude-skills#565).
+// The kind is the PROFILE: `addon` (this command's default), `plugin` or `patches`, chosen with `--profile`
+// on `apply-repository-settings.mjs`, which is the entry point for all three. The visibility is read from
+// the repository, never chosen: a private repository follows the baseline's private column, so it takes the
 // default-branch rules and no `required_checks` value, because remote CI is off there and no job would
-// report the checks those values require. The profile changes only the steps left for a person.
+// report the checks those values require. Between `addon` and `plugin` the profile changes only the steps
+// left for a person. `patches` (a `patches-*` package) also takes no `required_checks` value when public,
+// because it runs none of the jobs those values require, and is judged without required status checks
+// (UAMS-Web/uams-claude-skills#958).
 //
 // A settings change needs the owner's yes at run time, so the default run only READS and prints the
 // plan. `--apply` asks "Apply N changes? [y/N]" before the first write; `--yes` answers for a
@@ -53,10 +56,13 @@ import {
     CHECKS_PROPERTY,
     FAMILIES,
     OPEN,
+    PROFILES,
     RULESET_PROPERTY,
+    baselineFor,
     departures,
     ghApi,
     matchingSnapshot,
+    patchesSnapshot,
     readSnapshot,
     visibilityOf,
 } from './check-repository-settings.mjs'
@@ -73,8 +79,11 @@ export const NEW_ADDON_FAMILY = 'base'
 /** The `required_checks` values a new add-on holds. */
 export const NEW_ADDON_CHECKS = ['pr-body', AGGREGATE_VALUE]
 
-/** The kinds of repository this command serves: the steps left for a person differ, the settings written do not. */
-export const PROFILES = ['addon', 'plugin']
+/**
+ * The kinds of repository this command serves, defined beside the baseline in the checker: for `addon` and
+ * `plugin` only the steps left for a person differ; `patches` also takes no `required_checks` value.
+ */
+export { PROFILES }
 
 /** The plugin's manifest profiles (UAMS-Web/uams-claude-skills#565); a private plugin also takes `local-ci`, as it runs the local runner instead of CI. */
 export const PLUGIN_MANIFEST_PROFILES = ['core', 'php', 'pest', 'wordpress-plugin', 'tests', 'quality']
@@ -148,15 +157,33 @@ export function hasOrganizationDefaultRules(snapshot) {
     return DEFAULT_RULES.every((type) => types.includes(type))
 }
 
-/** The `required_checks` values a repository of `visibility` should hold: the new add-on's pair when public, none when private. */
-export function requiredChecksFor(visibility) {
-    return visibility === 'public' ? NEW_ADDON_CHECKS : []
+/**
+ * The `required_checks` values a repository of `visibility` and `profile` should hold: the new add-on's
+ * pair when public, none when private, and none for a `patches-*` repository, which runs none of the
+ * jobs those values require (UAMS-Web/uams-claude-skills#958).
+ */
+export function requiredChecksFor(visibility, profile = 'addon') {
+    return visibility === 'public' && profile !== 'patches' ? NEW_ADDON_CHECKS : []
+}
+
+/** Why a repository holds no `required_checks` value, for the line left for the owner. */
+function noChecksReason(profile) {
+    return profile === 'patches'
+        ? 'a patches-* repository runs none of the jobs that report'
+        : 'this private repository runs its checks with the local runner (RUN_REMOTE_CI is off), so no job reports'
 }
 
 /** The steps that stay with a person whatever the run does, for a profile and a visibility. Every profile lists the wiki's first page. */
 export function personalSteps(profile, visibility) {
     const isPublic = visibility === 'public'
     const sync = 'then review the files it would receive and approve the sync dispatch'
+    if (profile === 'patches') {
+        return [
+            `add the repository to shared/manifest.json in UAMS-Web/uams-claude-skills (public: ${isPublic}, profiles core, patches), ${sync}`,
+            'create the wiki\'s first page',
+            'tag the package\'s first release, which a consumer reads through a vcs entry (no Packagist)',
+        ]
+    }
     if (profile === 'plugin') {
         const profiles = [...PLUGIN_MANIFEST_PROFILES, ...(isPublic ? [] : ['local-ci'])].join(', ')
         return [
@@ -179,17 +206,18 @@ export function personalSteps(profile, visibility) {
  *   rulesets       the repository's rulesets as listed (`repos/{o}/{r}/rulesets`), read only to report a leftover "main: required checks"
  *   schemaDefined  true or false when the organization property schema defined `ruleset_family`, undefined when it could not be read
  *   checksDefined  the same for the `required_checks` property
- *   profile        `addon` (the default) or `plugin`: which steps are left for a person
+ *   profile        `addon` (the default), `plugin` or `patches`: which steps are left for a person, and for `patches` the baseline judged and no `required_checks` value
  * Returns { changes: [{ id, say, method, path, body }], human: [string] }.
  */
 export function buildPlan({ snapshot, fullName, rulesets, schemaDefined, checksDefined, profile = 'addon' }) {
     const changes = []
     const human = []
     const visibility = visibilityOf(snapshot)
+    const baseline = baselineFor(profile)
 
     // 1. the settings the baseline fixes and a PATCH can set
     const fields = {}
-    for (const item of departures(snapshot)) {
+    for (const item of departures(snapshot, baseline)) {
         if (RULESET_ROWS.includes(item.id)) continue
         const row = BASELINE.find((candidate) => candidate.id === item.id)
         if (SETTINGS_ROWS.includes(item.id) && row !== undefined) fields[item.id] = row.expect[visibility]
@@ -202,7 +230,7 @@ export function buildPlan({ snapshot, fullName, rulesets, schemaDefined, checksD
 
     // Dependabot alerts, then security updates (which need the alerts on): only a feature that reads disabled is enabled,
     // a paused or unreadable one is listed above for a person
-    const disabled = departures(snapshot).filter((item) => item.found === 'disabled').map((item) => item.id)
+    const disabled = departures(snapshot, baseline).filter((item) => item.found === 'disabled').map((item) => item.id)
     for (const security of SECURITY_ROWS.filter((row) => disabled.includes(row.id))) {
         changes.push({ id: security.id, say: security.say, method: 'PUT', path: `repos/${fullName}/${security.segment}`, body: undefined })
     }
@@ -220,9 +248,10 @@ export function buildPlan({ snapshot, fullName, rulesets, schemaDefined, checksD
     }
 
     // 3. the aggregate `CI` check and the pull-request-body checks, required by the organization through the `required_checks` property;
-    // a private repository runs its checks with the local runner (remote CI is off), so no job reports them and none is required
+    // a private repository runs its checks with the local runner (remote CI is off), and a patches-* repository runs none of
+    // those jobs, so no job reports them and none is required
     const declared = declaredRequiredChecks(snapshot)
-    const wanted = requiredChecksFor(visibility)
+    const wanted = requiredChecksFor(visibility, profile)
     const absent = wanted.filter((value) => !declared.includes(value))
     if (absent.length > 0) {
         if (checksDefined === true) {
@@ -231,10 +260,12 @@ export function buildPlan({ snapshot, fullName, rulesets, schemaDefined, checksD
             human.push(`set the ${CHECKS_PROPERTY} property to include ${absent.join(' and ')} so the organization requires the aggregate CI check and the pull-request-body checks (the property is not defined for the organization${checksDefined === undefined ? ', or its schema could not be read with this credential' : ''})`)
         }
     }
-    if (visibility !== 'public') {
+    if (wanted.length === 0) {
         human.push(declared.length > 0
-            ? `the ${CHECKS_PROPERTY} property holds ${declared.join(', ')} on a private repository, where remote CI is off and no job reports the checks it requires, so every pull request would wait: the owner decides whether to clear it or turn remote CI on (this command never removes a value)`
-            : `no ${CHECKS_PROPERTY} value is set, by design: this private repository runs its checks with the local runner (RUN_REMOTE_CI is off), so no job reports the contexts ${NEW_ADDON_CHECKS.map((value) => `${value} (${ATOMIC_CHECKS[value].join(', ')})`).join(' and ')} would require; the owner decides if that changes`)
+            ? (profile === 'patches'
+                ? `the ${CHECKS_PROPERTY} property holds ${declared.join(', ')} on a patches-* repository, which runs none of the jobs that report the checks it requires, so every pull request would wait: the owner decides whether to clear it (this command never removes a value)`
+                : `the ${CHECKS_PROPERTY} property holds ${declared.join(', ')} on a private repository, where remote CI is off and no job reports the checks it requires, so every pull request would wait: the owner decides whether to clear it or turn remote CI on (this command never removes a value)`)
+            : `no ${CHECKS_PROPERTY} value is set, by design: ${noChecksReason(profile)} the contexts ${NEW_ADDON_CHECKS.map((value) => `${value} (${ATOMIC_CHECKS[value].join(', ')})`).join(' and ')} would require; the owner decides if that changes`)
     }
 
     // a per-job ruleset from an earlier run is no longer maintained here, and this command never deletes
@@ -307,6 +338,19 @@ export function controlFailures() {
             if (!buildPlan({ ...base, snapshot: visibilitySnapshot, profile }).human.some((line) => line.includes('the wiki\'s first page'))) failed.push(`the ${profile} profile did not list the wiki's first page`)
         }
     }
+    // a public patches-* repository: the default-branch rules and no required_checks value, and a status-check departure is not one to write
+    const publicPatches = patchesSnapshot('public')
+    publicPatches.repo.id = 3
+    const patchesBase = { snapshot: publicPatches, fullName: 'UAMS-Web/control', rulesets: [], schemaDefined: true, checksDefined: true, profile: 'patches' }
+    if (buildPlan(patchesBase).changes.length !== 0) failed.push('a public patches repository that matches its profile produced a change')
+    const patchesBare = structuredClone(publicPatches)
+    patchesBare.properties = []
+    patchesBare.rules = []
+    patchesBare.repo.allow_merge_commit = true
+    const patchesPlan = buildPlan({ ...patchesBase, snapshot: patchesBare })
+    if (JSON.stringify(patchesPlan.changes.map((change) => change.id)) !== JSON.stringify(['settings', 'property'])) failed.push('a bare public patches repository was not given the settings and the family property alone')
+    if (!patchesPlan.human.some((line) => line.includes(`no ${CHECKS_PROPERTY} value is set, by design: a patches-* repository`))) failed.push('a public patches repository was not told why it holds no required_checks value')
+    if (buildPlan({ ...base, snapshot: publicPatches }).changes.every((change) => change.id !== 'checks')) failed.push('a public add-on without required_checks values was not given them, so the patches control proves nothing')
     const privateHolding = structuredClone(privateGood)
     privateHolding.properties.push({ property_name: CHECKS_PROPERTY, value: [AGGREGATE_VALUE] })
     const holdingPlan = buildPlan({ ...privateBase, snapshot: privateHolding })
@@ -432,11 +476,11 @@ export async function main(argv, { gh = ghRead, write, ask = askOnTerminal, out 
         return 2
     }
     let bad = 0
-    for (const item of departures(second.inputs.snapshot)) {
+    for (const item of departures(second.inputs.snapshot, baselineFor(profile))) {
         out(`  read back: ${item.id}: expected ${item.expected}, found ${item.found}`)
         bad++
     }
-    const wanted = requiredChecksFor(visibilityOf(second.inputs.snapshot))
+    const wanted = requiredChecksFor(visibilityOf(second.inputs.snapshot), profile)
     for (const value of wanted.filter((item) => !declaredRequiredChecks(second.inputs.snapshot).includes(item))) {
         out(`  read back: the ${CHECKS_PROPERTY} property does not include ${value}`)
         bad++

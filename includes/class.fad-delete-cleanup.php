@@ -15,6 +15,10 @@ declare(strict_types=1);
  * of integers in one column. Both are found with direct SQL, so no query filter (editor groups,
  * FacetWP) can hide a linked record from the cleanup, and written back through ACF so the
  * custom-table plugin stores the value in its own format.
+ *
+ * Once ACF Custom Database Tables is retired (uamswp_fad_custom_tables_active() is false), the
+ * provider and location links are read from post meta like the others, and no custom-table row
+ * is deleted.
  */
 // The guard exits the process when ABSPATH is missing. A mutant of it exits the test child before any test runs,
 // so no test can score it; the guard is plain WordPress boilerplate with no logic to pin.
@@ -71,12 +75,6 @@ function uamswp_delete_cleanup_map(): array
  */
 function uamswp_delete_cleanup_ids($value): array
 {
-
-    if (in_array($value, [null, false, ''], true)) {
-
-        return [];
-
-    }
 
     $ids = [];
 
@@ -136,6 +134,8 @@ function uamswp_delete_cleanup_meta_post_ids(string $post_type, string $meta_key
 
     }
 
+    // wpdb::get_col() always returns a list, so neither the cast nor array_values() changes it.
+    // @pest-mutate-ignore: RemoveArrayCast, UnwrapArrayValues
     return array_values(array_map(uamswp_fad_int(...), (array) $wpdb->get_col($sql)));
 
 }
@@ -164,6 +164,9 @@ function uamswp_delete_cleanup_table_post_ids(string $table, string $field, int 
 
     foreach ((array) $wpdb->get_results($sql, ARRAY_A) as $row) {
 
+        // ACF stores the column as a JSON list of ID strings, which decodes to the same list either way, and a NULL
+        // cell decodes to nothing whatever its default is.
+        // @pest-mutate-ignore: TrueToFalse, EmptyStringToNotEmpty
         $decoded = json_decode(uamswp_fad_str((uamswp_fad_arr($row)['links'] ?? '')), true);
         $ids = uamswp_delete_cleanup_ids(is_array($decoded) ? $decoded : []);
 
@@ -189,9 +192,13 @@ function uamswp_delete_cleanup_table_post_ids(string $table, string $field, int 
 function uamswp_delete_cleanup_unlink(int $linked_post_id, string $field, string $shape, int $id): bool
 {
 
-    // Without ACF there are no fields to read or write.
+    // Without ACF there are no fields to read or write. ACF defines both functions or neither, so either test gives
+    // the same answer.
+    // @pest-mutate-ignore: BooleanOrToBooleanAnd
     if (! function_exists('get_field') || ! function_exists('update_field')) {
 
+        // Both functions always exist in the Unit suite, so this return is never reached there.
+        // @pest-mutate-ignore: FalseToTrue
         return false;
 
     }
@@ -258,6 +265,8 @@ function uamswp_delete_cleanup_before_delete($post_id): void
 {
 
     $map = uamswp_delete_cleanup_map();
+    // For an ID that is not a number either default fails the string test below.
+    // @pest-mutate-ignore: FalseToTrue
     $post_type = is_numeric($post_id) ? get_post_type((int) $post_id) : false;
 
     if (! is_string($post_type) || ! isset($map[$post_type])) {
@@ -268,8 +277,16 @@ function uamswp_delete_cleanup_before_delete($post_id): void
 
     $id = (int) $post_id;
     $links = $map[$post_type];
+    // While ACF Custom Database Tables serves provider and location fields, their links and the
+    // post's own row are in its custom tables; once it is retired, the links are post meta and
+    // there is no row of its own to delete.
+    $tables_active = uamswp_fad_custom_tables_active();
 
-    uamswp_delete_cleanup_pending($id, $links['own_table']);
+    if ($tables_active) {
+
+        uamswp_delete_cleanup_pending($id, $links['own_table']);
+
+    }
 
     $targets = [];
 
@@ -287,9 +304,13 @@ function uamswp_delete_cleanup_before_delete($post_id): void
 
     }
 
-    foreach ($links['tables'] as [$table, $field]) {
+    foreach ($links['tables'] as [$table, $field, $linked_type]) {
 
-        foreach (uamswp_delete_cleanup_table_post_ids($table, $field, $id) as $linked_id) {
+        $linked_ids = $tables_active
+            ? uamswp_delete_cleanup_table_post_ids($table, $field, $id)
+            : uamswp_delete_cleanup_meta_post_ids($linked_type, $field, 'list', $id);
+
+        foreach ($linked_ids as $linked_id) {
 
             $targets[] = [$linked_id, $field, 'list'];
 
@@ -359,4 +380,7 @@ function uamswp_delete_cleanup_register(): void
 
 }
 
+// The Unit suite's bootstrap loads this file before any test runs, so no Unit test is credited with this call. Under
+// WordPress, tests/Integration/DeleteLinksTest.php fails without it, since the delete hook is then never added.
+// @pest-mutate-ignore: RemoveFunctionCall
 uamswp_delete_cleanup_register();

@@ -1,7 +1,7 @@
 name: CI chain
 
-# cspell:ignore vitest vite mktemp esac
-# vitest and vite are the names of inputs and of the tools they switch on, and mktemp is the command a step runs, so none can be reworded.
+# cspell:ignore vitest vite mktemp esac isready
+# vitest and vite are the names of inputs and of the tools they switch on, mktemp is the command a step runs and isready is part of the name pg_isready, so none can be reworded.
 
 # Template: .claude/skills/code-quality/templates/ci-reusable.yml in UAMS-Web/uams-claude-skills,
 # published as .github/workflows/ci.yml in UAMS-Web/uams-ci-workflows (UAMS-Web/uams-claude-skills#485).
@@ -26,17 +26,19 @@ name: CI chain
 # A job's steps are the ones in ci.yml; this file differs in two ways: the legs are inputs, and the optional jobs
 # at the end run a command the caller names.
 #
-# Operating systems (UAMS-Web/uams-claude-skills#438, #454): every job runs as a matrix over `os`. The
-# Windows and macOS legs of a job classified for one runner are off, and of a job classified for all three are
-# on, until the caller says otherwise:
+# Operating systems (UAMS-Web/uams-claude-skills#438, #454; UAMS-Web/uams-ci-workflows#70): every job runs as a
+# matrix over `os`, and a caller that passes no leg input gets `ubuntu-latest` only for every job. GitHub runs only
+# a few macOS jobs at once, so a Windows or macOS leg is asked for by a caller that can say why, with the reason
+# beside the input:
 #
-# - `linux-only: true` turns the Windows and macOS legs off for every job.
+# - `linux-only` defaults to `true`, which keeps the Windows and macOS legs off for every job. `linux-only: false`
+#   restores each job's own classification: three runners for a job classified for all three, one for the rest.
 # - `all-platform-jobs` is a space-separated list of job ids kept on all three runners whatever else is set:
 #   a job classified Linux only gains its Windows and macOS legs, and a job classified for all three keeps them
-#   under `linux-only`.
+#   under `linux-only: true`.
 # - `windows-jobs` is a space-separated list of job ids that run on `ubuntu-latest` and `windows-latest` and not on
-#   `macos-latest`, whatever `linux-only` says: a job classified for all three loses its macOS leg, and a job classified
-#   Linux only gains its Windows leg. A job named in both lists keeps all three. Omitted, it changes nothing.
+#   `macos-latest`, whatever `linux-only` says: a job classified for all three loses its macOS leg when `linux-only` is
+#   `false`, and a job classified Linux only gains its Windows leg. A job named in both lists keeps all three. Omitted, it changes nothing.
 #
 # The `mutate` job is the exception to all three inputs: it runs on `ubuntu-latest` only, because a mutation score
 # taken on a Windows leg has counted mutants the tests never detect as killed (UAMS-Web/uams-ci-workflows#13).
@@ -44,20 +46,22 @@ name: CI chain
 # Each job carries a `# Legs:` line saying which classification it has and why; scripts/check-templates.mjs
 # fails this template when a job is unclassified, when a job's matrix is not the one its classification
 # requires, or when the final `result` job does not need every job. The code-quality skill's "Which jobs run
-# on which operating system" section holds the evidence. A job with no recorded evidence runs on all three.
+# on which operating system" section holds the evidence. A job with no recorded evidence is classified for all
+# three, and runs on them only for a caller that passes `linux-only: false` or names the job.
 #
 # The four optional jobs (`encoding-guard`, `vitest`, `vite-build`, `mutation-smoke`) are off unless the caller
 # turns them on, and each runs a command the caller supplies. `encoding-guard` and `vite-build` are Linux only,
-# `vitest` and `mutation-smoke` run on all three, on the seeded-fault evidence in
+# `vitest` and `mutation-smoke` are classified for all three, on the seeded-fault evidence in
 # UAMS-Web/uams-claude-skills#478 (see the code-quality skill).
 #
 # Three more optional jobs serve a WordPress plugin (UAMS-Web/uams-claude-skills#607): `floor-lint` (inputs
 # `floor-lint-php` and `floor-lint-command`), `download-archive` (`download-archive-command`) and `phpcs`
 # (`phpcs-command`). Each is off until its boolean input is `true` and Linux only. A plugin caller passes
-# `linux-only: true`, `mutate: false`, those three jobs on, and `pest-command: composer test:unit` when its unit suite is
+# `mutate: false`, those three jobs on, and `pest-command: composer test:unit` when its unit suite is
 # that script. A plugin that does not receive the `pest-testing` skill also passes `mutate: false`, which skips the
 # `mutate-ignore` job, and `global-test-symbols: false`. Its WordPress integration matrix (a MySQL service, a WordPress download, single and multisite) stays a
-# plain job in the caller beside the call, listed in the `needs:` of its `CI` job; this chain does not run it.
+# plain job in the caller beside the call, listed in the `needs:` of its `CI` job; this chain does not run it. That job can
+# stand the environment up with the same composite action the `mutate` job uses under `mutate-wordpress`.
 #
 # Two more optional jobs serve any repository (UAMS-Web/uams-claude-skills#620), each off until its boolean input is `true` and
 # Linux only: `guard` (input `guard-patterns`, extra patterns added to the built-in ones) fails when a tracked file looks like a
@@ -81,6 +85,44 @@ name: CI chain
 # The full pass is what catches drift from a dependency or tooling change, so a caller adds a `schedule:` trigger to its
 # own `ci.yml` (the caller template shows one). Any other event, and a pushed commit with no parent, mutates everything.
 #
+# Two inputs serve a caller that turns mutation on before its score can gate merges (UAMS-Web/uams-ci-workflows#68).
+# `mutate-advisory: true` runs the `mutate` job, every shard of it, and keeps its result out of the `result` job and
+# out of the caller's call job (UAMS-Web/uams-ci-workflows#87): `mutate` carries `continue-on-error` under it, so a
+# failing shard still reports its own check as failed, with its annotation, while `needs.mutate.result` reads
+# `success` for `result` and for the call job, which a caller's aggregate job and ruleset then see as green. `result`
+# prints its warning only for a result `continue-on-error` does not turn into `success`, a `skipped` or `cancelled`
+# shard. The `mutate-plan`
+# job (in mutate.yml) still gates: it fails on a setup error (a `mutate-shards` value that is not a count, no tracked PHP file under
+# `mutate-paths`, a path the shard list cannot carry), not on a score. `mutate-submodules` names the caller's
+# submodules the `mutate` job checks out, by path, and `mutate-submodules-recursive` adds the ones nested in them. A
+# private submodule needs the `mutate-submodules-token` secret, passed by name, since the job's own token reads only
+# the calling repository.
+#
+# The `mutate` job cannot say which test file kills a mutant (UAMS-Web/uams-ci-workflows#95), so a caller's closing
+# record states the killing files as not measured. Measured with pestphp/pest v5.3.7, pestphp/pest-plugin-mutate v5.0.2
+# and uams-web/patches-pest-plugin-mutate v1.5.1: Pest prints a tested mutant as its line and mutator alone, with `-vvv`
+# as well, and each mutant's child run writes its own JUnit report, which the plugin reads only to confirm that a test
+# ran and then deletes, so no log or option keeps the failing test's name. The job's summary therefore reports the
+# per-file totals and score of #96 and nothing about killers.
+#
+# `mutate-wordpress: true` serves a caller whose `composer mutate` boots WordPress (UAMS-Web/uams-ci-workflows#78). Once
+# the job has files to mutate, it runs the composite action `.github/actions/wordpress-integration` of this repository
+# before `composer mutate`: a database container, a WordPress download, the Composer install under `tests/Integration`
+# and the `WP_TESTS_*` variables. `mutate-wordpress-version`, `mutate-wordpress-multisite`,
+# `mutate-wordpress-database-image` and `mutate-wordpress-env` pass through to it. Off by default, and the
+# action is then not run. The step names it as `$/...`, which resolves to this repository at the commit the caller's
+# pin runs, so the action and this file always come from one commit.
+#
+# `mutate-shared-coverage: true` serves a caller whose sharded full pass cannot finish because each shard starts with the
+# plugin's serial run of the whole suite under coverage (UAMS-Web/uams-ci-workflows#82). On a scheduled or manually
+# dispatched run the `mutate-coverage` job runs `mutate-coverage-command` (and `mutate-coverage-serial-command`, when
+# given) once, each writing a PHP coverage report to the path in `MUTATE_COVERAGE_OUT`, merges the reports with the
+# `merge-coverage` action of this repository, and uploads the result. Every `mutate` shard downloads it and exports
+# its path as `PEST_MUTATE_COVERAGE_REPORT`, with the suite's seconds as `PEST_MUTATE_SUITE_SECONDS`; the plugin patch UAMS-Web/patches-pest-plugin-mutate#138 is what makes the
+# mutation phase load that report in place of running the suite. A report that is missing fails the shard, naming the path.
+# The job runs, as a gate only, on every event, since the `result` job fails a skipped job no input switched off; with the
+# input off, or on a pull request or a push, nothing else in it runs and each shard runs as before.
+#
 # The `pest` job is on unless the caller passes `pest: false`. A repository whose suite needs what the called
 # chain cannot give it (private submodules, a secret, a sharded run with its own reports) keeps its own Pest
 # jobs as plain jobs beside the call and lists them in the `needs:` of its `CI` job. `pest: false` skips the job
@@ -89,6 +131,19 @@ name: CI chain
 # runs with a JUnit report and the skip-baseline and slowest-class checks, and any other command runs as given with
 # those two checks skipped, since it writes no report.
 #
+# `pest-postgres-image` gives the `pest` job a PostgreSQL service (UAMS-Web/uams-claude-skills#1007): the image named,
+# on 127.0.0.1 port 5432, with the role `pest-postgres-user` and the database `pest-postgres-database`, and no password.
+# The suite points at it through its own phpunit.xml or env file, and a `pest-command` does any step the suite needs
+# first, such as writing an application key. Empty, the default, starts nothing. The service is Linux only. The
+# `changed-tests` and `mutate` jobs have no database, so a suite that needs one keeps those as jobs of its own and
+# passes `mutate: false`, since the chain's `mutate` job is on unless told otherwise.
+#
+# Those two jobs stay with the caller by decision (UAMS-Web/uams-claude-skills#1042), not by oversight. One caller,
+# UAMS-Web/roll-call, needed a database for them when this was decided. Its `changed-tests` job also needs an
+# install step that writes an env file and a key for the base tree, its mutation run reports on demand where the
+# chain's `mutate` job gates, and it keeps other jobs beside the call whatever the chain does. A second such caller
+# is a reason to look again.
+#
 # The final `result` job `needs:` every job, runs `if: always()`, and fails unless each needed job succeeded.
 # A needed job reports `skipped` only when its input switched it off, and that is the one skip it accepts.
 
@@ -96,9 +151,9 @@ on:
   workflow_call:
     inputs:
       linux-only:
-        description: Run every job on ubuntu-latest only, except the jobs named in all-platform-jobs.
+        description: Run every job on ubuntu-latest only, except the jobs named in all-platform-jobs or windows-jobs. Pass false to run each job on the runners its classification names.
         type: boolean
-        default: false
+        default: true
       all-platform-jobs:
         description: Space-separated job ids to run on all three runners whatever linux-only says.
         type: string
@@ -127,12 +182,20 @@ on:
         description: The timeout, in minutes, of the mutate job on a scheduled or manually dispatched run, which mutates everything composer mutate covers (UAMS-Web/uams-claude-skills#532). A pull request or a push mutates only changed files and takes mutate-timeout-minutes.
         type: number
         default: 180
+      mutate-parallel:
+        description: Run the mutants of the mutate job concurrently by passing --parallel to composer mutate in every mode (UAMS-Web/uams-ci-workflows#103), for a caller whose changed file has so many mutants that a serial run does not fit the 360-minute cap. It needs a composer mutate script that runs Pest with --mutate and forwards its arguments, and a pest-plugin-mutate whose parallel runner scores each mutant correctly (the uams-web/patches-pest-plugin-mutate patches). The default, false, passes nothing and runs the command as before.
+        type: boolean
+        default: false
       mutate-timeout-minutes:
         description: The timeout, in minutes, of the mutate job on a pull request or a push, which mutates the whole of every changed PHP file (UAMS-Web/uams-ci-workflows#59). A change to a large file, such as one of about 3,800 mutants, needs more than the default. A value above 360, the longest job GitHub runs, is clamped to 360. A scheduled or manually dispatched run takes mutate-full-timeout-minutes instead.
         type: number
         default: 45
+      mutate-php-ini-values:
+        description: PHP ini settings for the mutation jobs, in the form setup-php's ini-values input takes, such as zend.assertions=1, pcre.jit=0 (UAMS-Web/uams-ci-workflows#123). The Load PCOV step of mutate-coverage and of each mutate shard writes them to php.ini, which every later PHP process in that job reads, so the parallel workers and the mutant processes get them too. Each job prints the value PHP reports for every setting named. The default, empty, sets nothing. It reaches no other job.
+        type: string
+        default: ''
       mutate-shards:
-        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a value that is not a whole number of 1 or more fails the run. The default 1 runs one job, as before; a pull request or a push mutates only the changed files in one job whatever this is.
+        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a plan clamped to one job still mutates only the files under mutate-paths; a value that is not a whole number of 1 or more fails the run. The default 1 runs one job, as before; a pull request or a push mutates only the changed files in one job whatever this is.
         type: number
         default: 1
       mutate-ignore-paths:
@@ -143,6 +206,58 @@ on:
         description: Space-separated paths the mutate job selects changed PHP files from, the paths `composer mutate` passes to --path.
         type: string
         default: src
+      mutate-advisory:
+        description: Run the mutate job, every shard of it, without its result gating the result job (UAMS-Web/uams-ci-workflows#68). The job still reports its own status, and the result job prints a warning for a mutate result other than success in place of failing. The default false keeps a failing mutate job failing the result job.
+        type: boolean
+        default: false
+      mutate-submodules:
+        description: Space-separated paths of the caller's submodules the mutate job checks out, at depth 1 (UAMS-Web/uams-ci-workflows#68). The default, empty, checks out none. A path that .gitmodules does not register as a submodule fails the job. A private submodule also needs the mutate-submodules-token secret.
+        type: string
+        default: ''
+      mutate-submodules-recursive:
+        description: Check out the submodules nested inside the ones mutate-submodules names as well (UAMS-Web/uams-ci-workflows#68). It does nothing while mutate-submodules is empty.
+        type: boolean
+        default: false
+      mutate-wordpress:
+        description: Stand up a WordPress integration environment in the mutate job before composer mutate, for a caller whose mutation pass boots WordPress (UAMS-Web/uams-ci-workflows#78). It starts a database container, downloads WordPress, installs the Composer setup under tests/Integration and exports the WP_TESTS_* variables. The default, false, stands up nothing.
+        type: boolean
+        default: false
+      mutate-wordpress-version:
+        description: The WordPress version mutate-wordpress downloads. Empty reads the version of wp-phpunit/wp-phpunit in tests/Integration/composer.lock.
+        type: string
+        default: ''
+      mutate-wordpress-multisite:
+        description: With mutate-wordpress, `true` exports WP_MULTISITE=1 and `false` exports WP_MULTISITE=0. Empty exports neither and leaves the choice to the suite. `false` does not override a suite that defines WP_TESTS_MULTISITE or MULTISITE as true; set that suite's own switch in mutate-wordpress-env.
+        type: string
+        default: ''
+      mutate-wordpress-database-image:
+        description: The image of the database container mutate-wordpress starts, a mysql or mariadb tag.
+        type: string
+        default: mysql:8.0
+      mutate-wordpress-env:
+        description: More variables mutate-wordpress exports for the suite, one NAME=value a line, such as a variable a suite uses to choose between single site and multisite. The log shows them, so they are not for secrets.
+        type: string
+        default: ''
+      mutate-shared-coverage:
+        description: On a scheduled or manually dispatched run, produce one PHP coverage report of the whole suite in the mutate-coverage job and have every mutate shard load it, in place of each shard running the suite under coverage first (UAMS-Web/uams-ci-workflows#82). It needs a Pest mutate plugin that loads an existing report (UAMS-Web/patches-pest-plugin-mutate#138). The default, false, leaves every shard to run its own initial suite.
+        type: boolean
+        default: false
+      mutate-coverage-command:
+        description: The command the mutate-coverage job runs first, to write a PHP coverage report to the path in MUTATE_COVERAGE_OUT. The default runs the tests outside the `serial` group under --parallel.
+        type: string
+        default: vendor/bin/pest --parallel --exclude-group=serial --coverage-php="$MUTATE_COVERAGE_OUT"
+      mutate-coverage-serial-command:
+        description: A second command the mutate-coverage job runs after the first, for tests that cannot run in parallel, writing a second report to the path in MUTATE_COVERAGE_OUT. The two reports are merged into one. Empty runs no second command.
+        type: string
+        default: ''
+      mutate-coverage-suite-seconds:
+        description: The seconds one serial run of the whole suite takes, which every mutate shard hands the plugin as PEST_MUTATE_SUITE_SECONDS to size each mutant's time limit. 0, the default, estimates it from the coverage commands as the first command's seconds times the runner's CPUs, plus the serial command's seconds. That overstates a parallel run's serial work, which only lengthens the limit; pass a measured figure to set it.
+        type: number
+        default: 0
+      mutate-coverage-timeout-minutes:
+        description: The timeout, in minutes, of the mutate-coverage job, clamped to GitHub's 360-minute maximum. The measured coverage run of UAMS-Web/uams-statamic takes about 89 minutes on 4 CPUs.
+        type: number
+        default: 180
       encoding-guard:
         description: Run the encoding-guard job, which runs encoding-guard-command.
         type: boolean
@@ -183,6 +298,18 @@ on:
         description: The command the pest job runs (UAMS-Web/uams-claude-skills#607). The default, composer test, runs with a JUnit report and the skip-baseline and slowest-class checks that read it; any other command runs as given and those two checks are skipped, because no report is written.
         type: string
         default: composer test
+      pest-postgres-image:
+        description: A postgres image, such as postgres:17, that the pest job starts as a database service on 127.0.0.1 port 5432 (UAMS-Web/uams-claude-skills#1007). The default, empty, starts no service. The service is Linux only, so a pest job that also asks for a Windows or macOS leg fails there. Only the pest job gets it; the changed-tests and mutate jobs have no database, and a suite that needs one for them keeps those jobs in the caller (decided on UAMS-Web/uams-claude-skills#1042; the header comment says why).
+        type: string
+        default: ''
+      pest-postgres-user:
+        description: The role pest-postgres-image creates. It has no password, because the service accepts every connection and lives only for the job.
+        type: string
+        default: postgres
+      pest-postgres-database:
+        description: The database pest-postgres-image creates.
+        type: string
+        default: postgres
       global-test-symbols:
         description: Run the Global test symbols step of the pest job (UAMS-Web/uams-claude-skills#612). It runs check-global-test-symbols.php from the pest-testing skill, which guards `pest --parallel`. Pass false in a repository that does not receive that skill.
         type: boolean
@@ -220,7 +347,7 @@ on:
         type: boolean
         default: false
       guard-patterns:
-        description: Extra patterns for the guard job, extended regular expressions separated by spaces or newlines, matched against each tracked path. They add to the built-in ones (wp-config.php, .sql, .csv, .tsv, .xlsx, .env, .pem, .key) and never replace them.
+        description: Extra patterns for the guard job, extended regular expressions separated by spaces or newlines, matched against each tracked path. They add to the built-in ones (wp-config.php, .sql, .csv, .tsv, .xlsx, .env, .pem, .key) and never replace them. A tracked .env.example is the one name the built-in .env pattern lets through.
         type: string
         default: ''
       dev-lint:
@@ -231,6 +358,18 @@ on:
         description: Paths the dev-lint job skips, space-separated and relative to the repository root, with no spaces inside a path. vendor and node_modules are always skipped.
         type: string
         default: ''
+      changed-tests:
+        description: Run the changed-tests job, which runs a pull request's changed test files against the base branch's source and reports each file (UAMS-Web/uams-claude-skills#876, decided on #865). It reports and never gates, so only a comparison that could not run fails it. Needs the `pest-testing` skill's changed-tests-against-base.mjs.
+        type: boolean
+        default: false
+      changed-tests-paths:
+        description: The test directories the changed-tests job compares, space-separated and relative to the repository root, with no spaces inside a path. Each becomes a `--tests` argument of the script. Name only directories whose tests run without a host application, such as `tests/Unit tests/Integration`.
+        type: string
+        default: tests
+    secrets:
+      mutate-submodules-token:
+        description: A token the mutate job fetches the submodules mutate-submodules names with, in place of the job's own, for a submodule in a private repository (UAMS-Web/uams-ci-workflows#68). It needs read access to every submodule named. Without it the fetch uses the job's own token, which reads only the calling repository. Pass it by name; secrets inherit cannot supply it, since a repository or organization secret's name cannot hold a hyphen.
+        required: false
 
 permissions:
   contents: read
@@ -304,6 +443,19 @@ jobs:
 
       # Fails, naming the file, when a copy of a shared workflow differs from its template. A repository with no copy passes.
       - run: node .claude/skills/synced-files/scripts/check-workflow-copies.mjs
+
+      # Fails, naming each patch file, when a locked uams-web/patches-* package declares a patch that
+      # patches.lock.json does not record (UAMS-Web/uams-claude-skills#1064). A repository that locks no
+      # such package passes, and so does one that does not carry the script.
+      - name: Registered patches
+        shell: bash
+        run: |
+          script=.claude/skills/upstream-patch-lifecycle/scripts/check-registered-patches.mjs
+          if [ -f "$script" ]; then
+            node "$script"
+          else
+            echo "::notice::$script is not in this repository, so registered patches were not checked."
+          fi
 
   no-emoji:
     name: No emoji in durable records (${{ matrix.os }})
@@ -473,334 +625,42 @@ jobs:
           case "$PINNED" in none|"$installed") ;; *) echo "::warning::config.platform.php pins $PINNED but the runner installed $installed; setup-php installs the newest patch of a minor" ;; esac
       - run: composer stan
 
-  mutate-ignore:
-    name: Mutation annotations (none inert) (${{ matrix.os }})
+  # The mutation jobs live in mutate.yml (UAMS-Web/uams-ci-workflows#100). They start after `rector` and `phpstan`, as
+  # `mutate` and `mutate-coverage` always did; `mutate-plan` and `mutate-ignore` now wait for them too, since a job that
+  # calls a workflow cannot reach into it with `needs`.
+  mutation:
+    name: Mutation
     if: inputs.mutate || inputs.mutate-ignore
-    needs: [pint]
-    # Legs: all three. The check has a branch for a CRLF runtime, and a Windows checkout can be CRLF.
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' mutate-ignore ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' mutate-ignore ') && '["ubuntu-latest","windows-latest"]' || inputs.linux-only && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - name: Read the PHP pin
-        id: php
-        shell: bash
-        run: |
-          pin=""
-          if [ -f composer.json ]; then pin=$(jq -r '.config.platform.php // empty' composer.json); fi
-          if [ -z "$pin" ]; then
-            echo "pinned=none" >> "$GITHUB_OUTPUT"
-            echo "minor=8.4" >> "$GITHUB_OUTPUT"
-            echo "No config.platform.php in composer.json; installing the default PHP 8.4."
-          else
-            # The whole value must be a version: a prefix match let `8.4.x` through, and a newline in the pin wrote extra lines to GITHUB_OUTPUT.
-            if ! [[ "$pin" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)*$ ]]; then echo "::error::config.platform.php is '$pin', which is not a version of the form major.minor or major.minor.patch"; exit 1; fi
-            minor=$(printf '%s' "$pin" | grep -oE '^[0-9]+\.[0-9]+')
-            echo "pinned=$pin" >> "$GITHUB_OUTPUT"
-            echo "minor=$minor" >> "$GITHUB_OUTPUT"
-            echo "config.platform.php is $pin; installing PHP $minor."
-          fi
-      - uses: ./.github/actions/setup
-        with:
-          php-version: ${{ steps.php.outputs.minor }}
-      - name: Report pinned and installed PHP
-        shell: bash
-        env:
-          PINNED: ${{ steps.php.outputs.pinned }}
-        run: |
-          installed=$(php -r 'echo PHP_VERSION;')
-          echo "PHP pinned: $PINNED, installed: $installed"
-          case "$PINNED" in none|"$installed") ;; *) echo "::warning::config.platform.php pins $PINNED but the runner installed $installed; setup-php installs the newest patch of a minor" ;; esac
-
-      # Fails, naming the file and line, on a bare marker, a tail that names no mutator,
-      # prose after a mutator list, and (on a CRLF runtime) a trailing marker. Prints the
-      # plugin revision its parsing model was measured against.
-      # The paths are left unquoted on purpose, so the shell splits them into one argument each; an empty
-      # input passes none, and the script then reads whichever of app, src and tests exist.
-      - name: Check the annotations
-        shell: bash
-        env:
-          MUTATE_IGNORE_PATHS: ${{ inputs.mutate-ignore-paths }}
-        run: php .claude/skills/pest-testing/scripts/check-mutate-ignore.php $MUTATE_IGNORE_PATHS
-
-  # Splits a scheduled or dispatched full mutation pass into `mutate-shards` lists of files, one per `mutate` leg
-  # (UAMS-Web/uams-ci-workflows#62). It runs whenever `mutate` does and emits a one-leg matrix with an empty list in
-  # every other case, because the `result` job fails a `skipped` job that no input switched off.
-  mutate-plan:
-    name: Plan the mutation shards
-    if: inputs.mutate
-    # Legs: Linux only. It lists tracked files and splits them with git, awk and sort.
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      shards: ${{ steps.plan.outputs.shards }}
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v7
-      # Largest files first, each to the shard with the least total size so far (the file count breaks a tie, so a run
-      # of empty files cannot leave a shard with none). Size stands in for the mutant count, which is not known before
-      # the run; each leg reports its own count and duration so a caller can re-balance from one run.
-      - name: Plan the shards
-        id: plan
-        env:
-          EVENT: ${{ github.event_name }}
-          SHARDS: ${{ inputs.mutate-shards }}
-          MUTATE_PATHS: ${{ inputs.mutate-paths }}
-        run: |
-          single='[{"id":0,"n":1,"of":1,"paths":""}]'
-          if ! [[ "$SHARDS" =~ ^[0-9]{1,6}$ ]] || [ "$SHARDS" -lt 1 ]; then
-            echo "::error::mutate-shards is '$SHARDS', which is not a whole number of 1 or more"
-            exit 1
-          fi
-          case "$EVENT" in
-            schedule|workflow_dispatch) ;;
-            *)
-              echo "shards=$single" >> "$GITHUB_OUTPUT"
-              echo "A $EVENT run mutates the changed files in one job."
-              exit 0
-              ;;
-          esac
-          if [ "$SHARDS" -eq 1 ]; then
-            echo "shards=$single" >> "$GITHUB_OUTPUT"
-            echo "mutate-shards is 1: one job mutates everything composer mutate covers."
-            exit 0
-          fi
-          list=$(mktemp)
-          sizes=$(mktemp)
-          git ls-files -z -- $MUTATE_PATHS > "$list"
-          count=0
-          while IFS= read -r -d '' f; do
-            [[ "$f" == *.php ]] || continue
-            case "$f" in
-              *,*|*'"'*|*\\*|*[[:cntrl:]]*)
-                echo "::error::A path holds a comma, a double quote, a backslash or a control character, which the shard list cannot carry: $f"
-                exit 1
-                ;;
-            esac
-            printf '%s\t%s\n' "$(wc -c < "$f" | tr -d ' ')" "$f" >> "$sizes"
-            count=$((count + 1))
-          done < "$list"
-          if [ "$count" -eq 0 ]; then
-            echo "::error::No tracked PHP file under $MUTATE_PATHS, so there is nothing to shard"
-            exit 1
-          fi
-          n=$SHARDS
-          if [ "$n" -gt 100 ]; then n=100; fi
-          if [ "$n" -gt "$count" ]; then n=$count; fi
-          json=$(LC_ALL=C sort -t "$(printf '\t')" -k1,1nr -k2,2 "$sizes" | awk -F '\t' -v n="$n" '
-            BEGIN { for (i = 0; i < n; i++) { load[i] = 0; files[i] = 0; paths[i] = "" } }
-            {
-              best = 0
-              for (i = 1; i < n; i++) {
-                if (load[i] < load[best] || (load[i] == load[best] && files[i] < files[best])) best = i
-              }
-              load[best] += $1
-              files[best]++
-              paths[best] = paths[best] (paths[best] == "" ? "" : ",") $2
-            }
-            END {
-              out = "["
-              for (i = 0; i < n; i++) {
-                out = out (i ? "," : "") "{\"id\":" i ",\"n\":" i + 1 ",\"of\":" n ",\"paths\":\"" paths[i] "\"}"
-                printf "shard %d of %d: %d file(s), %d bytes\n", i + 1, n, files[i], load[i] > "/dev/stderr"
-              }
-              print out "]"
-            }')
-          echo "$count PHP file(s) under $MUTATE_PATHS split into $n shard(s) (asked for $SHARDS)."
-          echo "shards=$json" >> "$GITHUB_OUTPUT"
-
-  mutate:
-    name: Mutation score (changed files, with PCOV) (${{ matrix.os }}${{ matrix.shard.of > 1 && format(', shard {0} of {1}', matrix.shard.n, matrix.shard.of) || '' }})
-    if: inputs.mutate
-    needs: [rector, phpstan, mutate-plan]
-    # Legs: Ubuntu only, whatever the caller passes. A Windows leg scored mutants the tests never detect as killed (UAMS-Web/uams-ci-workflows#13), so `all-platform-jobs`, `windows-jobs` and `linux-only` do not reach this matrix.
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest]
-        shard: ${{ fromJSON(needs.mutate-plan.outputs.shards) }}
-    # `mutate-timeout-minutes` (default 45) for the changed files a pull request or a push selects, clamped to GitHub's
-    # 360-minute maximum; a scheduled or manually dispatched run mutates everything and takes the longer
-    # `mutate-full-timeout-minutes`. The event is the caller's.
-    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.mutate-full-timeout-minutes || (inputs.mutate-timeout-minutes > 360 && 360 || inputs.mutate-timeout-minutes) }}
-    # An explicit `bash` runs each step with `-eo pipefail`; the default, `bash -e`, does not,
-    # and the run step's `| tee` would then report tee's status in place of Pest's.
-    defaults:
-      run:
-        shell: bash
-    steps:
-      # Depth 2: on a pull request the checkout is GitHub's merge commit, and its first parent
-      # is the base branch it was merged onto. On a push it is the pushed commit and its parent.
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - name: Read the PHP pin
-        id: php
-        shell: bash
-        run: |
-          pin=""
-          if [ -f composer.json ]; then pin=$(jq -r '.config.platform.php // empty' composer.json); fi
-          if [ -z "$pin" ]; then
-            echo "pinned=none" >> "$GITHUB_OUTPUT"
-            echo "minor=8.4" >> "$GITHUB_OUTPUT"
-            echo "No config.platform.php in composer.json; installing the default PHP 8.4."
-          else
-            # The whole value must be a version: a prefix match let `8.4.x` through, and a newline in the pin wrote extra lines to GITHUB_OUTPUT.
-            if ! [[ "$pin" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)*$ ]]; then echo "::error::config.platform.php is '$pin', which is not a version of the form major.minor or major.minor.patch"; exit 1; fi
-            minor=$(printf '%s' "$pin" | grep -oE '^[0-9]+\.[0-9]+')
-            echo "pinned=$pin" >> "$GITHUB_OUTPUT"
-            echo "minor=$minor" >> "$GITHUB_OUTPUT"
-            echo "config.platform.php is $pin; installing PHP $minor."
-          fi
-      - uses: ./.github/actions/setup
-        with:
-          php-version: ${{ steps.php.outputs.minor }}
-      # PCOV is loaded here and not through the caller's setup action, which declares only `php-version` and installs
-      # with `coverage: none` (UAMS-Web/uams-ci-workflows#31). Re-running setup-php on the installed minor only adds the driver.
-      - name: Load PCOV
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ steps.php.outputs.minor }}
-          coverage: pcov
-      - name: Check PCOV is loaded
-        run: |
-          php -m | tr -d '\015' | grep -qix pcov || { echo "::error::PCOV is not loaded after setup-php coverage: pcov"; exit 1; }
-          php -r 'echo "PCOV ", phpversion("pcov"), " on PHP ", PHP_VERSION, PHP_EOL;'
-      - name: Report pinned and installed PHP
-        shell: bash
-        env:
-          PINNED: ${{ steps.php.outputs.pinned }}
-        run: |
-          installed=$(php -r 'echo PHP_VERSION;')
-          echo "PHP pinned: $PINNED, installed: $installed"
-          case "$PINNED" in none|"$installed") ;; *) echo "::warning::config.platform.php pins $PINNED but the runner installed $installed; setup-php installs the newest patch of a minor" ;; esac
-
-      # On a pull request or a push, mutate only the PHP files under mutate-paths that it adds,
-      # changes or renames, read from HEAD against its first parent: the merge commit on a pull
-      # request, so a later change on the base branch is not counted, and the pushed commit on a
-      # push (a squash-merged pull request is one commit). A run that changes none passes with the
-      # reason printed. A scheduled or manually dispatched run, and a push of a commit with no
-      # parent, mutates everything `composer mutate` covers (UAMS-Web/uams-claude-skills#532).
-      - name: Select the files to mutate
-        id: select
-        env:
-          EVENT: ${{ github.event_name }}
-          MUTATE_PATHS: ${{ inputs.mutate-paths }}
-          SHARD_ID: ${{ matrix.shard.id }}
-          SHARD_OF: ${{ matrix.shard.of }}
-          SHARD_PATHS: ${{ matrix.shard.paths }}
-        run: |
-          if [ "$SHARD_OF" -gt 1 ]; then
-            if [ -z "$SHARD_PATHS" ]; then
-              echo "::error::Shard $((SHARD_ID + 1)) of $SHARD_OF has no files, so it would mutate everything."
-              exit 1
-            fi
-            echo "mode=shard" >> "$GITHUB_OUTPUT"
-            echo "paths=$SHARD_PATHS" >> "$GITHUB_OUTPUT"
-            echo "Mutating shard $((SHARD_ID + 1)) of $SHARD_OF:"
-            printf '%s\n' "$SHARD_PATHS" | tr ',' '\n'
-            exit 0
-          fi
-          case "$EVENT" in
-            pull_request)
-              what="pull request"
-              if ! git rev-parse --verify --quiet HEAD^2 > /dev/null; then
-                echo "::error::HEAD is not a merge commit, so the pull request's changes cannot be read."
-                exit 1
-              fi
-              ;;
-            push)
-              what="push"
-              if ! git rev-parse --verify --quiet HEAD^1 > /dev/null; then
-                echo "mode=full" >> "$GITHUB_OUTPUT"
-                echo "The pushed commit has no parent, so its changes cannot be read: mutating everything composer mutate covers."
-                exit 0
-              fi
-              ;;
-            *)
-              echo "mode=full" >> "$GITHUB_OUTPUT"
-              echo "Not a pull request or a push ($EVENT): mutating everything composer mutate covers."
-              exit 0
-              ;;
-          esac
-          # NUL-separated, so a name git would quote (non-ASCII, a tab) is read as it is
-          list=$(mktemp)
-          git diff -z --name-only --diff-filter=AMR HEAD^1 HEAD -- $MUTATE_PATHS > "$list"
-          files=()
-          while IFS= read -r -d '' f; do
-            [[ "$f" == *.php ]] || continue
-            if [[ "$f" == *,* || "$f" == *$'\n'* ]]; then
-              echo "::error::A changed path holds a comma or a newline, which --path cannot carry: $f"
-              exit 1
-            fi
-            files+=("$f")
-          done < "$list"
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "mode=none" >> "$GITHUB_OUTPUT"
-            echo "No PHP file under $MUTATE_PATHS is added or changed by this $what, so there is nothing to mutate."
-            exit 0
-          fi
-          echo "Mutating ${#files[@]} changed file(s):"
-          printf '%s\n' "${files[@]}"
-          echo "mode=changed" >> "$GITHUB_OUTPUT"
-          echo "paths=$(IFS=,; echo "${files[*]}")" >> "$GITHUB_OUTPUT"
-
-      # `--min=100` makes Pest fail the step on any survivor. The run is kept in a log
-      # because a run that mutated nothing is a setup failure that Pest's exit status
-      # reports or not depending on its version and `ignore_min_score_on_zero_mutations`.
-      # Bash runs this step with pipefail, so `tee` does not hide Pest's status. A later
-      # `--path` replaces the one `composer mutate` passes. On changed files, zero mutants is
-      # left to the check step, so Pest is told not to fail it.
-      - name: Run mutation testing
-        if: steps.select.outputs.mode != 'none'
-        env:
-          MODE: ${{ steps.select.outputs.mode }}
-          PATHS: ${{ steps.select.outputs.paths }}
-        run: |
-          if [ "$MODE" = "changed" ] || [ "$MODE" = "shard" ]; then
-            composer mutate -- --min=100 --ignore-min-score-on-zero-mutations --path="$PATHS" 2>&1 | tee mutate.log
-          else
-            composer mutate -- --min=100 2>&1 | tee mutate.log
-          fi
-
-      # Reads the log, not the exit status: fails on zero mutants, and on any untested,
-      # uncovered, pending or timed-out mutant. Runs even when the step above failed, so the
-      # log's own account of the failure is printed; skipped only when nothing was selected.
-      # One exception: changed files that exist, mutated with PCOV loaded, that produce zero
-      # mutants hold no code a mutator changes (an interface, say), which is a pass. Zero
-      # mutants on a full run, or with no PCOV, still fails.
-      - name: Check the mutation run
-        if: always() && steps.select.outputs.mode != 'none'
-        env:
-          MODE: ${{ steps.select.outputs.mode }}
-        run: |
-          if [ "$MODE" = "changed" ] && sed "s/$(printf '\033')\[[0-9;]*m//g" mutate.log | grep -Eq '(^|[^0-9])0 Mutations for 0 Files created' \
-            && php -r 'exit(extension_loaded("pcov") && ini_get("pcov.enabled") ? 0 : 1);'; then
-            echo "The changed files produced no mutants: they hold no code a mutator changes, so there is nothing to test."
-            exit 0
-          fi
-          php .claude/skills/pest-testing/scripts/check-mutation-run.php mutate.log
-
-      # What this leg did, in one place, so a caller can re-balance the shards from a single run (UAMS-Web/uams-ci-workflows#62).
-      - name: Report the leg
-        if: always() && steps.select.outputs.mode != 'none'
-        env:
-          MODE: ${{ steps.select.outputs.mode }}
-          SHARD_ID: ${{ matrix.shard.id }}
-          SHARD_OF: ${{ matrix.shard.of }}
-          PATHS: ${{ steps.select.outputs.paths }}
-        run: |
-          files=0
-          if [ -n "$PATHS" ]; then files=$(printf '%s\n' "$PATHS" | tr ',' '\n' | grep -c .); fi
-          echo "Leg $((SHARD_ID + 1)) of $SHARD_OF ($MODE): $files file(s) named"
-          sed "s/$(printf '\033')\[[0-9;]*m//g" mutate.log | grep -E 'Mutations for|Mutations:|Score:|Duration:' || echo "mutate.log holds no summary line"
+    needs: [rector, phpstan]
+    uses: ./.github/workflows/mutate.yml
+    with:
+      all-platform-jobs: ${{ inputs.all-platform-jobs }}
+      linux-only: ${{ inputs.linux-only }}
+      mutate: ${{ inputs.mutate }}
+      mutate-advisory: ${{ inputs.mutate-advisory }}
+      mutate-coverage-command: ${{ inputs.mutate-coverage-command }}
+      mutate-coverage-serial-command: ${{ inputs.mutate-coverage-serial-command }}
+      mutate-coverage-suite-seconds: ${{ inputs.mutate-coverage-suite-seconds }}
+      mutate-coverage-timeout-minutes: ${{ inputs.mutate-coverage-timeout-minutes }}
+      mutate-full-timeout-minutes: ${{ inputs.mutate-full-timeout-minutes }}
+      mutate-ignore: ${{ inputs.mutate-ignore }}
+      mutate-ignore-paths: ${{ inputs.mutate-ignore-paths }}
+      mutate-parallel: ${{ inputs.mutate-parallel }}
+      mutate-paths: ${{ inputs.mutate-paths }}
+      mutate-php-ini-values: ${{ inputs.mutate-php-ini-values }}
+      mutate-shards: ${{ inputs.mutate-shards }}
+      mutate-shared-coverage: ${{ inputs.mutate-shared-coverage }}
+      mutate-submodules: ${{ inputs.mutate-submodules }}
+      mutate-submodules-recursive: ${{ inputs.mutate-submodules-recursive }}
+      mutate-timeout-minutes: ${{ inputs.mutate-timeout-minutes }}
+      mutate-wordpress: ${{ inputs.mutate-wordpress }}
+      mutate-wordpress-database-image: ${{ inputs.mutate-wordpress-database-image }}
+      mutate-wordpress-env: ${{ inputs.mutate-wordpress-env }}
+      mutate-wordpress-multisite: ${{ inputs.mutate-wordpress-multisite }}
+      mutate-wordpress-version: ${{ inputs.mutate-wordpress-version }}
+      windows-jobs: ${{ inputs.windows-jobs }}
+    secrets:
+      mutate-submodules-token: ${{ secrets.mutate-submodules-token }}
 
   pest:
     name: Pest (${{ matrix.os }})
@@ -813,7 +673,32 @@ jobs:
       matrix:
         os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' pest ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' pest ') && '["ubuntu-latest","windows-latest"]' || inputs.linux-only && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
     timeout-minutes: 20
+    # An empty image starts no service, so a caller that passes no pest-postgres-image gets none, and neither does a leg
+    # off Linux, where GitHub runs no service container. The health check asks over TCP: the image's first-start server
+    # listens on its socket only, so a socket check would pass before the server the suite connects to is up. It names the
+    # role and database, since without them it connects as root and the server logs a failed connection every time.
+    services:
+      postgres:
+        image: ${{ matrix.os == 'ubuntu-latest' && inputs.pest-postgres-image || '' }}
+        env:
+          POSTGRES_USER: ${{ inputs.pest-postgres-user }}
+          POSTGRES_DB: ${{ inputs.pest-postgres-database }}
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U ${{ inputs.pest-postgres-user }} -d ${{ inputs.pest-postgres-database }}"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
+      # A leg with no service would otherwise fail on a connection error that names no cause.
+      - name: PostgreSQL needs a Linux leg
+        if: inputs.pest-postgres-image != '' && matrix.os != 'ubuntu-latest'
+        shell: bash
+        run: |
+          echo "::error::pest-postgres-image starts a service on Linux only; keep the pest job off Windows and macOS (linux-only, all-platform-jobs, windows-jobs)"
+          exit 1
       - uses: actions/checkout@v7
       - name: Read the PHP pin
         id: php
@@ -1086,7 +971,7 @@ jobs:
           coverage: pcov
       - name: Check PCOV is loaded
         run: |
-          php -m | tr -d '\015' | grep -qix pcov || { echo "::error::PCOV is not loaded after setup-php coverage: pcov"; exit 1; }
+          php -m | tr -d '\015' | grep -ix pcov >/dev/null || { echo "::error::PCOV is not loaded after setup-php coverage: pcov"; exit 1; }
           php -r 'echo "PCOV ", phpversion("pcov"), " on PHP ", PHP_VERSION, PHP_EOL;'
       - name: Report pinned and installed PHP
         shell: bash
@@ -1242,13 +1127,15 @@ jobs:
           if [ -z "$files" ]; then echo "::error::git ls-files listed no tracked files, so the guard checked nothing"; exit 1; fi
           echo "Checking $(printf '%s\n' "$files" | wc -l | tr -d ' ') tracked paths against: $pattern"
           status=0
-          bad=$(printf '%s\n' "$files" | grep -E -- "$pattern") || status=$?
-          if [ "$status" -eq 0 ]; then
+          matched=$(printf '%s\n' "$files" | grep -E -- "$pattern") || status=$?
+          if [ "$status" -gt 1 ]; then echo "::error::grep could not run the guard pattern (status $status): $pattern"; exit 1; fi
+          # A tracked .env.example is a template with no values, so it is not a secret; every other name the pattern matches still fails (UAMS-Web/uams-claude-skills#1006).
+          bad=$(printf '%s\n' "$matched" | grep -v -E -- '(^|/)\.env\.example$' || true)
+          if [ -n "$bad" ]; then
             echo "::error::Tracked secret or personal-data file(s) detected:"
             echo "$bad"
             exit 1
           fi
-          if [ "$status" -ne 1 ]; then echo "::error::grep could not run the guard pattern (status $status): $pattern"; exit 1; fi
           echo "No tracked path matches."
 
   dev-lint:
@@ -1324,22 +1211,87 @@ jobs:
           done < php-files.list
           if [ "$failed" -ne 0 ]; then echo "::error::$failed PHP file(s) failed php -l"; exit 1; fi
 
+  changed-tests:
+    name: Changed tests against base (${{ matrix.os }})
+    if: inputs.changed-tests
+    needs: [composer-validate]
+    # Legs: Linux only. Decided on UAMS-Web/uams-claude-skills#876 from what the job reads, not from a seeded fault: the script diffs with git and runs the changed Pest files once, and its report is the same on any platform. A caller that wants more names it in `all-platform-jobs`.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' changed-tests ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' changed-tests ') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # `fetch-depth: 0` is what makes the base branch present; without it the script fails and names that cause.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Read the PHP pin
+        id: php
+        shell: bash
+        run: |
+          pin=""
+          if [ -f composer.json ]; then pin=$(jq -r '.config.platform.php // empty' composer.json); fi
+          if [ -z "$pin" ]; then
+            echo "pinned=none" >> "$GITHUB_OUTPUT"
+            echo "minor=8.4" >> "$GITHUB_OUTPUT"
+            echo "No config.platform.php in composer.json; installing the default PHP 8.4."
+          else
+            # The whole value must be a version: a prefix match let `8.4.x` through, and a newline in the pin wrote extra lines to GITHUB_OUTPUT.
+            if ! [[ "$pin" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)*$ ]]; then echo "::error::config.platform.php is '$pin', which is not a version of the form major.minor or major.minor.patch"; exit 1; fi
+            minor=$(printf '%s' "$pin" | grep -oE '^[0-9]+\.[0-9]+')
+            echo "pinned=$pin" >> "$GITHUB_OUTPUT"
+            echo "minor=$minor" >> "$GITHUB_OUTPUT"
+            echo "config.platform.php is $pin; installing PHP $minor."
+          fi
+      - uses: ./.github/actions/setup
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+      - name: Report pinned and installed PHP
+        shell: bash
+        env:
+          PINNED: ${{ steps.php.outputs.pinned }}
+        run: |
+          installed=$(php -r 'echo PHP_VERSION;')
+          echo "PHP pinned: $PINNED, installed: $installed"
+          case "$PINNED" in none|"$installed") ;; *) echo "::warning::config.platform.php pins $PINNED but the runner installed $installed; setup-php installs the newest patch of a minor" ;; esac
+
+      # The base branch reaches the script through the environment (GITHUB_BASE_REF), and the paths through TEST_PATHS,
+      # so no expression sits in `run:`. An empty path list is a configuration error and fails, never a silent pass.
+      - name: Changed tests against base
+        env:
+          TEST_PATHS: ${{ inputs.changed-tests-paths }}
+        run: |
+          # Globbing is off so a path is never expanded against the checkout.
+          set -f
+          args=()
+          for p in $TEST_PATHS; do args+=(--tests "$p"); done
+          if [ ${#args[@]} -eq 0 ]; then echo "::error::changed-tests is on but changed-tests-paths is empty"; exit 1; fi
+          node .claude/skills/pest-testing/scripts/changed-tests-against-base.mjs "${args[@]}"
+
   # The one job that reads every other job's result. Keep `needs:` listing every other job in the
   # file; scripts/check-templates.mjs in UAMS-Web/uams-claude-skills checks it.
   result:
     name: Chain result
-    needs: [composer-validate, synced-files, no-emoji, aggregate-needs, pint, rector, phpstan, mutate-ignore, mutate-plan, mutate, pest, encoding-guard, vitest, vite-build, mutation-smoke, floor-lint, download-archive, phpcs, guard, dev-lint]
+    needs: [composer-validate, synced-files, no-emoji, aggregate-needs, pint, rector, phpstan, mutation, pest, encoding-guard, vitest, vite-build, mutation-smoke, floor-lint, download-archive, phpcs, guard, dev-lint, changed-tests]
     if: always()
     # Legs: Linux only. It reads job results with jq.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       # `skipped` and `cancelled` fail as well as `failure`, except that an optional job its input
-      # switched off is `skipped` by design.
+      # switched off is `skipped` by design. Under `mutate-advisory` a failing `mutate` shard reads `success` here:
+      # the shard carries `continue-on-error` inside mutate.yml (#87), and the `mutation` job that calls it
+      # reports `success` for it, while `mutate-plan` and `mutate-coverage` failing still fail `mutation` and so this
+      # job (UAMS-Web/uams-ci-workflows#68, measured for the nested call in #100).
       - name: Every needed job succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}
-          SWITCHED_OFF: ${{ format('{0}{1}{2}{3}{4}{5}{6}{7}{8}{9}{10}{11}{12}', !inputs.pest && 'pest ' || '', !inputs.mutate && 'mutate ' || '', !inputs.mutate && 'mutate-plan ' || '', (!inputs.mutate && !inputs.mutate-ignore) && 'mutate-ignore ' || '', !inputs.encoding-guard && 'encoding-guard ' || '', !inputs.vitest && 'vitest ' || '', !inputs.vite-build && 'vite-build ' || '', !inputs.mutation-smoke && 'mutation-smoke ' || '', !inputs.floor-lint && 'floor-lint ' || '', !inputs.download-archive && 'download-archive ' || '', !inputs.phpcs && 'phpcs ' || '', !inputs.guard && 'guard ' || '', !inputs.dev-lint && 'dev-lint ' || '') }}
+          SWITCHED_OFF: ${{ format('{0}{1}{2}{3}{4}{5}{6}{7}{8}{9}{10}{11}', !inputs.pest && 'pest ' || '', !inputs.encoding-guard && 'encoding-guard ' || '', !inputs.vitest && 'vitest ' || '', !inputs.vite-build && 'vite-build ' || '', !inputs.mutation-smoke && 'mutation-smoke ' || '', !inputs.floor-lint && 'floor-lint ' || '', !inputs.download-archive && 'download-archive ' || '', !inputs.phpcs && 'phpcs ' || '', !inputs.guard && 'guard ' || '', !inputs.dev-lint && 'dev-lint ' || '', !inputs.changed-tests && 'changed-tests ' || '', (!inputs.mutate && !inputs.mutate-ignore) && 'mutation ' || '') }}
         run: |
           results=$(echo "$NEEDS" | jq -r 'to_entries[] | "\(.key) \(.value.result)"')
           echo "Needed job results:"

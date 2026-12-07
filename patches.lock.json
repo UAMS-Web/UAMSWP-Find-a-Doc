@@ -1,18 +1,6 @@
 {
-    "_hash": "c97c1cf2c98566419518292f717c8a968d107eecda7417656fa9885fd61fe39d",
+    "_hash": "02c96779d2520cdfa26221e9487f166402ecb9ec06f353aa296d042cc6df9d17",
     "patches": {
-        "antecedent/patchwork": [
-            {
-                "package": "antecedent/patchwork",
-                "description": "Retain delegated directory wrappers (temporary; see UAMS-Web/UAMSWP-Logo-List#82)",
-                "url": "vendor/uams-web/patches-patchwork/patches/patchwork-directory-wrapper.patch",
-                "sha256": "756b894b061e999b848b821a4130a0ae79451a3ed96ed932e5afc6bb65a312a3",
-                "depth": 1,
-                "extra": {
-                    "provenance": "dependency:antecedent/patchwork"
-                }
-            }
-        ],
         "pestphp/pest-plugin-mutate": [
             {
                 "package": "pestphp/pest-plugin-mutate",

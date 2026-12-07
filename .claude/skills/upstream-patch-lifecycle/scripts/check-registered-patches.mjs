@@ -20,6 +20,14 @@
 // A patch is matched by its file path (slashes normalized, a leading `./` dropped), because the
 // description is free text and may differ between the package and the lock.
 //
+// VENDOR-DIR. A package declares its patch files under `vendor/<package>/...`. A root whose Composer
+// `config.vendor-dir` is another directory (`vendor-dev`, say) registers them under that directory,
+// because that is where composer-patches can install them, so `patches.lock.json` records
+// `vendor-dev/<package>/...`. The check reads the root's `composer.json` `config.vendor-dir` (default
+// `vendor`) and maps the leading `vendor/` of each declared path to it before comparing. A root with
+// the default is unchanged; a root with a custom directory that registers under `vendor/` fails, with
+// the expected path shown (UAMS-Web/uams-claude-skills#970).
+//
 // A repository with no declared patch passes. A repository that declares a patch and has no
 // `patches.lock.json` fails and names every file: a `--no-dev` relock deletes the file, and a
 // missing file must not read as a clean result.
@@ -47,6 +55,22 @@ export const PACKAGE_PREFIX = 'uams-web/patches-'
 
 const normalize = (path) => String(path).replace(/\\/g, '/').replace(/^\.\//, '')
 
+/** The root's Composer `config.vendor-dir` as a bare relative directory (default `vendor`). */
+export function vendorDirOf(composerJson) {
+    const configured = composerJson !== null && typeof composerJson === 'object' ? composerJson.config?.['vendor-dir'] : undefined
+    if (typeof configured !== 'string') {
+        return 'vendor'
+    }
+    const cleaned = normalize(configured).replace(/\/+$/, '')
+    return cleaned === '' ? 'vendor' : cleaned
+}
+
+/** A path a package declares under `vendor/`, as a root with `vendorDir` registers it. */
+export function mapToVendorDir(file, vendorDir = 'vendor') {
+    const path = normalize(file)
+    return vendorDir !== 'vendor' && path.startsWith('vendor/') ? `${vendorDir}/${path.slice('vendor/'.length)}` : path
+}
+
 /**
  * The patch file paths under one `extra.patches` value, as `{ target, file }`. Composer accepts a
  * map of description to path, and a list of strings or of objects with a `url`.
@@ -71,11 +95,11 @@ export function listPatches(patches) {
 /**
  * Every patch declared by a locked `uams-web/patches-*` package, as `{ pkg, version, target, file }`.
  */
-export function declaredPatches(lock) {
+export function declaredPatches(lock, vendorDir = 'vendor') {
     const packages = [...(lock.packages ?? []), ...(lock['packages-dev'] ?? [])]
     return packages
         .filter((p) => typeof p.name === 'string' && p.name.toLowerCase().startsWith(PACKAGE_PREFIX))
-        .flatMap((p) => listPatches(p.extra?.patches).map((patch) => ({ pkg: p.name, version: p.version ?? '', ...patch })))
+        .flatMap((p) => listPatches(p.extra?.patches).map((patch) => ({ pkg: p.name, version: p.version ?? '', ...patch, file: mapToVendorDir(patch.file, vendorDir) })))
 }
 
 /**
@@ -83,10 +107,11 @@ export function declaredPatches(lock) {
  *
  * @param {object} lock parsed composer.lock
  * @param {Iterable<string>} recorded patch file paths recorded in patches.lock.json
+ * @param {string} vendorDir the root's Composer vendor-dir, which a declared `vendor/` path maps to
  */
-export function findOmitted(lock, recorded) {
+export function findOmitted(lock, recorded, vendorDir = 'vendor') {
     const have = new Set([...recorded].map(normalize))
-    return declaredPatches(lock).filter((patch) => !have.has(patch.file))
+    return declaredPatches(lock, vendorDir).filter((patch) => !have.has(patch.file))
 }
 
 /** The patch file paths a parsed `patches.lock.json` records, whatever the target package or provenance. */
@@ -139,6 +164,15 @@ export function runControls() {
     if (findOmitted({ packages: [{ name: 'a/b', version: '1' }], 'packages-dev': [] }, []).length !== 0) {
         failed.push('a lock with no patches package was reported')
     }
+    // A custom vendor-dir: registered under it passes; registered under `vendor/` is reported with the mapped path.
+    const mapped = (file) => file.replace('vendor/', 'vendor-dev/')
+    if (findOmitted(FIXTURE_LOCK, lockedFiles(lockOf(mapped(first), mapped(second))), 'vendor-dev').length !== 0) {
+        failed.push('a root with vendor-dir vendor-dev that registered under vendor-dev/ was reported')
+    }
+    const wrongDir = findOmitted(FIXTURE_LOCK, lockedFiles(lockOf(first, second)), 'vendor-dev')
+    if (wrongDir.length !== 2 || wrongDir[0].file !== mapped(first)) {
+        failed.push('a root with vendor-dir vendor-dev that registered under vendor/ was not reported with the mapped path')
+    }
     return failed
 }
 
@@ -158,15 +192,18 @@ export function checkRoot(root) {
     }
     let lock
     let patchesLock
+    let vendorDir = 'vendor'
     const patchesLockPath = join(root, 'patches.lock.json')
+    const composerPath = join(root, 'composer.json')
     try {
         lock = readJson(lockPath, 'composer.lock')
         patchesLock = existsSync(patchesLockPath) ? readJson(patchesLockPath, 'patches.lock.json') : undefined
+        vendorDir = existsSync(composerPath) ? vendorDirOf(readJson(composerPath, 'composer.json')) : 'vendor'
     } catch (error) {
         return { code: 2, lines: [`check-registered-patches: ${error.message}`] }
     }
 
-    const declared = declaredPatches(lock)
+    const declared = declaredPatches(lock, vendorDir)
     if (declared.length === 0) {
         return { code: 0, lines: ['check-registered-patches: no locked uams-web/patches-* package declares a patch: nothing to check.'] }
     }
@@ -180,7 +217,7 @@ export function checkRoot(root) {
             ],
         }
     }
-    const omitted = findOmitted(lock, lockedFiles(patchesLock))
+    const omitted = findOmitted(lock, lockedFiles(patchesLock), vendorDir)
     if (omitted.length === 0) {
         return { code: 0, lines: [`check-registered-patches: clean (${declared.length} declared patch(es), all recorded in patches.lock.json).`] }
     }

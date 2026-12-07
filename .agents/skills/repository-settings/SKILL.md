@@ -9,7 +9,7 @@ description: >-
   and why. Also the open questions the project owner has not decided, the rows the organization
   could set instead of each repository, a checklist for moving a repository to public, and a
   read-only `check-repository-settings.mjs` that prints every departure from the baseline, and
-  `apply-addon-settings.mjs` and `apply-repository-settings.mjs`, which bring a new add-on or plugin repository to it with the owner's yes.
+  `apply-addon-settings.mjs` and `apply-repository-settings.mjs`, which bring a new add-on, plugin or `patches-*` repository to it with the owner's yes.
   Activate when creating a repository, moving one to public, changing a repository or
   organization setting, auditing settings across repositories, or when asked why a repository
   is set the way it is.
@@ -19,13 +19,13 @@ description: >-
   Edit it there, not here; the next sync overwrites this copy.
   Delivered to this repository through the profile(s): core.
 -->
-<!-- cspell:ignore Larastan Packagist -->
+<!-- cspell:ignore Larastan Packagist slurpfile -->
 
 # Repository settings
 
 Repository settings are not in any repository's tree, so nothing a pull request reviews shows them, and each one is whatever someone last set by hand. The three moves to a new public repository (`UAMS-Web/uamswp-migration-api-archive#465`, `UAMS-Web/wordpress-importer-archive#1244`, `UAMS-Web/uams-statamic-archive#2649`) each read the same settings off the old repository and recreated them one at a time. This skill writes them down once: a baseline, the questions it leaves open, and a checker that reports where a repository departs from it.
 
-The checker reads and never writes. Changing a setting, in a repository or for the organization, is the project owner's decision, and each departure it reports is one to raise, not one to fix on sight. The one command that writes is `apply-addon-settings.mjs`, with its profile entry point `apply-repository-settings.mjs`, for a new add-on or plugin repository (*Applying the standard to a new add-on or plugin*), and it asks first.
+The checker reads and never writes. Changing a setting, in a repository or for the organization, is the project owner's decision, and each departure it reports is one to raise, not one to fix on sight. The one command that writes is `apply-addon-settings.mjs`, with its profile entry point `apply-repository-settings.mjs`, for a new add-on, plugin or `patches-*` repository (*Applying the standard to a new add-on or plugin*), and it asks first.
 
 ## Where a setting lives
 
@@ -69,6 +69,7 @@ One row per setting the checker reads, in the order it reads them. *Public* and 
 | `default_workflow_permissions` | write | write | organization Actions settings | Every target reads `write`. Each of the seven shared workflow templates declares its own `permissions:`, so the default reaches only a workflow that declares none. See *Proposals*. |
 | `can_approve_pull_request_reviews` | true | true | organization Actions settings | Every target reads true. No ruleset requires an approving review (`pre-merge-check`), so an approval from a workflow gates nothing. See *Proposals*. |
 | `run_remote_ci` | not visible | visible | organization variable `RUN_REMOTE_CI`, scoped to private repositories | Private repositories validate with the local CI runner and keep their Actions jobs behind this variable (`local-ci`). It does not reach a public repository, whose remote jobs run on every pull request (`UAMS-Web/uamswp-migration-api#7`). |
+| `ci_workflow_gate` | not applicable | no ci.yml or ci.yml disabled or gated | the repository's `.github/workflows/ci.yml`, and its registration in Actions settings | A private repository validates with the local runner, so its `ci.yml` is deleted, disabled, or reads `RUN_REMOTE_CI`; a copy that names none runs the whole chain on every pull request while the variable is off (`UAMS-Web/uams-claude-skills#1016`, measured on a repository made from the plugin template: 25 jobs on three operating systems). The checker reads the file's text for the name and does not judge where the gate sits. A public repository runs its chain on every pull request, so the row does not apply. |
 | `pull_request_secrets` | not used or in both stores | not used or in both stores | repository secrets, or an organization secret | A pull request Dependabot opens reads the Dependabot secrets store, not the Actions one. So a secret a pull-request workflow reads, `COMPOSER_AUTH_TOKEN` for the private submodules and packages, is set in both, or Dependabot's runs fail where everyone else's pass (`UAMS-Web/uams-statamic-archive#2657`). The checker knows only the names in `PULL_REQUEST_SECRETS`. |
 | `vulnerability_alerts` | enabled | enabled | organization code security configuration | Both configurations turn Dependabot alerts on. |
 | `automated_security_fixes` | enabled | enabled | organization code security configuration, or the repository | Every target reads enabled, and one public target reads it paused, which the checker reports as `paused`. "Dependabot only" turns them on, and "GitHub recommended" leaves them `not_set`, so on a public repository the repository's own setting decides. |
@@ -156,6 +157,67 @@ Straight after the switch to public:
 13. **Confirm a workflow actually runs**, from a run on a pull request, not from the settings. On the new `wordpress-importer`, Actions ran no workflow on 2026-10-26 although the API and the settings page both read enabled, as recorded in #358's *Why*.
 14. **Run the checker** against the new repository: every departure it prints is a setting the move did not recreate.
 
+## Merging a security advisory fix
+
+A fix developed in a repository security advisory's temporary private fork is merged from the advisory page, and on a repository the organization rulesets reach that page reports the merge as blocked: it listed four rules (restrict deletions, block force pushes, require a pull request, require status checks) and disabled **Merge pull request** with "These changes may only be merged by someone that can bypass branch protections." Status checks do not run in a temporary private fork, so a required check can never report there. Decided on `UAMS-Web/uams-claude-skills#810` (2026-12-04): an organization owner adds a temporary `OrganizationAdmin` bypass to the organization rulesets, merges, and removes it at once. No ruleset keeps a bypass actor otherwise; a permanent one was rejected, because an admin could then skip the pull request requirement on any merge.
+
+**Which rules actually block the merge is not measured.** GitHub's documentation says branch protection is not enforced on an advisory merge, while the advisory page reported the merge as blocked. A measurement needed a throwaway repository, and advisories with temporary private forks are documented for public repositories only, so it was dropped with the decision. The procedure therefore adds the bypass to every organization ruleset that reaches the repository, not only the required-checks ones.
+
+**The settings scripts cannot make this change, by design.** `apply-addon-settings.mjs` and `apply-repository-settings.mjs` never use `admin:org`, and their write guard refuses any path outside the one named repository, `orgs/UAMS-Web/rulesets` included (a control in the script checks that refusal on every run). A bypass on an organization ruleset is the owner's change, made by hand with a token holding `admin:org`. What guards it instead is the order below: a read before the write that stops on anything unexpected, the removal straight after the merge whatever the merge did, a read-back that must show every list empty and the rules as saved, and the ruleset history, which records each version with its actor. The 2026-11-17 merge left that trace: the bypass was added to all four rulesets between 10:52 and 10:53 CT and removed by 10:54 (read 2026-12-04, taken to be that merge and not confirmed by a record of the merge itself).
+
+The organization owner runs these steps, in order, from any checkout:
+
+1. **List the rulesets that reach the repository's default branch, with where each comes from.** This read needs no `admin:org`:
+
+   ```bash
+   gh api 'repos/UAMS-Web/<repo>/rules/branches/main?per_page=100' --jq '[.[] | [.ruleset_source_type, .ruleset_id]] | unique'
+   ```
+
+   Read on 2026-12-04: `aether-search` gives `[["Organization",24525022],["Organization",24525074],["Organization",26449671],["Organization",26449830]]`, and `uams-claude-skills` gives the first two. An entry whose source type is `Repository` comes from a ruleset the repository carries alone; the decision does not cover it, so stop and ask before going on.
+
+2. **Save each organization ruleset, and stop unless every bypass list is empty.** These steps use `jq` alongside `gh`. Put the organization ids from step 1 in the `IDS` array; the array form loops once per id under both `bash` and `zsh`, where a space-separated string loops once in `zsh`:
+
+   ```bash
+   IDS=(24525022 24525074 26449671 26449830)
+   for id in "${IDS[@]}"; do gh api "orgs/UAMS-Web/rulesets/$id" > "ruleset-$id.before.json" && printf '%s ' "$id" && jq -c '.bypass_actors' "ruleset-$id.before.json"; done
+   ```
+
+   Each line must end in `[]`. A ruleset that already has a bypass actor is a state nobody recorded: writing over it in step 3 or emptying it in step 6 would lose it. The saved files are the copy to compare and, if needed, restore from.
+
+3. **Add the bypass to each ruleset**:
+
+   ```bash
+   for id in "${IDS[@]}"; do gh api -X PUT "orgs/UAMS-Web/rulesets/$id" --input - <<< '{"bypass_actors":[{"actor_id":1,"actor_type":"OrganizationAdmin","bypass_mode":"always"}]}' --jq '[.id, (.bypass_actors | length)] | @tsv'; done
+   ```
+
+   Each line must print the id and `1`. GitHub's documentation ignores `actor_id` for `OrganizationAdmin` and lists every field of the update as optional, so a body naming only `bypass_actors` is meant to leave the rules unchanged; that has not been measured here.
+
+4. **Read each ruleset back with the read that step 7 relies on**, and check it shows the bypass and the same rules:
+
+   ```bash
+   for id in "${IDS[@]}"; do printf '%s ' "$id"; gh api "orgs/UAMS-Web/rulesets/$id" | jq -c --slurpfile b "ruleset-$id.before.json" '[(.bypass_actors | map(.actor_type)), (.rules == $b[0].rules)]'; done
+   ```
+
+   Each line must print `[["OrganizationAdmin"],true]`. This shows the read can see a bypass actor, so the empty lists in step 7 mean a removal and not a read that cannot see one (GitHub returns `bypass_actors` only to a caller with write access to the ruleset). A `false` means the update changed the rules: restore them from the saved file before merging.
+
+5. **Merge the fix from the advisory page.** Publishing the advisory is a separate act.
+
+6. **Remove the bypass from each ruleset, straight after the merge**, whether or not the merge worked:
+
+   ```bash
+   for id in "${IDS[@]}"; do gh api -X PUT "orgs/UAMS-Web/rulesets/$id" --input - <<< '{"bypass_actors":[]}' --jq '[.id, (.bypass_actors | length)] | @tsv'; done
+   ```
+
+7. **Read every ruleset back and check that no bypass actor remains:**
+
+   ```bash
+   for id in "${IDS[@]}"; do printf '%s ' "$id"; gh api "orgs/UAMS-Web/rulesets/$id" | jq -c --slurpfile b "ruleset-$id.before.json" '[.bypass_actors, (.rules == $b[0].rules)]'; done
+   ```
+
+   The expected value on every line is `[[],true]`, and the number of lines must equal the number of ids in `IDS`. Step 4 showed the same read returning a bypass actor. Any line that does not read `[[],true]` means a bypass is still in place or a rule changed: repeat step 6 for that id, or restore its rules from the saved file, before doing anything else.
+
+8. **Let the version-bump pull request run the checks.** The merge in step 5 put the fix on `main` with no check having run on it. The follow-up pull request that bumps the version and cuts the release is an ordinary pull request under rulesets with no bypass, so its required checks, and the gate's local run where remote CI is off, are the first checks on the code as merged. Read their result before the release is cut.
+
 ## Running the checker
 
 From the root of a checkout that holds this skill:
@@ -165,6 +227,8 @@ node .claude/skills/repository-settings/scripts/check-repository-settings.mjs UA
 ```
 
 Name as many repositories as needed, or pass `--manifest <path>` to check every target a sync manifest lists (in `UAMS-Web/uams-claude-skills`, `--manifest shared/manifest.json`). With `--manifest` it also reports, as `manifest_public`, a target whose manifest `public` flag disagrees with its visibility: the flag that holds a public target's sync back for review (checklist item 9). `--open` also prints each repository's value for every open-question row. `--from <dir>` reads `<dir>/<repo>.json` snapshots instead of calling the API.
+
+**A `patches-*` repository is judged with the `patches` profile** (`UAMS-Web/uams-claude-skills#958`, decided 2026-12-02): the baseline with no required status checks, so `rule_required_status_checks` expects `none` for a public one too, and its `required_checks` property holds no value. Such a repository runs none of the jobs that report `CI`, `Attribution footer` or `Closing keywords`, so requiring them would block every merge. Every other row is the baseline's. `--profile patches` judges every named repository that way (`--profile addon` or `plugin` is the baseline itself), and with `--manifest` a target whose `profiles` list `patches` is judged with it unless `--profile` says otherwise. A line for a repository judged with it reads `<owner>/<repo> (<visibility>, patches): ...`. Measured on 2026-12-02: `UAMS-Web/patches-template` reports no departure under `--profile patches` and one, `rule_required_status_checks`, without it.
 
 It makes twelve or thirteen REST reads per repository, all `GET` (the thirteenth looks for `.github/dependabot.yaml` when `.yml` is absent), and passes nothing to `gh api` but a `repos/` path and `-i`, so no flag that writes can reach it. A list read whose `total_count` differs from the items it returned, and an existence read answered with anything but `200`, `204` or `404`, are failed reads (exit 2), never values. It needs only a token that can read the repository; the organization's own settings are read through each repository, which shows the effective value. Before it reads anything, it runs its controls: a public and a private snapshot built to match the baseline must report nothing, a planted merge-commit departure must be the one departure reported, an open-question row must never be reported, and paused security updates must be. It prints how many repositories and rows it is checking before the first result.
 
@@ -185,7 +249,7 @@ node .claude/skills/repository-settings/scripts/apply-addon-settings.mjs UAMS-We
 node .claude/skills/repository-settings/scripts/apply-addon-settings.mjs UAMS-Web/<repo> --apply    # asks "Apply N changes? [y/N]" first
 ```
 
-`apply-repository-settings.mjs` is the same command for either kind of repository, public or private (`UAMS-Web/uams-claude-skills#565`). `--profile addon|plugin` is required and changes only what is printed for a person; the settings written are the same for both, and the visibility is read from the repository, never chosen:
+`apply-repository-settings.mjs` is the same command for each kind of repository, public or private (`UAMS-Web/uams-claude-skills#565`). `--profile addon|plugin|patches` is required. Between `addon` and `plugin` it changes only what is printed for a person; the settings written are the same for both, and the visibility is read from the repository, never chosen:
 
 ```bash
 node .claude/skills/repository-settings/scripts/apply-repository-settings.mjs --profile plugin UAMS-Web/<repo>          # plan only
@@ -194,7 +258,9 @@ node .claude/skills/repository-settings/scripts/apply-repository-settings.mjs --
 
 `apply-addon-settings.mjs` keeps working unchanged and is the `addon` profile. A **private** repository follows the baseline's private column: it takes `ruleset_family` `base` and **no `required_checks` value**, because remote CI is off there and no job reports `CI`, `Attribution footer` or `Closing keywords`, so requiring them would leave every pull request waiting. The command prints that the owner decides whether this changes, and lists a value the repository already holds without removing it. Not measured: a live run on a repository created from the plugin template, and on a private add-on or plugin; the tests cover the plan and the read-back for all four combinations against a fake repository.
 
-It covers four things (the required checks of item 3 only for a public repository), then prints what is left for a person:
+**`--profile patches`** is for a `patches-*` repository (`UAMS-Web/uams-claude-skills#958`): the same settings, Dependabot writes and default-branch rules, and **no `required_checks` value whether public or private**, since such a repository runs none of the jobs those values require. It reads back against the `patches` profile of the checker (*Running the checker*), and prints that the owner decides if that changes. Read on 2026-12-02 in plan mode, which writes nothing: `UAMS-Web/patches-template` has nothing to change, and `UAMS-Web/patches-pest-plugin-mutate` would take the five merge settings and the `ruleset_family` value `base`. Applying it to the existing `patches-*` repositories is `UAMS-Web/uams-claude-skills#961`.
+
+It covers four things (the required checks of item 3 only for a public add-on or plugin), then prints what is left for a person:
 
 1. **The settings the baseline fixes** that one `PATCH` of the repository can set: squash only, `PR_TITLE` and `PR_BODY`, auto-merge off, update-branch on, sign-off, and the feature toggles. A departure it cannot set (the code security configuration, secrets, `RUN_REMOTE_CI`) is listed, not changed.
 2. **The organization default-branch rules.** When the organization defines the `ruleset_family` property it sets the value `base` on the repository, and the rulesets that target the property do the rest. Where the property is not defined, or a repository already carrying the value is not reached because the rulesets still list ids, it names the repository id and rulesets `24525022` and `24525074` for the owner: adding an id to an organization ruleset needs `admin:org`, which the command never uses.
@@ -209,7 +275,7 @@ The default run reads and prints the plan. `--apply` asks for the owner's yes be
 | 1 | Applied, but the read-back still shows a departure (an organization rule the owner has not yet added, a setting that did not take, a name drift). |
 | 2 | A control failed, an argument was wrong, a read or write failed, or the run was not confirmed. |
 
-What stays with a person, for every profile: the `shared/manifest.json` entry in `UAMS-Web/uams-claude-skills` and the approval of the sync dispatch, and the wiki's first page. An add-on adds tags, releases and Packagist. A plugin's entry takes the profiles `core`, `php`, `pest`, `wordpress-plugin`, `tests` and `quality` (and `local-ci` when private), and its first release is cut by the release workflow, which attaches the zip, with no Packagist step.
+What stays with a person, for every profile: the `shared/manifest.json` entry in `UAMS-Web/uams-claude-skills` and the approval of the sync dispatch, and the wiki's first page. An add-on adds tags, releases and Packagist. A plugin's entry takes the profiles `core`, `php`, `pest`, `wordpress-plugin`, `tests` and `quality` (and `local-ci` when private), and its first release is cut by the release workflow, which attaches the zip, with no Packagist step. A `patches-*` repository's entry takes the profiles `core` and `patches`, and its first release is a tag that consumers read through a `vcs` entry, with no Packagist step.
 
 ## Changing the baseline
 

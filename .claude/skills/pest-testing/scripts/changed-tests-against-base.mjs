@@ -27,7 +27,9 @@
 // an error naming the likely cause (a shallow clone: check out with `fetch-depth: 0`).
 //
 // WHAT RUNS. Each added, modified, renamed or copied file under a test directory whose name ends
-// in `Test.php`, together in one run of `<php> vendor/bin/pest <files> --log-junit <file>`. When
+// in `Test.php`, together in one run of `<php> <bin-dir>/pest <files> --log-junit <file>`, where the
+// bin directory is Composer's `config.bin-dir`, else `<config.vendor-dir>/bin`, else `vendor/bin`,
+// and `--bin` replaces the whole path. When
 // that run aborts before writing results (a file that does not load), each file runs alone, so
 // the abort is attributed to the file that caused it.
 //
@@ -298,7 +300,7 @@ export function renderReport({ base, selection, results }) {
 // --- the run ----------------------------------------------------------------
 
 export function parseArgs(argv, env = process.env) {
-    const opts = { base: null, tests: [], install: 'composer install --no-interaction --no-progress', php: env.LOCAL_CI_PHP || 'php', bin: 'vendor/bin/pest', help: false }
+    const opts = { base: null, tests: [], install: 'composer install --no-interaction --no-progress', php: env.LOCAL_CI_PHP || 'php', bin: null, help: false }
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i]
         const value = () => {
@@ -320,6 +322,25 @@ export function parseArgs(argv, env = process.env) {
 
 class CannotRun extends Error {}
 
+/**
+ * The pest binary Composer installs for the project at `root`: `config.bin-dir`, else
+ * `<config.vendor-dir>/bin`, else `vendor/bin` (UAMS-Web/uams-claude-skills#1014).
+ */
+export function composerPest(root) {
+    const path = join(root, 'composer.json')
+    let config = {}
+    if (existsSync(path)) {
+        try {
+            config = JSON.parse(readFileSync(path, 'utf8'))?.config ?? {}
+        } catch (e) {
+            throw new CannotRun(`composer.json is not valid JSON, so config.vendor-dir cannot be read: ${e.message}`)
+        }
+    }
+    const directory = (value) => (typeof value === 'string' ? value.trim().replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/\/+$/, '') : '')
+    const bin = directory(config['bin-dir']) || `${directory(config['vendor-dir']) || 'vendor'}/bin`
+    return `${bin}/pest`
+}
+
 function git(cwd, ...args) {
     const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     if (r.status !== 0) throw new CannotRun(`git ${args.join(' ')} failed: ${(r.stderr || r.stdout || '').trim()}`)
@@ -334,9 +355,24 @@ export function baseRef(opts, env = process.env) {
     return 'origin/main'
 }
 
+/**
+ * How to start `php` with `args`. Node refuses to start a `.bat` or `.cmd` file without a shell
+ * (CVE-2024-27980, `spawnSync ... EINVAL`), and Herd on Windows puts only such a shim on PATH, so on
+ * Windows a shim path, or a bare `php` that a shell must resolve through PATHEXT, goes through a shell
+ * with each argument quoted. Everything else, a `php.exe` path and any binary on macOS and Linux, is
+ * started directly as before (UAMS-Web/uams-claude-skills#880).
+ */
+export function phpInvocation(php, args, platform = process.platform) {
+    const viaShell = platform === 'win32' && (/\.(?:bat|cmd)$/i.test(php) || php === 'php')
+    if (!viaShell) return { command: php, args, options: {} }
+    const quote = (arg) => (/[ \s"&|<>^%()]/.test(arg) ? `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, '$1$1')}"` : arg)
+    return { command: [php, ...args].map(quote).join(' '), args: [], options: { shell: true } }
+}
+
 function runTests(tree, opts, files, junit) {
     rmSync(junit, { force: true })
-    const r = spawnSync(opts.php, [opts.bin, ...files, '--log-junit', junit, '--colors=never'], { cwd: tree, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    const start = phpInvocation(opts.php, [opts.bin, ...files, '--log-junit', junit, '--colors=never'])
+    const r = spawnSync(start.command, start.args, { cwd: tree, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...start.options })
     if (r.error) throw new CannotRun(`could not start ${opts.php} ${opts.bin}: ${r.error.message}`)
     const xml = existsSync(junit) ? readFileSync(junit, 'utf8') : ''
     return { suites: parseJunit(xml), output: `${r.stdout ?? ''}\n${r.stderr ?? ''}` }
@@ -399,6 +435,8 @@ export function main(argv = process.argv.slice(2), { cwd = process.cwd(), env = 
             if (r.status !== 0) throw new CannotRun(`the install in the base tree failed (exit ${r.status}): ${(r.stderr || r.stdout || '').trim().split('\n').slice(-5).join(' ')}`)
         }
 
+        // Read from the scratch tree: its composer.json is the one the install above used.
+        opts.bin ??= composerPest(tree)
         const junit = join(tree, '.changed-tests-junit.xml')
         const fqcn = new Map(selection.run.map((path) => [path, declaredClass(readFileSync(join(tree, path), 'utf8'))]))
         const results = new Map()

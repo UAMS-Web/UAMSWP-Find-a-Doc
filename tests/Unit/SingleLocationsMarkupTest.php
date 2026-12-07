@@ -1257,3 +1257,37 @@ test('the structured data leaves out the hours that vary and names the logo', fu
 test('the page ends with the site footer', function (): void {
     expect(single_location()['single_location_footers'])->toBe(1);
 });
+
+test('the structured data has a medicalSpecialty key when there are conditions or treatments, and none without either', function (array $conditions, array $treatments, ?array $names): void {
+    [$fields, $options] = single_location_lists();
+    $options['queries'][2] = $conditions;
+    $options['queries'][3] = $treatments;
+    $schema = single_location_schema($fields, $options);
+
+    expect(isset($schema['medicalSpecialty']) ? array_column(array_filter($schema['medicalSpecialty'], is_array(...)), 'name') : null)->toBe($names);
+})->with([
+    'conditions only' => [[(object) ['ID' => 31, 'post_title' => 'Asthma']], [], ['Asthma']],
+    'treatments only' => [[], [(object) ['ID' => 41, 'post_title' => 'Infusion']], ['Infusion']],
+    'two treatments' => [[], [(object) ['ID' => 41, 'post_title' => 'Infusion'], (object) ['ID' => 42, 'post_title' => 'Dialysis']], ['Infusion', 'Dialysis']],
+    'neither' => [[], [], null],
+]);
+
+test('the areas of expertise section closes every div it opens', function (): void {
+    [$fields, $options] = single_location_lists();
+    $output = single_location_markup($fields, $options);
+
+    expect(preg_match('#<section class="uams-module expertise-list bg-auto" id="expertise">.*?</section>#s', $output, $match))->toBe(1)
+        ->and(substr_count($match[0], '<div'))->toBe(substr_count($match[0], '</div>'))
+        ->and(substr_count($match[0], '<div'))->toBeGreaterThanOrEqual(5);
+});
+
+test('a building whose term is gone or is an error adds no line to the address', function (array $options): void {
+    $run = single_location(['location_address_1' => '1 Main St', 'location_building' => 70, 'location_suite' => 'Suite 5'], $options);
+
+    expect($run['single_location_warnings'])->toBe([])
+        ->and($run['location_address_2'])->toBe('Suite 5')
+        ->and($run['location_address_2_schema'])->toBe('Suite 5');
+})->with([
+    'no term' => [[]],
+    'an error object' => [['term_errors' => [70 => true]]],
+]);

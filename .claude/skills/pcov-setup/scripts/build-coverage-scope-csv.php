@@ -255,7 +255,8 @@ if ($runPass2 && $batchSize !== null) {
     if (! is_file($cloverPath)) {
         fwrite(STDERR, "build-coverage-scope-csv: clover report missing at {$cloverPath}\n");
         fwrite(STDERR, "Prefer: php build-coverage-scope-csv.php --pass2 --batch=10\n");
-        fwrite(STDERR, "Or: php -d pcov.enabled=1 vendor/bin/pest --coverage-clover={$cloverPath}\n");
+        $pestHint = composerBinDirectory($root).'/pest';
+        fwrite(STDERR, "Or: php -d pcov.enabled=1 {$pestHint} --coverage-clover={$cloverPath}\n");
 
         exit(1);
     }
@@ -331,7 +332,8 @@ if ($runPass3) {
         // children launch (#2322); do not shell out to composer.bat (proc_open
         // argv form cannot start .bat). Never pass a test file / --filter
         // (false 100% via child timeouts) or --parallel (false DB kills).
-        fwrite(STDOUT, "pass3: php vendor\\bin\\pest --mutate --path=app --class={$fqcn}\n");
+        $pestShown = str_replace('/', '\\', composerBinDirectory($root).'/pest');
+        fwrite(STDOUT, "pass3: php {$pestShown} --mutate --path=app --class={$fqcn}\n");
         [$exit, $output] = runPestMutate($root, $fqcn);
         $cell = interpretMutateOutput($output, $exit);
         $mutationResults[$relative] = $cell;
@@ -571,8 +573,8 @@ function coveringTestsForSources(
 /**
  * Run class-scoped mutation testing (same args as `composer mutate -- …`).
  *
- * Uses `php` + `vendor\bin\pest` (platform separators) so Windows mutant
- * children launch (#2322). Equivalent to the composer script's
+ * Uses `php` + the pest binary in Composer's bin directory (platform separators) so
+ * Windows mutant children launch (#2322). Equivalent to the composer script's
  * `@php vendor/bin/pest --mutate --path=app` plus `--class`. No `--covered-only`: the figure this feeds is a
  * closing one, and the flag lets a class whose tests miss most of it read 100%.
  *
@@ -580,7 +582,7 @@ function coveringTestsForSources(
  */
 function runPestMutate(string $root, string $fqcn): array
 {
-    $pest = $root.DIRECTORY_SEPARATOR.'vendor'.DIRECTORY_SEPARATOR.'bin'.DIRECTORY_SEPARATOR.'pest';
+    $pest = str_replace('/', DIRECTORY_SEPARATOR, underRoot($root, composerBinDirectory($root)).'/pest');
     if (! is_file($pest)) {
         return [1, "missing {$pest}"];
     }
@@ -706,7 +708,7 @@ function interpretMutateOutput(string $output, int $exit): string
 function runPestCoverageClover(string $root, string $cloverPath, array $testFiles): int
 {
     $php = PHP_BINARY;
-    $pest = $root.'/vendor/bin/pest';
+    $pest = underRoot($root, composerBinDirectory($root)).'/pest';
     if (! is_file($pest)) {
         fwrite(STDERR, "build-coverage-scope-csv: missing {$pest}\n");
 
@@ -1119,16 +1121,86 @@ function pairedTestMentionsClass(
 }
 
 /**
- * Walk up from `$start` until a directory holding `vendor/autoload.php` or a
- * phpunit config is found.
+ * Read a directory setting from the root composer.json `config` block, with forward slashes and no
+ * leading `./` or trailing slash (UAMS-Web/uams-claude-skills#1014).
+ *
+ * @return string|null The directory, or null when composer.json is absent or does not set it
+ *
+ * @throws RuntimeException when composer.json exists and is not valid JSON
+ */
+function composerDirectory(string $root, string $key): ?string
+{
+    $path = $root.'/composer.json';
+
+    if (! is_file($path)) {
+        return null;
+    }
+
+    $data = json_decode((string) file_get_contents($path), true);
+
+    if (! is_array($data)) {
+        throw new RuntimeException("{$path} is not valid JSON, so config.{$key} cannot be read");
+    }
+
+    $value = $data['config'][$key] ?? null;
+
+    if (! is_string($value)) {
+        return null;
+    }
+
+    $directory = str_replace('\\', '/', trim($value));
+
+    while (substr($directory, 0, 2) === './') {
+        $directory = substr($directory, 2);
+    }
+
+    $directory = rtrim($directory, '/');
+
+    return $directory === '' ? null : $directory;
+}
+
+/**
+ * Resolve a configured directory against the root, leaving an absolute one alone.
+ */
+function underRoot(string $root, string $directory): string
+{
+    $absolute = substr($directory, 0, 1) === '/' || preg_match('/^[A-Za-z]:\//', $directory) === 1;
+
+    return $absolute ? $directory : $root.'/'.$directory;
+}
+
+/**
+ * The directory Composer puts binaries in: `config.bin-dir`, else `<vendor-dir>/bin`.
+ */
+function composerBinDirectory(string $root): string
+{
+    try {
+        return composerDirectory($root, 'bin-dir') ?? (composerDirectory($root, 'vendor-dir') ?? 'vendor').'/bin';
+    } catch (RuntimeException $exception) {
+        fwrite(STDERR, 'build-coverage-scope-csv: '.$exception->getMessage()."\n");
+
+        exit(2);
+    }
+}
+
+/**
+ * Walk up from `$start` until a directory holding a Composer autoloader (in the vendor directory its
+ * composer.json configures, else `vendor`) or a phpunit config is found.
  */
 function findRepositoryRoot(string $start): ?string
 {
     $dir = realpath($start) ?: $start;
 
     while (true) {
+        try {
+            $configured = composerDirectory($dir, 'vendor-dir');
+        } catch (RuntimeException $exception) {
+            $configured = null;
+        }
+
         if (
-            is_file($dir.'/vendor/autoload.php')
+            ($configured !== null && is_file(underRoot($dir, $configured).'/autoload.php'))
+            || is_file($dir.'/vendor/autoload.php')
             || is_file($dir.'/phpunit.xml')
             || is_file($dir.'/phpunit.xml.dist')
         ) {
