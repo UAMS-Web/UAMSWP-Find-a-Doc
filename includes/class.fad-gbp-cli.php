@@ -118,7 +118,9 @@ function uamswp_fad_gbp_manual_sync(array $post_ids, ?string $silo, bool $dry_ru
                 $entries[] = $entry;
                 uamswp_fad_gbp_store_listing_ids([$item], [$entry]);
                 $action = uamswp_fad_str($entry['action']);
-                $counts[$action] = ($counts[$action] ?? 0) + 1;
+                // A held create keeps the action `create`; the summary counts it apart from those sent (#1542).
+                $tally = empty($entry['defer_until']) ? $action : 'held';
+                $counts[$tally] = ($counts[$tally] ?? 0) + 1;
                 $out(sprintf('%s  %s  %s  %s  %s', uamswp_fad_str($entry['store_code']), uamswp_fad_str($entry['silo']), uamswp_fad_str($entry['mode']), $action, uamswp_fad_str($entry['reason'])));
 
                 if (in_array($action, ['error', 'review'], true)) {
