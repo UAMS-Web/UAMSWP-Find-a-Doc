@@ -513,6 +513,7 @@ final class HelperFunctionsTest extends UnitTestCase
 
     public function test_the_custom_table_query_returns_ids_as_strings_whatever_the_database_returns(): void
     {
+        when('uamswp_fad_custom_tables_active')->justReturn(true);
         global $wpdb;
         $previous = $wpdb;
         $wpdb = new class
