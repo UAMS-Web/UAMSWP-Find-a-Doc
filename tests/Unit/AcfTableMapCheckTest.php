@@ -422,6 +422,14 @@ final class AcfTableMapCheckTest extends UnitTestCase
         file_put_contents($dir.'/table_locked.json', '{}');
         chmod($dir.'/table_locked.json', 0);
 
+        // Windows treats a mode of 0 as the read-only attribute and still reads the file, so no read fails there.
+        clearstatcache();
+
+        if (is_readable($dir.'/table_locked.json')) {
+            chmod($dir.'/table_locked.json', 0644);
+            $this->markTestSkipped('this platform still reads a file with mode 0');
+        }
+
         $warnings = [];
         set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
             $warnings[] = $message;
