@@ -172,7 +172,7 @@ final class UAMSWP_FAD_GBP_Client
         }
 
         // A detail of another type has no reason, and a violation can lack either part: neither adds an empty cause.
-        $causes = array_values(array_filter($causes, fn (string $cause): bool => $cause !== ''));
+        $causes = array_filter($causes, fn (string $cause): bool => $cause !== '');
 
         return $causes === [] ? '' : ' ['.implode('; ', $causes).']';
     }
