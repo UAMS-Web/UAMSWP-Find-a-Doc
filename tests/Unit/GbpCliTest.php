@@ -269,6 +269,26 @@ final class GbpCliTest extends UnitTestCase
         $this->assertSame('Creates were held back and resume '.\UAMSWP_FAD_GBP_Logic::reset_label($until).'. Run again after that.', $this->lines[2]);
         $this->assertSame(0, count(array_filter($this->calls, fn (array $call): bool => $call['method'] === 'POST' && ! str_contains($call['url'], 'oauth2'))), 'no create reached Google');
         $this->assertSame(1, $this->writes(), 'the update after the held create still ran');
+        $this->assertSame('Done: 1 held, 1 update', $this->lines[3], 'a held create is not counted as a create (#1542)');
+    }
+
+    public function test_the_done_line_counts_the_creates_sent_apart_from_those_held_at_the_daily_budget(): void
+    {
+        $this->wordpress(['uams' => 'live'], 'uamshealth.com');
+        $count = ['day' => \UAMSWP_FAD_GBP_Logic::pacific_day(time()), 'count' => UAMSWP_FAD_GBP_DEFAULT_CREATE_BUDGET - 1];
+        when('get_option')->alias(fn (string $name, $default = false) => match ($name) {
+            'uamswp_fad_gbp_modes' => ['uams' => 'live'],
+            UAMSWP_FAD_GBP_COUNT_OPTION => $count,
+            default => $default,
+        });
+        $create = fn (string $code): array => ['store_code' => $code, 'kind' => 'provider', 'silo' => 'uams', 'excluded' => false, 'fields' => ['title' => 'T', 'storefrontAddress' => ['postalCode' => '1'], 'categories' => ['primaryCategory' => ['name' => 'c']]], 'unresolved' => [], 'attributes' => []];
+
+        uamswp_fad_gbp_manual_sync([100], null, false, $this->out(), $this->client(), $this->itemsFor([100 => [$create('first_clinic'), $create('second_clinic')]]));
+
+        $this->assertStringStartsWith('first_clinic  uams  live  create  ', $this->lines[0]);
+        $this->assertStringNotContainsString('budget', $this->lines[0], 'the first create was sent');
+        $this->assertStringStartsWith('second_clinic  uams  live  create  Daily create budget used', $this->lines[1]);
+        $this->assertSame('Done: 1 create, 1 held', end($this->lines));
     }
 
     public function test_a_review_decision_fails_the_exit_status_and_a_create_does_not(): void
