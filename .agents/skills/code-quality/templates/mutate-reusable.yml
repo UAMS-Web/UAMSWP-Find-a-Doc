@@ -45,7 +45,7 @@ on:
         type: number
         default: 180
       mutate-full-timeout-minutes:
-        description: The timeout, in minutes, of the mutate job on a scheduled or manually dispatched run, which mutates everything composer mutate covers (UAMS-Web/uams-claude-skills#532). A pull request or a push mutates only changed files and takes mutate-timeout-minutes.
+        description: The timeout, in minutes, of the mutate job on a scheduled or manually dispatched run, which mutates every tracked PHP file under mutate-paths, in as many jobs as mutate-shards names, each held to this timeout (UAMS-Web/uams-claude-skills#532). A pull request or a push mutates only changed files and takes mutate-timeout-minutes.
         type: number
         default: 180
       mutate-ignore:
@@ -57,7 +57,7 @@ on:
         type: string
         default: ''
       mutate-paths:
-        description: Space-separated paths the mutate job selects changed PHP files from, the paths `composer mutate` passes to --path.
+        description: Space-separated paths the mutate job selects PHP files from, the paths `composer mutate` passes to --path. A pull request or a push mutates the changed files under them; a scheduled or manually dispatched run mutates every tracked PHP file under them, split across mutate-shards jobs (UAMS-Web/uams-ci-workflows#134).
         type: string
         default: src
       mutate-php-ini-values:
@@ -65,7 +65,7 @@ on:
         type: string
         default: ''
       mutate-shards:
-        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a plan clamped to one job still mutates only the files under mutate-paths; a value that is not a whole number of 1 or more fails the run. The default 1 runs one job, as before; a pull request or a push mutates only the changed files in one job whatever this is.
+        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a plan clamped to one job still mutates only the files under mutate-paths; a value that is not a whole number of 1 or more fails the run. The default 1 runs one job that mutates every PHP file under mutate-paths, not everything composer mutate covers (UAMS-Web/uams-ci-workflows#134); a pull request or a push mutates only the changed files in one job whatever this is.
         type: number
         default: 1
       mutate-shared-coverage:
@@ -213,11 +213,6 @@ jobs:
               exit 0
               ;;
           esac
-          if [ "$SHARDS" -eq 1 ]; then
-            echo "shards=$single" >> "$GITHUB_OUTPUT"
-            echo "mutate-shards is 1: one job mutates everything composer mutate covers."
-            exit 0
-          fi
           list=$(mktemp)
           sizes=$(mktemp)
           git ls-files -z -- $MUTATE_PATHS > "$list"
@@ -581,8 +576,9 @@ jobs:
       # changes or renames, read from HEAD against its first parent: the merge commit on a pull
       # request, so a later change on the base branch is not counted, and the pushed commit on a
       # push (a squash-merged pull request is one commit). A run that changes none passes with the
-      # reason printed. A scheduled or manually dispatched run, and a push of a commit with no
-      # parent, mutates everything `composer mutate` covers (UAMS-Web/uams-claude-skills#532).
+      # reason printed. A scheduled or manually dispatched run mutates the files its plan lists, which are the
+      # tracked PHP files under mutate-paths (UAMS-Web/uams-ci-workflows#134); a push of a commit with no parent
+      # mutates everything `composer mutate` covers (UAMS-Web/uams-claude-skills#532).
       - name: Select the files to mutate
         id: select
         env:
@@ -593,7 +589,8 @@ jobs:
           SHARD_PATHS: ${{ matrix.shard.paths }}
         run: |
           # A planned shard carries its files, including the one shard a count clamped to a single file leaves
-          # (UAMS-Web/uams-ci-workflows#121); only the one-leg shortcut, with no files, falls through to the event.
+          # (UAMS-Web/uams-ci-workflows#121) and the one leg of the default count (#134); only the empty leg of a pull
+          # request or a push falls through to the event.
           if [ -n "$SHARD_PATHS" ] || [ "$SHARD_OF" -gt 1 ]; then
             if [ -z "$SHARD_PATHS" ]; then
               echo "::error::Shard $((SHARD_ID + 1)) of $SHARD_OF has no files, so it would mutate everything."
