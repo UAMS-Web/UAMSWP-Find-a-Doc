@@ -230,6 +230,30 @@ final class GbpSyncTest extends UnitTestCase
         $this->assertArrayNotHasKey('title', $fields);
     }
 
+    public function test_a_live_update_sends_no_pin_and_a_create_still_does(): void
+    {
+        // #1546: the listing returns no `latlng`, which Google refuses to have set by an update.
+        $pin = ['latitude' => 34.743025124881, 'longitude' => -92.291610677462];
+        $item = $this->item();
+        $item['fields']['latlng'] = $pin;
+        $listing = $this->listing('accounts/up', 'jane_clinic', ['title' => 'Old title']);
+
+        $this->sync(['uams' => 'live'], true, [$listing])->run([$item]);
+
+        $this->assertSame(['update'], $this->actions());
+        [$verb, , $fields, $mask] = $this->client->calls[0];
+        $this->assertSame('patch', $verb);
+        $this->assertArrayNotHasKey('latlng', $fields);
+        $this->assertStringNotContainsString('latlng', $mask);
+        $this->assertSame('UAMS Health - Jane', $fields['title'] ?? null, 'the other changed fields are still sent');
+
+        $this->client->calls = [];
+        $this->sync()->run([$item]);
+
+        $this->assertSame('create', $this->client->calls[0][0]);
+        $this->assertSame($pin, $this->client->calls[0][2]['latlng']);
+    }
+
     public function test_an_existing_listing_is_found_only_by_its_store_code(): void
     {
         $other = $this->listing('accounts/up', 'other_clinic', ['title' => 'UAMS Health - Other']);
