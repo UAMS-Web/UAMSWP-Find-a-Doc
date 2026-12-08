@@ -974,11 +974,30 @@ function uamswp_fad_gbp_finish_run(int $post_id, array $entries, string $hash): 
     }
 
     delete_transient('uamswp_fad_gbp_attempts_'.$post_id);
+    uamswp_fad_gbp_clear_post_attention($post_id);
 
     uamswp_fad_gbp_schedule_deferred($post_id, $entries);
 
     if (UAMSWP_FAD_GBP_Logic::is_settled($entries)) {
         update_post_meta($post_id, UAMSWP_FAD_GBP_HASH_META, $hash);
+    }
+}
+
+/**
+ * Take the entry a failed job left in Needs attention for a post, once a later job for it ran through.
+ *
+ * A failure before any listing is read (Google briefly unavailable, a post given up on) has no store
+ * code, so no later entry for a store code can settle it.
+ */
+function uamswp_fad_gbp_clear_post_attention(int $post_id): void
+{
+    $stored = get_option('uamswp_fad_gbp_attention', []);
+    /** @var array<string, array<string, mixed>> $attention */
+    $attention = is_array($stored) ? $stored : [];
+    $next = UAMSWP_FAD_GBP_Logic::without_post($attention, $post_id);
+
+    if ($next !== $attention) {
+        update_option('uamswp_fad_gbp_attention', $next, false);
     }
 }
 
@@ -1000,7 +1019,7 @@ function uamswp_fad_gbp_schedule_retry(int $post_id): void
 
     if ($attempt > UAMSWP_FAD_GBP_MAX_ATTEMPTS) {
         delete_transient($key);
-        uamswp_fad_gbp_log(['store_code' => '', 'silo' => null, 'kind' => get_post_type($post_id) === 'location' ? 'location' : 'provider', 'mode' => 'n/a', 'action' => 'error', 'reason' => 'Gave up on post '.$post_id.' after '.UAMSWP_FAD_GBP_MAX_ATTEMPTS.' rate-limited attempts', 'fields' => [], 'unresolved_categories' => []]);
+        uamswp_fad_gbp_log(['store_code' => '', 'silo' => null, 'kind' => get_post_type($post_id) === 'location' ? 'location' : 'provider', 'mode' => 'n/a', 'action' => 'error', 'reason' => 'Gave up on post '.$post_id.' after '.UAMSWP_FAD_GBP_MAX_ATTEMPTS.' rate-limited attempts', 'fields' => [], 'unresolved_categories' => [], 'post_id' => $post_id]);
 
         return;
     }
@@ -1083,10 +1102,10 @@ function uamswp_fad_gbp_run_post(int $post_id): void
 
         uamswp_fad_gbp_finish_run($post_id, $entries, $hash);
     } catch (UAMSWP_FAD_GBP_Rate_Limited $rateLimited) {
-        uamswp_fad_gbp_log(['store_code' => '', 'silo' => null, 'kind' => get_post_type($post_id) === 'location' ? 'location' : 'provider', 'mode' => 'n/a', 'action' => 'error', 'reason' => $rateLimited->getMessage(), 'fields' => [], 'unresolved_categories' => []]);
+        uamswp_fad_gbp_log(['store_code' => '', 'silo' => null, 'kind' => get_post_type($post_id) === 'location' ? 'location' : 'provider', 'mode' => 'n/a', 'action' => 'error', 'reason' => $rateLimited->getMessage(), 'fields' => [], 'unresolved_categories' => [], 'post_id' => $post_id]);
         uamswp_fad_gbp_schedule_retry($post_id);
     } catch (RuntimeException $runtimeException) {
-        uamswp_fad_gbp_log(['store_code' => '', 'silo' => null, 'kind' => get_post_type($post_id) === 'location' ? 'location' : 'provider', 'mode' => 'n/a', 'action' => 'error', 'reason' => $runtimeException->getMessage(), 'fields' => [], 'unresolved_categories' => []]);
+        uamswp_fad_gbp_log(['store_code' => '', 'silo' => null, 'kind' => get_post_type($post_id) === 'location' ? 'location' : 'provider', 'mode' => 'n/a', 'action' => 'error', 'reason' => $runtimeException->getMessage(), 'fields' => [], 'unresolved_categories' => [], 'post_id' => $post_id]);
     } finally {
         delete_transient('uamswp_fad_gbp_lock');
     }

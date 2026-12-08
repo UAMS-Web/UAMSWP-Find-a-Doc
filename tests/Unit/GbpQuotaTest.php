@@ -586,6 +586,52 @@ final class GbpQuotaTest extends UnitTestCase
         $this->assertSame([], $this->scheduled);
     }
 
+    public function test_finishing_a_settled_run_removes_the_entry_a_failed_job_left_for_the_post(): void
+    {
+        $this->options['uamswp_fad_gbp_attention'] = [
+            '~post 78' => ['action' => 'error', 'post_id' => 78, 'reason' => 'Google API GET failed (503)'],
+            '~post 77' => ['action' => 'error', 'post_id' => 77, 'reason' => 'Google API GET failed (503)'],
+            'code-1' => ['action' => 'review', 'store_code' => 'code-1', 'reason' => 'Store code is on 2 listings'],
+        ];
+
+        $autoloads = [];
+        when('update_option')->alias(function (string $name, $value, $autoload = null) use (&$autoloads): bool {
+            $this->options[$name] = $value;
+            $autoloads[$name] = $autoload;
+
+            return true;
+        });
+
+        uamswp_fad_gbp_finish_run(77, [['action' => 'create', 'reason' => 'Created']], 'hash-1');
+
+        $this->assertSame(['~post 78', 'code-1'], array_keys($this->options['uamswp_fad_gbp_attention']), 'only post 77 is cleared');
+        $this->assertFalse($autoloads['uamswp_fad_gbp_attention'], 'the list is stored without autoload, as the log writes it');
+    }
+
+    public function test_finishing_a_run_with_a_retryable_failure_keeps_the_posts_entry_until_a_retry_runs_through(): void
+    {
+        $this->options['uamswp_fad_gbp_attention'] = ['~post 77' => ['action' => 'error', 'post_id' => 77, 'reason' => 'Google API GET failed (503)']];
+
+        uamswp_fad_gbp_finish_run(77, [['action' => 'error', 'reason' => 'Google API POST failed (429): slow', 'retryable' => true]], 'hash-1');
+
+        $this->assertSame(['~post 77'], array_keys($this->options['uamswp_fad_gbp_attention']));
+    }
+
+    public function test_finishing_a_run_with_no_entry_for_the_post_writes_no_option(): void
+    {
+        $this->options['uamswp_fad_gbp_attention'] = ['code-1' => ['action' => 'review', 'store_code' => 'code-1']];
+        $writes = 0;
+        when('update_option')->alias(function () use (&$writes): bool {
+            $writes++;
+
+            return true;
+        });
+
+        uamswp_fad_gbp_finish_run(77, [['action' => 'noop', 'reason' => 'Listing already matches']], 'hash-1');
+
+        $this->assertSame(0, $writes);
+    }
+
     public function test_finishing_a_run_with_a_retryable_failure_counts_an_attempt_and_writes_no_fingerprint(): void
     {
         uamswp_fad_gbp_finish_run(77, [['action' => 'error', 'reason' => 'Google API POST failed (429): slow', 'retryable' => true]], 'hash-1');

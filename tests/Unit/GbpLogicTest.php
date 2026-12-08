@@ -476,6 +476,37 @@ final class GbpLogicTest extends UnitTestCase
         $this->assertSame('a', UAMSWP_FAD_GBP_Logic::attention_key($this->logEntry('a', 'error', 'Gave up')));
     }
 
+    public function test_an_error_with_no_store_code_is_keyed_by_its_post_when_it_names_one(): void
+    {
+        $entry = ['post_id' => 77] + $this->logEntry('', 'error', 'Google API GET failed (503)');
+
+        $this->assertSame('~post 77', UAMSWP_FAD_GBP_Logic::attention_key($entry));
+        $this->assertSame('a', UAMSWP_FAD_GBP_Logic::attention_key(['post_id' => 77] + $this->logEntry('a', 'error', 'x')), 'a store code still wins');
+        $this->assertSame('~x', UAMSWP_FAD_GBP_Logic::attention_key(['post_id' => 0] + $this->logEntry('', 'error', 'x')), 'a zero post id names no post');
+        $this->assertSame('~post 1', UAMSWP_FAD_GBP_Logic::attention_key(['post_id' => 1] + $this->logEntry('', 'error', 'x')), 'the lowest post id names a post');
+        $this->assertSame('~x', UAMSWP_FAD_GBP_Logic::attention_key($this->logEntry('', 'error', 'x')), 'an entry with no post id is keyed by its reason');
+    }
+
+    public function test_the_same_failure_for_two_posts_keeps_two_entries(): void
+    {
+        $reason = 'Google API GET failed (503): The service is currently unavailable.';
+        $list = UAMSWP_FAD_GBP_Logic::next_attention([], ['post_id' => 7] + $this->logEntry('', 'error', $reason), 10);
+        $list = UAMSWP_FAD_GBP_Logic::next_attention($list, ['post_id' => 8] + $this->logEntry('', 'error', $reason), 10);
+        $list = UAMSWP_FAD_GBP_Logic::next_attention($list, ['post_id' => 7] + $this->logEntry('', 'error', $reason), 10);
+
+        $this->assertSame(['~post 7', '~post 8'], array_keys($list), 'a second failure of post 7 replaces its own entry and leaves post 8');
+    }
+
+    public function test_without_a_post_drops_only_that_posts_entry(): void
+    {
+        $list = UAMSWP_FAD_GBP_Logic::next_attention([], ['post_id' => 7] + $this->logEntry('', 'error', 'r'), 10);
+        $list = UAMSWP_FAD_GBP_Logic::next_attention($list, ['post_id' => 8] + $this->logEntry('', 'error', 'r'), 10);
+        $list = UAMSWP_FAD_GBP_Logic::next_attention($list, $this->logEntry('code', 'review', 'two'), 10);
+
+        $this->assertSame(['code', '~post 8'], array_keys(UAMSWP_FAD_GBP_Logic::without_post($list, 7)));
+        $this->assertSame(array_keys($list), array_keys(UAMSWP_FAD_GBP_Logic::without_post($list, 9)), 'a post with no entry changes nothing');
+    }
+
     public function test_entries_filter_by_action_and_silo_and_a_null_filter_keeps_all(): void
     {
         $entries = [$this->logEntry('a', 'review', '', 'uams'), $this->logEntry('b', 'error', '', 'baptist-health'), $this->logEntry('c', 'review', '', 'baptist-health')];
