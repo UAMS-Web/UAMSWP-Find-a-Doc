@@ -37,3 +37,11 @@ class UAMSPhysicians
 }
 
 new UAMSPhysicians;
+
+/**
+ * Scratch function for a CI demonstration only; never merged.
+ */
+function uamswp_scratch_survivor_limit(int $n): int
+{
+    return $n > 10 ? 10 : $n;
+}
