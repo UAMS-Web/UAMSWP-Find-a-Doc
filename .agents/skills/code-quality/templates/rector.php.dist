@@ -81,6 +81,16 @@ $sweepOnlyRules = [
     // removal silently stops working, with nothing to see at the call site
     // (uamswp-migration-api docs/DECISIONS.md D-016).
     // \Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector::class,
+
+    // WordPress files open with `defined( 'ABSPATH' ) || exit;`, the idiom that
+    // refuses a direct request. This rule rewrites it into a block `if`
+    // (`defined()` returns a boolean, so the rule applies). Both forms behave
+    // the same, so the rewrite is a style preference with no safety argument.
+    // The class exists from Rector 2.6.2 (this template's floor) through 2.9.3,
+    // where the rule also reaches `defined()` || `define()`. Written with its
+    // fully qualified name for the same reason as the entry above. Harmless in
+    // a repository with no such guard.
+    \Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector::class,
 ];
 
 // Rules skipped in BOTH profiles, scoped to one file. Use this list for a

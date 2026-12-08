@@ -19,9 +19,9 @@
  * Usage:  node scripts/spell.mjs          (via `npm run spell`)
  */
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 /** What cspell reads. One brace glob, so "matched nothing" is one answer rather than one per pattern. */
 export const GLOB = '**/*.{md,php,js,mjs,ts,vue,yml,yaml}'
@@ -79,8 +79,20 @@ export function runSpell(root = process.cwd()) {
     return { status: result.status === 0 ? 0 : 1, output }
 }
 
+// import.meta.url is the real path, so argv[1] is resolved through any symlink before the
+// comparison; otherwise a run through a symlinked directory (macOS /tmp, a subst drive)
+// would skip the entry block and exit 0 having done nothing.
+function invokedDirectly() {
+    if (!process.argv[1]) return false
+    try {
+        return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+    } catch {
+        return false
+    }
+}
+
 // Run only when invoked as a script, so a test can import the helpers above.
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (invokedDirectly()) {
     const { status, output } = runSpell()
     process.stdout.write(output)
     process.exit(status)

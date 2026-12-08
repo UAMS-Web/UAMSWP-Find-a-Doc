@@ -42,8 +42,8 @@
 //     1  at least one finding; each is printed
 //     2  the check did not run: a control failed, no pull_request workflow, or an unreadable file
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const FIXED_NAMES = ['CI', 'Attribution footer', 'Closing keywords']
@@ -249,4 +249,16 @@ export function main(argv, out = (line) => console.log(line)) {
     return findings.length === 0 ? 0 : 1
 }
 
-if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main(process.argv.slice(2))
+// import.meta.url is the real path, so argv[1] is resolved through any symlink before the
+// comparison; otherwise a run through a symlinked directory (macOS /tmp, a subst drive)
+// would skip the entry block and exit 0 having done nothing.
+function invokedDirectly() {
+    if (!process.argv[1]) return false
+    try {
+        return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+    } catch {
+        return false
+    }
+}
+
+if (invokedDirectly()) process.exitCode = main(process.argv.slice(2))
