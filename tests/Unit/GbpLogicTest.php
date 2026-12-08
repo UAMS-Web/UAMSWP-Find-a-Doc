@@ -483,6 +483,8 @@ final class GbpLogicTest extends UnitTestCase
         $this->assertSame('~post 77', UAMSWP_FAD_GBP_Logic::attention_key($entry));
         $this->assertSame('a', UAMSWP_FAD_GBP_Logic::attention_key(['post_id' => 77] + $this->logEntry('a', 'error', 'x')), 'a store code still wins');
         $this->assertSame('~x', UAMSWP_FAD_GBP_Logic::attention_key(['post_id' => 0] + $this->logEntry('', 'error', 'x')), 'a zero post id names no post');
+        $this->assertSame('~post 1', UAMSWP_FAD_GBP_Logic::attention_key(['post_id' => 1] + $this->logEntry('', 'error', 'x')), 'the lowest post id names a post');
+        $this->assertSame('~x', UAMSWP_FAD_GBP_Logic::attention_key($this->logEntry('', 'error', 'x')), 'an entry with no post id is keyed by its reason');
     }
 
     public function test_the_same_failure_for_two_posts_keeps_two_entries(): void

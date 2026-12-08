@@ -800,7 +800,7 @@ class UAMSWP_FAD_GBP_Logic
             return $code;
         }
 
-        $post_id = uamswp_fad_int($entry['post_id'] ?? 0);
+        $post_id = uamswp_fad_int($entry['post_id'] ?? null);
 
         return $post_id > 0 ? '~post '.$post_id : '~'.uamswp_fad_str($entry['reason'] ?? '');
     }

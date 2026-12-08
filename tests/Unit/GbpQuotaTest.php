@@ -594,9 +594,18 @@ final class GbpQuotaTest extends UnitTestCase
             'code-1' => ['action' => 'review', 'store_code' => 'code-1', 'reason' => 'Store code is on 2 listings'],
         ];
 
+        $autoloads = [];
+        when('update_option')->alias(function (string $name, $value, $autoload = null) use (&$autoloads): bool {
+            $this->options[$name] = $value;
+            $autoloads[$name] = $autoload;
+
+            return true;
+        });
+
         uamswp_fad_gbp_finish_run(77, [['action' => 'create', 'reason' => 'Created']], 'hash-1');
 
         $this->assertSame(['~post 78', 'code-1'], array_keys($this->options['uamswp_fad_gbp_attention']), 'only post 77 is cleared');
+        $this->assertFalse($autoloads['uamswp_fad_gbp_attention'], 'the list is stored without autoload, as the log writes it');
     }
 
     public function test_finishing_a_run_with_a_retryable_failure_keeps_the_posts_entry_until_a_retry_runs_through(): void
