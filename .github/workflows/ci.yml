@@ -66,8 +66,9 @@ jobs:
       # A pull request or a push mutates the whole of each changed file in one job. The default of 45 minutes was
       # too short for two large files (a change to `class.fad-gbp-runtime.php` and `class.fad-gbp-logic.php` took
       # about 44 minutes and was then cancelled), and `class.fad-custom-post.php` alone is 83 minutes of mutation
-      # time, so the limit is set above the largest single file.
-      mutate-timeout-minutes: 120
+      # time. Three Business Profile files together (2,831 mutations) ran the whole 120 minutes and were cancelled
+      # (#1571), so the limit is set to 300, under the 360 a hosted job may run.
+      mutate-timeout-minutes: 300
       # The first-party PHP the `mutate` job selects changed files from, and that `composer mutate` mutates: the
       # `includes` and `templates` folders and the two root files. `includes/_unused` holds code nothing loads and no
       # test covers, so a git pathspec leaves it out of the selection.
