@@ -1,7 +1,5 @@
 At the end of this walkthrough the Business Profile sync is configured, every silo has been checked in a dry run, and one silo writes live listings. It needs an administrator account on the site and access to the Google Cloud project and the Business Profile accounts the listings belong to.
 
-Written against v2.7.0.
-
 1. **Prepare the Google side.** In the Google Cloud project, enable the My Business Account Management, My Business Business Information and My Business APIs, and create an OAuth client. Issue a refresh token for an account that manages the listings, with the `https://www.googleapis.com/auth/business.manage` scope.
 
 2. **Add the credentials to the site.** Define the three constants in `wp-config.php`, or set environment variables of the same names:

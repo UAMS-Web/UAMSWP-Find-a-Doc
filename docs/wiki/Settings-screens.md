@@ -1,7 +1,5 @@
 What each settings screen the plugin adds holds. Every one needs an administrator, and all but the last are under **Find-a-Doc Settings**.
 
-Written against v2.7.0.
-
 | Screen | Holds |
 | --- | --- |
 | Find-a-Doc Settings | General settings, including the Google Maps key. |

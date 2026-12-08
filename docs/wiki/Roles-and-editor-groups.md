@@ -1,7 +1,5 @@
 The plugin adds two roles for the people who maintain profiles, and a private taxonomy, editor groups, that widens what a Doc Profile Editor can change. For the steps to set one up, see [Giving editors access with editor groups](Giving-editors-access-with-editor-groups.md).
 
-Written against v2.7.0.
-
 ## Roles
 
 | Role | Slug | Can | Cannot |

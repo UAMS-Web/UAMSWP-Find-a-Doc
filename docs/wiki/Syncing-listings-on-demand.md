@@ -1,7 +1,5 @@
 The queue runs a sync a couple of minutes after a profile is saved. To sync now, to check a silo without waiting, or to run the closing scan, use the WP-CLI command on the site.
 
-Written against v2.7.0.
-
 ## Steps
 
 1. **Sync one provider or location:**
