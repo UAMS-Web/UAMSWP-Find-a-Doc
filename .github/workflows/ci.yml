@@ -9,10 +9,9 @@ name: CI
 # `composer test:unit` and the PHP 8.2 floor lint. It runs on Linux only. The mutation job is on (#1541): a pull
 # request and a push mutate the whole of each first-party PHP file they change (`mutate-paths`), and a manual run
 # and the weekly schedule mutate everything `composer mutate` covers, split across `mutate-shards` jobs under
-# `mutate-full-timeout-minutes`. Any survivor fails its own mutation job, but `mutate-advisory` keeps that result
-# out of `CI` until the full pass is clean. `download-archive` is off in the call
-# because this repository runs that check from its own `download-archive.yml`. `phpcs` stays off:
-# this plugin has no PHPCS configuration. The chain's own header lists every input and default.
+# `mutate-full-timeout-minutes`. Any survivor fails its own mutation job, and with it `CI`. `download-archive` is off
+# in the call because this repository runs that check from its own `download-archive.yml`. `phpcs` stays off: this
+# plugin has no PHPCS configuration. The chain's own header lists every input and default.
 #
 # `style-build` stays here, as this repository's own job: the golden CSS build has no
 # counterpart in the chain.
@@ -64,10 +63,6 @@ jobs:
       mutate: true
       mutate-shards: 8
       mutate-full-timeout-minutes: 345
-      # Advisory for now: every mutation job still runs and reports its own result, and a failing one makes the chain
-      # print a warning instead of failing `CI`. Remove this line to make survivors gate merges once a full pass is
-      # clean.
-      mutate-advisory: true
       # The first-party PHP the `mutate` job selects changed files from, and that `composer mutate` mutates: the
       # `includes` and `templates` folders and the two root files. `includes/_unused` holds code nothing loads and no
       # test covers, so a git pathspec leaves it out of the selection.
