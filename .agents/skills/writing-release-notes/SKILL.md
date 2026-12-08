@@ -69,10 +69,10 @@ operator.
 
 In a repository that carries `docs/wiki/`, the wiki publishes on a release and republishes whatever
 `main` holds, so the pages a reader sees describe the last release unless they are brought forward
-first. Before the release is prepared for tagging, compare the pages with the release's code and
-set the `Written against` line to the release on the footer and on each page the release leaves
-accurate, in a change merged before the tag. The `github-wiki` skill says how the pages are written
-and marked; this skill does not repeat it.
+first. Before the release is prepared for tagging, compare the pages with the release's code,
+rewrite the ones it leaves wrong, and set the `Written against` line in `_Footer.md` to the release,
+in a change merged before the tag. The footer carries the wiki's one such line; no page repeats it.
+The `github-wiki` skill says how the pages are written and marked; this skill does not repeat it.
 
 A change in the release needs a wiki change when it adds, changes or removes any of:
 
