@@ -71,6 +71,24 @@ final class GbpProviderTitleTest extends UnitTestCase
         $this->assertSame('Brand', UAMSWP_FAD_GBP_Logic::title_brand('x', ['x' => ['title_brand' => ' Brand ']]), 'surrounding space is trimmed');
     }
 
+    public function test_only_the_uams_silo_prefixes_a_location(): void
+    {
+        $silos = [
+            'uams' => ['location_prefix' => 'UAMS Health'],
+            'arkansas-childrens' => ['location_prefix' => ''],
+            'baptist-health' => ['location_prefix' => ''],
+            'bare' => ['brand' => 'bare'],
+        ];
+
+        $this->assertSame('UAMS Health', UAMSWP_FAD_GBP_Logic::location_prefix('uams', $silos));
+        $this->assertSame('', UAMSWP_FAD_GBP_Logic::location_prefix('arkansas-childrens', $silos));
+        $this->assertSame('', UAMSWP_FAD_GBP_Logic::location_prefix('baptist-health', $silos));
+        $this->assertSame('UAMS Health', UAMSWP_FAD_GBP_Logic::location_prefix('bare', $silos), 'a silo that sets none keeps the default');
+        $this->assertSame('UAMS Health', UAMSWP_FAD_GBP_Logic::location_prefix('missing', $silos), 'an unknown silo');
+        $this->assertSame('UAMS Health', UAMSWP_FAD_GBP_Logic::location_prefix(null, $silos), 'no silo');
+        $this->assertSame('Brand', UAMSWP_FAD_GBP_Logic::location_prefix('x', ['x' => ['location_prefix' => ' Brand ']]), 'surrounding space is trimmed');
+    }
+
     public function test_a_provider_at_two_locations_gets_two_different_titles(): void
     {
         $first = UAMSWP_FAD_GBP_Logic::provider_listing_title(self::MASADA, 'Specialty Clinic in the Orthopaedic and Spine Hospital');

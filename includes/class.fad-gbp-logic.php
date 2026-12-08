@@ -90,6 +90,26 @@ class UAMSWP_FAD_GBP_Logic
     }
 
     /**
+     * The brand a location's own listing title is prefixed with when the location asks for one.
+     *
+     * A silo with an empty `location_prefix` (Arkansas Children's, Baptist Health) never prefixes a location.
+     *
+     * @param  string|null  $silo  The silo name, or null for a location with no silo.
+     * @param  array<string, array<string, mixed>>  $silos  Silo definitions keyed by silo name, each with an optional `location_prefix`.
+     * @return string The silo's `location_prefix`, which may be empty; `UAMS Health` for an unknown silo, none, or a silo that sets no prefix.
+     */
+    public static function location_prefix(?string $silo, array $silos): string
+    {
+
+        if ($silo === null || ! isset($silos[$silo]) || ! array_key_exists('location_prefix', $silos[$silo])) {
+            return self::DEFAULT_TITLE_BRAND;
+        }
+
+        return trim(uamswp_fad_str($silos[$silo]['location_prefix']));
+
+    }
+
+    /**
      * The title of a provider's Business Profile listing for one location.
      *
      * A provider at several locations has one listing per location, so the title names the

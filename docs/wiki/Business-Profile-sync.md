@@ -56,7 +56,7 @@ For every listing, each field only when it differs from the live listing (phone 
 
 | Field | Source |
 | --- | --- |
-| Business name | Provider: `<brand> - <provider> - <location>`. Location: its name, with the `<brand> - ` prefix when the location asks for it. The brand is `Arkansas Children's` in the Arkansas Children's silo and `UAMS Health` in the UAMS and Baptist Health silos. |
+| Business name | Provider: `<brand> - <provider> - <location>`. The provider brand is `Arkansas Children's` in the Arkansas Children's silo and `UAMS Health` in the UAMS and Baptist Health silos. Location: its name, with the `UAMS Health - ` prefix when the location asks for it in the UAMS silo; a location in the Arkansas Children's or Baptist Health silo has no prefix. |
 | Address and coordinates | The location's address and map position. The map position is sent only when the listing is created: an update leaves it to Google, which refuses a position change on a listing it manages. |
 | Phone | The primary phone for the listing. |
 | Website | The profile page on the site, with tracking parameters. |

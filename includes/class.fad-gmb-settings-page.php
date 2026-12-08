@@ -1598,7 +1598,7 @@ function uamswp_fad_gmb_location_table($post_ids = []): array
                 $row[0] = $store_code;
 
                 // Business name
-                $row[1] = ($location_gmb_prefix ? uamswp_fad_gbp_title_brand_for_location($location_post_id).' - ' : '').html_entity_decode($location_title);
+                $row[1] = ($location_gmb_prefix && uamswp_fad_gbp_location_prefix_for_location($location_post_id) !== '' ? uamswp_fad_gbp_location_prefix_for_location($location_post_id).' - ' : '').html_entity_decode($location_title);
 
                 // Address line 1
                 $row[2] = $location_address_1 ? html_entity_decode(uamswp_fad_str($location_address_1)) : '';

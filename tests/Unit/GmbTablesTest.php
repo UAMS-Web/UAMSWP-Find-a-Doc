@@ -537,7 +537,7 @@ test('the business name carries the UAMS Health prefix when asked and decodes en
         ->and($prefixed)->toBe('UAMS Health - Main Clinic');
 });
 
-test("a location in the Arkansas Children's silo takes that brand in its prefix, and the other silos keep UAMS Health", function (): void {
+test("only a location in the UAMS silo takes the UAMS Health prefix; the Arkansas Children's and Baptist Health silos take none", function (): void {
     $titles = [];
 
     foreach (['uams' => ['0', ''], 'arkansas-childrens' => ['1', 'arkansas-childrens'], 'baptist-health' => ['1', 'baptist-health']] as $silo => [$query, $brand]) {
@@ -553,8 +553,8 @@ test("a location in the Arkansas Children's silo takes that brand in its prefix,
 
     expect($titles)->toBe([
         'uams' => 'UAMS Health - Main Clinic',
-        'arkansas-childrens' => "Arkansas Children's - Main Clinic",
-        'baptist-health' => 'UAMS Health - Main Clinic',
+        'arkansas-childrens' => 'Main Clinic',
+        'baptist-health' => 'Main Clinic',
     ]);
 });
 
