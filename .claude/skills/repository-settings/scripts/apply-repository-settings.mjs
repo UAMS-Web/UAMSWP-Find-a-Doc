@@ -19,6 +19,8 @@
 import { fileURLToPath } from 'node:url'
 
 import { PROFILES, main } from './apply-addon-settings.mjs'
+import { realpathSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 /** Split `--profile <value>` from the arguments the shared command reads. Returns { profile, rest } or { error }. */
 export function splitProfile(argv) {
@@ -39,4 +41,16 @@ export async function run(argv, options = {}) {
     return main(split.rest, { ...options, name: 'apply-repository-settings', profile: split.profile })
 }
 
-if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = await run(process.argv.slice(2))
+// import.meta.url is the real path, so argv[1] is resolved through any symlink before the
+// comparison; otherwise a run through a symlinked directory (macOS /tmp, a subst drive)
+// would skip the entry block and exit 0 having done nothing.
+function invokedDirectly() {
+    if (!process.argv[1]) return false
+    try {
+        return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+    } catch {
+        return false
+    }
+}
+
+if (invokedDirectly()) process.exitCode = await run(process.argv.slice(2))

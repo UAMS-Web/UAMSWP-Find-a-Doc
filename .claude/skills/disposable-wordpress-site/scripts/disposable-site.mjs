@@ -443,6 +443,18 @@ export async function run(argv, log = console.log) {
   return code;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// import.meta.url is the real path, so argv[1] is resolved through any symlink before the
+// comparison; otherwise a run through a symlinked directory (macOS /tmp, a subst drive)
+// would skip the entry block and exit 0 having done nothing.
+function invokedDirectly() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (invokedDirectly()) {
   process.exitCode = await run(process.argv.slice(2));
 }

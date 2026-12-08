@@ -29,7 +29,7 @@ Two files at the repository root, both **seeded**: the repository owns each once
 | `cspell.json` | created when the repository has none | never touched again; an existing file is left exactly as it is |
 | `project-words.txt` | created when absent, with the shared words | a word a later shared list gains is added in sorted position; a word is never removed, and a word the repository deleted stays deleted |
 
-The shared words are the vocabulary every repository uses and the base dictionary lacks (`Statamic`, `UAMS`, `multisite`, tool names). A word one repository needs stays in that repository's own `project-words.txt`, below or among the shared ones, where a later sync leaves it alone. A repository that takes the `spell` profile on top of its own spell check keeps its own `cspell.json` untouched and receives only the shared words it lacks.
+The shared words are the vocabulary the base dictionary lacks and the repositories write: `Statamic`, `UAMS`, `multisite`, tool, package, plugin and PHP function names, and the words gathered from every consumer's own `project-words.txt` (UAMS-Web/uams-claude-skills#1079), so a word one repository admitted no longer fails in the next. A content name one repository needs (a place, a language, a surname) stays in that repository's own `project-words.txt`, below or among the shared ones, where a later sync leaves it alone. A repository that takes the `spell` profile on top of its own spell check keeps its own `cspell.json` untouched and receives only the shared words it lacks.
 
 A repository that takes neither the `spell` profile nor `php` receives none of this, and nothing else changes for it. The `php` profile carries this skill and both seeds (UAMS-Web/uams-claude-skills#887), so a plugin or theme repository receives them without a `spell` entry of its own. The sync still never writes `package.json`, `scripts/` or a workflow job, so a repository with no `package.json` receives the skill and two root files that nothing reads until it copies the three things below. A repository that takes the profile and sets `"shipSeeds": false` in `manifest.json` receives neither file. The `synced-files` check does not hash either file, since a repository is expected to change both.
 
@@ -56,7 +56,7 @@ The local CI runner's `spell` job (`local-ci.app-jobs.json`) runs the same `npm 
 
 ## Keeping a repository's words apart from the shared ones
 
-- **Shared words** are for vocabulary every repository writes. They live in `skills/spell-check/templates/project-words.txt` in UAMS-Web/uams-claude-skills and reach a repository through the sync.
+- **Shared words** are for vocabulary more than one repository writes, or any repository may: tool and API names, and the terms gathered from the consumer lists. They live in `skills/spell-check/templates/project-words.txt` in UAMS-Web/uams-claude-skills and reach a repository through the sync.
 - **A repository's own words** go in its own `project-words.txt`, in sorted position. The sync adds shared words around them and never reorders or removes them.
 - **A word only some files may use** (a quoted rejected form, a tool's own spelling, an identifier fragment) goes in an `overrides` entry in `cspell.json` keyed to those files, with the reason in a comment, never in `project-words.txt`, which admits it everywhere.
 - **A word removed from the shared list** stays in a repository that already received it. Removing it there is that repository's own change.

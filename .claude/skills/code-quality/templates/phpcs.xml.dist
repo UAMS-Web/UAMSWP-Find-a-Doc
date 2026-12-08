@@ -26,10 +26,14 @@
     <exclude-pattern>node_modules/*</exclude-pattern>
     <exclude-pattern>tests/*</exclude-pattern>
     <!-- The agent folders the shared-skills sync writes: their CLI scripts are
-         not plugin code, and the escaping sniffs fail on them. -->
-    <exclude-pattern>.claude/*</exclude-pattern>
-    <exclude-pattern>.agents/*</exclude-pattern>
-    <exclude-pattern>.cursor/*</exclude-pattern>
+         not plugin code, and the escaping sniffs fail on them. Anchored to the
+         folder being checked (type="relative" and ^) because phpcs otherwise
+         matches a pattern anywhere in a file's absolute path, and a checkout
+         under .claude/worktrees/ then excludes every file and passes on nothing
+         (UAMS-Web/uams-claude-skills#1078). -->
+    <exclude-pattern type="relative">^\.claude/*</exclude-pattern>
+    <exclude-pattern type="relative">^\.agents/*</exclude-pattern>
+    <exclude-pattern type="relative">^\.cursor/*</exclude-pattern>
 
     <arg name="extensions" value="php"/>
     <arg value="sp"/>

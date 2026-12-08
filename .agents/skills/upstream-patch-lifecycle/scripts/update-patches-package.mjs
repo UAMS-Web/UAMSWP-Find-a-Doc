@@ -51,9 +51,9 @@
 //                        (the default reads it over REST at the release tag with `gh api`)
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 import { checkRoot, mapToVendorDir, PACKAGE_PREFIX, runControls as runCheckControls, vendorDirOf } from './check-registered-patches.mjs'
 
@@ -362,6 +362,18 @@ export function main(argv = process.argv.slice(2), deps = {}) {
     return code
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+// import.meta.url is the real path, so argv[1] is resolved through any symlink before the
+// comparison; otherwise a run through a symlinked directory (macOS /tmp, a subst drive)
+// would skip the entry block and exit 0 having done nothing.
+function invokedDirectly() {
+    if (!process.argv[1]) return false
+    try {
+        return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+    } catch {
+        return false
+    }
+}
+
+if (invokedDirectly()) {
     process.exitCode = main()
 }

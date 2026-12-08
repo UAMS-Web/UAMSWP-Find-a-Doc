@@ -49,6 +49,8 @@
 import { spawnSync } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
+import { realpathSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 import {
     ATOMIC_CHECKS,
@@ -499,4 +501,16 @@ export async function main(argv, { gh = ghRead, write, ask = askOnTerminal, out 
     return bad === 0 ? 0 : 1
 }
 
-if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = await main(process.argv.slice(2))
+// import.meta.url is the real path, so argv[1] is resolved through any symlink before the
+// comparison; otherwise a run through a symlinked directory (macOS /tmp, a subst drive)
+// would skip the entry block and exit 0 having done nothing.
+function invokedDirectly() {
+    if (!process.argv[1]) return false
+    try {
+        return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+    } catch {
+        return false
+    }
+}
+
+if (invokedDirectly()) process.exitCode = await main(process.argv.slice(2))

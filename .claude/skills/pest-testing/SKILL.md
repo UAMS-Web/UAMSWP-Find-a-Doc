@@ -130,7 +130,7 @@ arch('controllers')
 An `arch()` rule keeps a structural decision true after the person who made it has moved on. Three uses recur:
 
 - **A namespace that must not use a framework class or function.** Code meant to run without the framework, or without the network, says so as a rule.
-- **Add-on code that must not reach into the host site.** The add-on's namespace must not use the host application's classes.
+- **Code that must not reach into the host site's own classes**, where the host's namespace is autoloaded in the run (the host application itself). In a standalone add-on it is not, so `not->toUse('App')` cannot fail there (see *A dependency the autoloader does not map* below).
 - **Shipped plugin code that must not call `die`, `eval` or `var_dump`.**
 
 **Pair every rule with a control.** A rule that matches nothing (a namespace misspelled, a class moved) passes, and a green result reads as proof the rule works. For each rule, add a second `arch()` case that asserts the rule's matcher does see a known violation, so a rule that matches nothing fails the control:
@@ -150,7 +150,9 @@ arch('the boundary check sees a function call where one is made')
     ->toUse('http_build_query');
 ```
 
-The control names a class known to contain the forbidden reference, for each kind of name in the rule (a namespace prefix and a function need one each). [`tests/Unit/BusinessProfile/BoundaryTest.php`](https://github.com/UAMS-Web/aether-listings-management/blob/main/tests/Unit/BusinessProfile/BoundaryTest.php) in `UAMS-Web/aether-listings-management` is the worked example.
+The control names a class known to contain the forbidden reference, for each kind of name in the rule (a namespace prefix and a function need one each). **The control uses the rule's own dependency**: the same namespace prefix or function the rule forbids, or one the autoloader resolves the same way. A control on a different prefix passes for its own reason and proves nothing about the rule: `expect(ServiceProvider::class)->toUse('Statamic')` passes because `Statamic\` is autoloaded, which says nothing about a rule against `App`. [`tests/Unit/BusinessProfile/BoundaryTest.php`](https://github.com/UAMS-Web/aether-listings-management/blob/main/tests/Unit/BusinessProfile/BoundaryTest.php) in `UAMS-Web/aether-listings-management` is the worked example.
+
+**A dependency the autoloader does not map.** `toUse()` and `not->toUse()` see a namespace dependency only when Composer's autoloader maps that namespace: `pestphp/pest-plugin-arch` builds the dependency's layer from the directories the autoloader maps to it, and the layer is empty when it maps none (`ObjectsRepository::allByNamespace()`, read at `pestphp/pest-plugin-arch` v5.0.0, lock reference `244465d5`, under `pestphp/pest` v5.3.7). A rule against a namespace absent from the autoloader passes whatever the code references. In a standalone add-on nothing maps `App\`, so `expect('<AddonNamespace>')->not->toUse('App')` passed in `UAMS-Web/aether-campus` with `use App\Models\User;`, `new \App\Models\User()` and `\App\Models\User::class` each written into `src/` in turn (Windows 11, PHP 8.4, UAMS-Web/uams-claude-skills#1082), while a function-list rule over the same namespace failed on the same file, so the file was scanned. In an add-on, either leave the host boundary out, or check it with something that does not resolve through the autoloader, such as a test that reads the files under `src/` for names beginning with `App\` and carries its own control: a planted reference it must report.
 
 **The limit:** `arch()` is static and reads direct references only. A class name built in a string, or reached by dynamic dispatch, is not seen. A green arch test is not a behavior guarantee, and it does not count toward mutation testing.
 

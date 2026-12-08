@@ -37,9 +37,9 @@
 // The file defaults to docs/DECISIONS.md under the working directory. Every outcome names
 // the file it read.
 
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 export const DEFAULT_LOG = 'docs/DECISIONS.md'
 
@@ -221,6 +221,18 @@ export function main(argv, cwd, out = console.log, err = console.error) {
     return 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// import.meta.url is the real path, so argv[1] is resolved through any symlink before the
+// comparison; otherwise a run through a symlinked directory (macOS /tmp, a subst drive)
+// would skip main and exit 0 having checked nothing.
+function invokedDirectly() {
+    if (!process.argv[1]) return false
+    try {
+        return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+    } catch {
+        return false
+    }
+}
+
+if (invokedDirectly()) {
     process.exitCode = main(process.argv.slice(2), process.cwd())
 }

@@ -22,7 +22,8 @@
  */
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { realpathSync } from 'node:fs'
 
 /** Top-level folders a download never needs: agent configuration, docs, tests, build tooling. */
 export const OFFENDING_DIRECTORIES = [
@@ -140,7 +141,19 @@ export function parseArgs(argv) {
     return options
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// import.meta.url is the real path, so argv[1] is resolved through any symlink before the
+// comparison; otherwise a run through a symlinked directory (macOS /tmp, a subst drive)
+// would skip the entry block and exit 0 having done nothing.
+function invokedDirectly() {
+    if (!process.argv[1]) return false
+    try {
+        return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+    } catch {
+        return false
+    }
+}
+
+if (invokedDirectly()) {
     try {
         const { root, allow } = parseArgs(process.argv.slice(2))
         const archive = archiveFiles(root)
