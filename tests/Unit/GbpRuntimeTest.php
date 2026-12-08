@@ -624,7 +624,7 @@ final class GbpRuntimeTest extends UnitTestCase
 
         $entry = $this->options['uamswp_fad_gbp_log'][0];
         unset($entry['time']);
-        $this->assertSame(['store_code' => '', 'silo' => null, 'kind' => 'location', 'mode' => 'n/a', 'action' => 'error', 'reason' => 'Gave up on post 55 after 5 rate-limited attempts', 'fields' => [], 'unresolved_categories' => []], $entry);
+        $this->assertSame(['store_code' => '', 'silo' => null, 'kind' => 'location', 'mode' => 'n/a', 'action' => 'error', 'reason' => 'Gave up on post 55 after 5 rate-limited attempts', 'fields' => [], 'unresolved_categories' => [], 'post_id' => 55], $entry);
     }
 
     public function test_a_log_entry_is_stamped_first_and_both_lists_are_stored_without_autoload(): void

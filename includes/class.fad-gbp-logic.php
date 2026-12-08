@@ -785,7 +785,10 @@ class UAMSWP_FAD_GBP_Logic
     }
 
     /**
-     * The key a review or error entry is kept under: its store code, or its reason when it has none.
+     * The key a review or error entry is kept under: its store code, else the post it failed for, else its reason.
+     *
+     * A failure that happens before any listing is read has no store code, so it is keyed by its post: a later
+     * successful job for that post removes it (`without_post()`), and a failure of another post does not replace it.
      *
      * @param  array<string, mixed>  $entry
      */
@@ -793,7 +796,26 @@ class UAMSWP_FAD_GBP_Logic
     {
         $code = uamswp_fad_str(($entry['store_code'] ?? ''));
 
-        return $code !== '' ? $code : '~'.uamswp_fad_str($entry['reason'] ?? '');
+        if ($code !== '') {
+            return $code;
+        }
+
+        $post_id = uamswp_fad_int($entry['post_id'] ?? 0);
+
+        return $post_id > 0 ? '~post '.$post_id : '~'.uamswp_fad_str($entry['reason'] ?? '');
+    }
+
+    /**
+     * The list of entries that need a person, without the one a failed job left for a post.
+     *
+     * @param  array<string, array<string, mixed>>  $attention  Newest first, by key.
+     * @return array<string, array<string, mixed>>
+     */
+    public static function without_post(array $attention, int $post_id): array
+    {
+        unset($attention[self::attention_key(['post_id' => $post_id])]);
+
+        return $attention;
     }
 
     /**

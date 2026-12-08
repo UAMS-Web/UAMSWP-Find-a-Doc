@@ -276,7 +276,7 @@ final class GbpRunPostTest extends UnitTestCase
      */
     private static function errorEntry(string $kind, string $reason): array
     {
-        return ['store_code' => '', 'silo' => null, 'kind' => $kind, 'mode' => 'n/a', 'action' => 'error', 'reason' => $reason, 'fields' => [], 'unresolved_categories' => []];
+        return ['store_code' => '', 'silo' => null, 'kind' => $kind, 'mode' => 'n/a', 'action' => 'error', 'reason' => $reason, 'fields' => [], 'unresolved_categories' => [], 'post_id' => 7];
     }
 
     #[DataProvider('post_types')]
