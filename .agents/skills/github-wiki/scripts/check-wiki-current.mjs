@@ -1,18 +1,23 @@
 #!/usr/bin/env node
-// Fails when a wiki page in docs/wiki/ is behind the release being published or still holds template text
+// Fails when the wiki in docs/wiki/ is behind the release being published or still holds template text
 // (UAMS-Web/uams-claude-skills#910). It runs in the publish workflow before the publish step, so a stale wiki
 // fails the run and the wiki published earlier stays up. It cannot stop a tag: a release is already published
 // when the workflow starts.
 //
-// Every page whose name does not start with `_` (the sidebar and the footer) is read, and fails when it:
-//   1. has no "Written against" line;
+// The wiki's one "Written against" line lives in _Footer.md, which GitHub shows on every page, so a page does
+// not repeat it (UAMS-Web/uams-claude-skills#1105). The footer fails when it:
+//   1. is missing, or has no "Written against" line, or has more than one;
 //   2. names a version whose major.minor is older than the release (a patch release forces no edit);
-//   3. names a version that no release in the repository carries;
-//   4. holds the template's placeholder text.
-// A page may instead say `Written against the unreleased `main` branch.`, which passes rules 2 and 3 by design: it
-// asserts that the page describes unreleased work, so it is the author's claim and the check cannot test it.
-// The line must start a line, appear once, sit outside a code block, and carry no pre-release suffix.
-// Placeholder text is read outside code blocks too. A flag the script does not know is exit 2, never ignored.
+//   3. names a version that no release in the repository carries.
+// Every page whose name does not start with `_` fails when it:
+//   4. carries a "Written against" line of its own, which the footer already states (in any form: a pre-release,
+//      italic or quoted copy counts);
+//   5. holds the template's placeholder text.
+// The sidebar, and any other `_` file but the footer, fails rule 4 too, since it also shows on every page.
+// The footer may instead say `Written against the unreleased `main` branch.`, which passes rules 2 and 3 by design:
+// it asserts that the wiki describes unreleased work, so it is the author's claim and the check cannot test it.
+// The line must start a line, sit outside a code block, and carry no pre-release suffix. Placeholder text is read
+// outside code blocks too. A flag the script does not know is exit 2, never ignored.
 //
 // Usage: node check-wiki-current.mjs [--wiki docs/wiki] [--release vX.Y.Z] [--tags v1.0.0,v1.1.0] [--require-release]
 //   --release         the release being published; default is the highest semver tag
@@ -20,16 +25,17 @@
 //   --require-release exit 2 when no release can be resolved, instead of skipping rule 2 (a release workflow
 //                     passes it, so a checkout that fetched no tags cannot turn the check off)
 //
-// Exit 0: every page is current. Exit 1: at least one finding, each naming the page. Exit 2: the check could not
-// run (no wiki folder, no page, a failed control, an unreadable release, or no release with --require-release).
+// Exit 0: the footer and every page are current. Exit 1: at least one finding, each naming its file. Exit 2: the
+// check could not run (no wiki folder, no page, a failed control, an unreadable release, a footer path that is not
+// a file, or no release with --require-release).
 // The page count prints before any finding, so a run over nothing cannot read as clean.
 
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** The line every page carries: a release, or the unreleased default branch. */
+/** The line the footer carries: a release, or the unreleased default branch. */
 export const WRITTEN_AGAINST = /^Written against (?:v?(\d+)\.(\d+)\.(\d+)(?![\w-])|the (?:unreleased )?`?main`? branch\b)/gm
 
 /**
@@ -54,53 +60,101 @@ function compare(a, b) {
     return 0
 }
 
+/**
+ * Any form of the line on a page: at the start of a line after Markdown emphasis, quote, list or heading marks,
+ * with any version, suffix or wording after it. The footer's own line is read strictly (WRITTEN_AGAINST); a page
+ * is read loosely, so a pre-release, italic or quoted copy of the line cannot pass as no copy.
+ */
+export const ANY_WRITTEN_AGAINST = /^[ \t>*_#+-]*Written against\b/im
+
+/** The footer: the one file that carries the "Written against" line. */
+export const FOOTER = '_Footer.md'
+
 /** The highest semver among the tags, ignoring tags that are not versions. */
 export function latestRelease(tags) {
     const versions = tags.map(parseVersion).filter((v) => v !== undefined)
     return versions.length === 0 ? undefined : versions.sort(compare).at(-1)
 }
 
+/** The "Written against" lines in a text, outside code blocks. */
+function writtenAgainstLines(text) {
+    return [...text.replace(FENCE, '').matchAll(WRITTEN_AGAINST)]
+}
+
 /**
- * The findings for one page. `release` is [major, minor, patch] or undefined; `tags` is the set of existing
- * versions as "major.minor.patch" strings.
+ * The findings for the footer's text, or for a missing footer when `text` is undefined. `release` is
+ * [major, minor, patch] or undefined; `tags` is the set of existing versions as "major.minor.patch" strings.
  */
-export function pageFindings(name, text, release, tags) {
-    const findings = []
-    text = text.replace(FENCE, '')
-    const lines = [...text.matchAll(WRITTEN_AGAINST)]
+export function footerFindings(text, release, tags) {
+    if (text === undefined) return [`${FOOTER}: missing; the footer carries the wiki's one "Written against" line`]
+    const lines = writtenAgainstLines(text)
     const line = lines[0]
     if (lines.length === 0) {
-        findings.push(`${name}: no "Written against" line (expected "Written against vX.Y.Z." or "Written against the unreleased \`main\` branch.", at the start of a line, outside a code block, with no pre-release suffix)`)
-    } else if (lines.length > 1) {
-        findings.push(`${name}: ${lines.length} "Written against" lines; a page carries exactly one`)
-    } else if (line[1] !== undefined) {
+        return [`${FOOTER}: no "Written against" line (expected "Written against vX.Y.Z." or "Written against the unreleased \`main\` branch.", at the start of a line, outside a code block, with no pre-release suffix)`]
+    }
+    if (lines.length > 1) return [`${FOOTER}: ${lines.length} "Written against" lines; the footer carries exactly one`]
+    const findings = []
+    if (line[1] !== undefined) {
         const named = [Number(line[1]), Number(line[2]), Number(line[3])]
         const label = `v${named.join('.')}`
-        if (!tags.has(named.join('.'))) findings.push(`${name}: names ${label}, which no release in the repository carries`)
+        if (!tags.has(named.join('.'))) findings.push(`${FOOTER}: names ${label}, which no release in the repository carries`)
         if (release !== undefined && (named[0] < release[0] || (named[0] === release[0] && named[1] < release[1]))) {
-            findings.push(`${name}: written against ${label}, behind release v${release.join('.')} (a page is behind when its major.minor is older)`)
+            findings.push(`${FOOTER}: written against ${label}, behind release v${release.join('.')} (the wiki is behind when the footer's major.minor is older)`)
         }
     }
-    for (const pattern of PLACEHOLDERS) {
+    return findings
+}
+
+/**
+ * The findings for one file other than the footer. A page (`placeholders` true) is also read for template text;
+ * the sidebar and any other `_` file are read only for a copy of the line, since they show on every page too.
+ */
+export function pageFindings(name, text, { placeholders = true } = {}) {
+    const findings = []
+    text = text.replace(FENCE, '')
+    if (ANY_WRITTEN_AGAINST.test(text)) {
+        findings.push(`${name}: carries its own "Written against" line; the wiki's one line lives in ${FOOTER}, which shows on every page, so remove it from this page`)
+    }
+    for (const pattern of placeholders ? PLACEHOLDERS : []) {
         const hit = pattern.exec(text)
         if (hit !== null) findings.push(`${name}: holds template text (${JSON.stringify(hit[0])})`)
     }
     return findings
 }
 
-/** Controls: each rule fires on a known-bad page and stays silent on a known-good one. Returns the failures. */
+/**
+ * The findings for a whole wiki: `pages` is [name, text] pairs, `footer` the footer's text or undefined, and
+ * `others` the [name, text] pairs of the other `_` files (the sidebar).
+ */
+export function wikiFindings(pages, footer, release, tags, others = []) {
+    const findings = footerFindings(footer, release, tags)
+    for (const [name, text] of others) findings.push(...pageFindings(name, text, { placeholders: false }))
+    for (const [name, text] of pages) findings.push(...pageFindings(name, text))
+    return findings
+}
+
+/** Controls: each rule fires on a known-bad wiki and stays silent on a known-good one. Returns the failures. */
 export function controlFailures() {
     const failed = []
     const tags = new Set(['1.2.0', '1.3.0'])
     const release = [1, 3, 0]
-    const good = 'Written against v1.3.0.\n\nBody.\n'
-    if (pageFindings('good.md', good, release, tags).length !== 0) failed.push('a current page was flagged')
-    if (pageFindings('a.md', 'Body.\n', release, tags).length !== 1) failed.push('a page without the line was not flagged once')
-    if (pageFindings('b.md', 'Written against v1.2.0.\n', release, tags).length !== 1) failed.push('a page behind by a minor was not flagged once')
-    if (pageFindings('c.md', 'Written against v1.3.5.\n', release, tags).length !== 1) failed.push('a version with no release was not flagged once')
-    if (pageFindings('d.md', 'Written against v1.3.0.\nReplace this paragraph.\n', release, tags).length !== 1) failed.push('template text was not flagged once')
-    if (pageFindings('e.md', 'Written against the unreleased `main` branch.\n', release, tags).length !== 0) failed.push('the unreleased main line was flagged')
-    if (pageFindings('f.md', 'Written against v1.3.0.\n', [1, 3, 4], new Set(['1.3.0', '1.3.4'])).length !== 0) failed.push('a patch release forced an edit')
+    const footer = 'Menu\n\nWritten against v1.3.0. Edit these pages through a pull request.\n'
+    const page = [['Home.md', 'Body.\n']]
+    const count = (pages, foot, rel = release, known = tags, others = []) => wikiFindings(pages, foot, rel, known, others).length
+    if (count(page, footer) !== 0) failed.push('a current wiki was flagged')
+    if (count(page, undefined) !== 1) failed.push('a missing footer was not flagged once')
+    if (count(page, 'Menu.\n') !== 1) failed.push('a footer without the line was not flagged once')
+    if (count(page, 'Written against v1.3.0.\n\nWritten against v1.2.0.\n') !== 1) failed.push('a footer with two lines was not flagged once')
+    if (count(page, 'Written against v1.2.0.\n') !== 1) failed.push('a footer behind by a minor was not flagged once')
+    if (count(page, 'Written against v1.3.5.\n') !== 1) failed.push('a footer naming a version with no release was not flagged once')
+    if (count(page, 'Written against v1.3.0-rc1.\n') !== 1) failed.push('a footer with a pre-release suffix was not flagged once')
+    if (count(page, 'Written against the unreleased `main` branch.\n') !== 0) failed.push('the unreleased main line was flagged')
+    if (count(page, 'Written against v1.3.0.\n', [1, 3, 4], new Set(['1.3.0', '1.3.4'])) !== 0) failed.push('a patch release forced an edit')
+    const repeated = wikiFindings([['Home.md', 'Written against v1.3.0.\n\nBody.\n']], footer, release, tags)
+    if (repeated.length !== 1 || !repeated[0].includes(FOOTER)) failed.push('a page repeating the line was not flagged once, naming the footer')
+    if (count([['Home.md', '_Written against v1.2.0-rc1._\n']], footer) !== 1) failed.push('a page repeating the line in another form was not flagged once')
+    if (count(page, footer, release, tags, [['_Sidebar.md', 'Written against v1.3.0.\n\nReplace this paragraph.\n']]) !== 1) failed.push('a sidebar repeating the line was not flagged once, or was read for template text')
+    if (count([['Home.md', 'Replace this paragraph.\n']], footer) !== 1) failed.push('template text was not flagged once')
     if (parseVersion('v1.2.3')?.join('.') !== '1.2.3' || parseVersion('main') !== undefined) failed.push('a version was read wrongly')
     return failed
 }
@@ -188,10 +242,26 @@ export function main(args, { out = console.log } = {}) {
     }
     out(`check-wiki-current: release ${release === undefined ? 'none (version order not checked)' : `v${release.join('.')}`}; ${tags.size} release tag(s)`)
 
-    const findings = []
-    for (const page of pages) findings.push(...pageFindings(page, readFileSync(join(wiki, page), 'utf8'), release, tags))
+    let footer
+    const footerPath = join(wiki, FOOTER)
+    if (existsSync(footerPath)) {
+        if (!statSync(footerPath).isFile()) {
+            out(`check-wiki-current: ${footerPath} is not a file`)
+            return 2
+        }
+        footer = readFileSync(footerPath, 'utf8')
+    }
+    let others
+    try {
+        others = readdirSync(wiki).filter((file) => file.endsWith('.md') && file.startsWith('_') && file !== FOOTER && statSync(join(wiki, file)).isFile()).sort()
+    } catch (error) {
+        out(`check-wiki-current: cannot read ${wiki}: ${error.message}`)
+        return 2
+    }
+    const read = (file) => [file, readFileSync(join(wiki, file), 'utf8')]
+    const findings = wikiFindings(pages.map(read), footer, release, tags, others.map(read))
     for (const finding of findings) out(`FAIL: ${finding}`)
-    if (findings.length === 0) out(`check-wiki-current: clean (${pages.length} page(s) current)`)
+    if (findings.length === 0) out(`check-wiki-current: clean (${pages.length} page(s) and ${FOOTER} current)`)
     return findings.length === 0 ? 0 : 1
 }
 

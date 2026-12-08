@@ -96,7 +96,7 @@ jobs:
 
 The workflow is an illustration: each repository chooses its own trigger, and this skill ships no workflow file. Take inputs from the pinned commit's `action.yml`, not from the default-branch README, which documents unreleased ones. A workflow uses the hyphenated names `action.yml` declares (`disable-empty-commits`); its composite step passes each one on as the environment variable `cli.ts` reads (`INPUT_DISABLE_EMPTY_COMMITS`), so the underscored spelling in `cli.ts` is not a workflow input name.
 
-Publishing on every push to `main` instead keeps the wiki current with the default branch, which suits a repository whose wiki documents unreleased work. Whichever trigger is chosen, the footer says which release the pages were written against.
+Publishing on every push to `main` instead keeps the wiki current with the default branch, which suits a repository whose wiki documents unreleased work. Whichever trigger is chosen, the footer says which release the pages were written against, and it is the only place that says so.
 
 ## Structure
 
@@ -104,7 +104,7 @@ These patterns come from the example wikis that read well (NullAway, Sniffnet) a
 
 - **Group the sidebar by what the reader is trying to do, one level deep.** A bold label per group and a flat list under it: *Getting started*, *Guides* (split by audience when there is more than one), *Reference*, *Troubleshooting*, *Project*. A deep or ungrouped sidebar leaves the generated page list as the only usable navigation.
 - **Make Home a map:** one short paragraph on what the wiki covers and what the README keeps, then the sidebar's groups with a one-line description per link. Use the same labels as the sidebar, so the two lists cannot drift apart.
-- **Add a footer** that repeats the top-level groups as a one-line menu, links the README and the repository, names the release the pages were written against, and says where to edit: `Edit these pages in docs/wiki/ through a pull request; edits made here are overwritten.`
+- **Add a footer** that repeats the top-level groups as a one-line menu, links the README and the repository, names the release the pages were written against, and says where to edit: `Written against vX.Y.Z. Edit these pages in docs/wiki/ through a pull request; edits made here are overwritten.` The footer is the wiki's one `Written against` line. GitHub shows `_Footer.md` under every page, so a page does not repeat it.
 - **Name pages in sentence case with hyphens and no prefixes:** `Your-first-report.md`, `Showing-a-report-to-some-users-only.md`. The sidebar does the grouping, so a prefix only lengthens the title.
 - **Model the narrative on the upstream project's docs** when the repository extends one, and link to the matching upstream page wherever the repository changes that page's behavior.
 
@@ -114,19 +114,25 @@ These patterns come from the example wikis that read well (NullAway, Sniffnet) a
 - **Task guide:** the situation in a sentence, the steps, then *Reference* links to the wiki's reference pages for every setting the guide used.
 - **Reference page:** one page per area (configuration, a tag, a command, permissions, an API parameter), each opening with what it is for, then a table or list of every option with its type, default and effect, and an example. An overview, examples, then a table of parameters or variables.
 - **Troubleshooting:** one heading per symptom, written as the reader meets it: the exact log line or error text, or the visible behavior (`A submit answers 404`). Under it: the cause, an example, and the fix. Give the page a short list of links to its headings at the top, since it is the page readers scan.
-- **Version marking:** begin a page that depends on a release with `Written against vX.Y.Z.`, and mark a behavior added later with `Since vX.Y.Z`. When a problem is fixed, move its troubleshooting entry to a *Fixed* section naming the release instead of deleting it (AWS ParallelCluster's known-issues pages do this). Without a marker, stale pages read as current: Hystrix's (2017) and Guava's (2016) do.
-- **Bump the markers before the tag, not after it.** When the wiki publishes on a release, the release republishes whatever `main` says, so a footer still naming the previous release goes live with the new one. Before cutting `vX.Y.Z`, merge a change that sets the footer to `Written against vX.Y.Z.`, and does the same on each page the release's changes leave accurate: a page whose subject the release changed keeps its old marker until it is rewritten. A release has gone out with every page and the footer still naming the previous one, and needed a follow-up change and a republish by hand (observed on `UAMS-Web/statamic-multisite-forms`, v0.5.0 published over v0.4.2 markers).
+- **Version marking:** the footer's `Written against vX.Y.Z.` line names the release for the whole wiki, and no page carries one of its own. Mark a behavior added later with `Since vX.Y.Z`, which dates that behavior rather than the page. When a problem is fixed, move its troubleshooting entry to a *Fixed* section naming the release instead of deleting it (AWS ParallelCluster's known-issues pages do this). Without a marker, stale pages read as current: Hystrix's (2017) and Guava's (2016) do.
+- **Bump the markers before the tag, not after it.** When the wiki publishes on a release, the release republishes whatever `main` says, so a footer still naming the previous release goes live with the new one. Before cutting `vX.Y.Z`, merge a change that sets the footer to `Written against vX.Y.Z.`, after reading each page against the release and rewriting the ones its changes leave wrong. The footer is the only line to bump. A release has gone out with every page and the footer still naming the previous one, and needed a follow-up change and a republish by hand (observed on `UAMS-Web/statamic-multisite-forms`, v0.5.0 published over v0.4.2 markers).
 
 ## Check the pages before the publish step
 
-`scripts/check-wiki-current.mjs` (UAMS-Web/uams-claude-skills#910) fails a publish run when a page is behind the release or still holds template text. It reads every `.md` page in `docs/wiki/` except those whose names start with `_`, and fails when a page:
+`scripts/check-wiki-current.mjs` (UAMS-Web/uams-claude-skills#910) fails a publish run when the wiki is behind the release or still holds template text. It reads `docs/wiki/_Footer.md` for the release line, and fails when the footer:
 
-- has no `Written against` line (`Written against vX.Y.Z.`, or ``Written against the unreleased `main` branch.``);
+- is missing, has no `Written against` line (`Written against vX.Y.Z.`, or ``Written against the unreleased `main` branch.``), or has more than one;
 - names a version whose major.minor is older than the release, so a patch release forces no edit;
-- names a version that no release in the repository carries;
+- names a version that no release in the repository carries.
+
+It reads every other `.md` page except those whose names start with `_` (the sidebar), and fails when a page:
+
+- carries a `Written against` line of its own, in any form (a pre-release, italic or quoted copy counts), naming the footer and saying to remove the line from the page (UAMS-Web/uams-claude-skills#1105), so the duplicate cannot come back;
 - holds the template's placeholder text (`Replace this ...`, or the template's name).
 
-It prints the page count first, exits `1` with one `FAIL:` line per finding, and exits `2` when it could not run (no folder, no page, no release with `--require-release`), so an empty run cannot read as a pass. It runs after the release is published, so it cannot stop a tag: it fails the publish run, and the wiki published earlier stays up.
+The sidebar fails the first of those too, since it also shows on every page.
+
+It prints the page count first, exits `1` with one `FAIL:` line per finding, and exits `2` when it could not run (no folder, no page, a `_Footer.md` that is not a file, a failed self-test control, an unreadable `--release`, or no release with `--require-release`), so an empty run cannot read as a pass. It runs after the release is published, so it cannot stop a tag: it fails the publish run, and the wiki published earlier stays up.
 
 Run it as a step before the publish step, with the tags fetched and the release named:
 
@@ -140,7 +146,7 @@ Run it as a step before the publish step, with the tags fetched and the release 
         run: node .claude/skills/github-wiki/scripts/check-wiki-current.mjs --require-release --release "$RELEASE"
 ```
 
-The tag name goes through `env`, never into the script text, because a tag name can carry shell syntax. On a manual run `RELEASE` is empty and the highest version tag stands in. `--require-release` makes a checkout that fetched no tags fail rather than skip the version comparison. A pre-release name such as `v1.6.0-rc1` is read as `v1.6.0`, and a pre-release tag is not a release a page may name. The script exits `2` on a flag it does not know, and takes each value as the next argument (`--release v1.6.0`, not `--release=v1.6.0`). A page that says `Written against the unreleased \`main\` branch.` passes the version rules by design, since the line is the author's claim; the line must start a line, appear once and sit outside a code block.
+The tag name goes through `env`, never into the script text, because a tag name can carry shell syntax. On a manual run `RELEASE` is empty and the highest version tag stands in. `--require-release` makes a checkout that fetched no tags fail rather than skip the version comparison. A pre-release name such as `v1.6.0-rc1` is read as `v1.6.0`, and a pre-release tag is not a release a page may name. The script exits `2` on a flag it does not know, and takes each value as the next argument (`--release v1.6.0`, not `--release=v1.6.0`). A footer that says `Written against the unreleased \`main\` branch.` passes the version rules by design, since the line is the author's claim; the line must start a line, appear once and sit outside a code block.
 
 ## Before a page merges
 
