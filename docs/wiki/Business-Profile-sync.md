@@ -1,6 +1,6 @@
 The Business Profile sync keeps Google Business Profile listings in step with the site's providers and locations. This page is the reference for what it writes, when it runs, how silos and exclusions decide what it touches, what the activity log keeps, and how it closes listings for retired profiles. To turn it on for the first time, follow [Setting up Business Profile sync](Setting-up-Business-Profile-sync.md); for the command line, see [Syncing listings on demand](Syncing-listings-on-demand.md).
 
-Written against v2.5.0. Behavior marked *Unreleased* is on `master` after v2.5.0.
+Written against v2.7.0.
 
 ## What a sync covers
 
@@ -13,7 +13,7 @@ Written against v2.5.0. Behavior marked *Unreleased* is on `master` after v2.5.0
 - **On save.** Saving a provider or location, or publishing one by any route, queues a sync of everything that post covers. The first job runs about two minutes later, and each further post in the same save follows 30 seconds after the one before.
 - **Only when it can do something:** the credentials are set, at least one silo is not Off, and the post is published.
 - **A post with nothing new is not sent again.** Each job compares the post with what it last sent and makes no Google call when nothing changed.
-- **On request.** *Queue a sync for all providers and locations* on the settings screen schedules every post, 15 seconds apart, and makes each one send again. *Unreleased:* it leaves out posts that have no listing in a silo that is on.
+- **On request.** *Queue a sync for all providers and locations* on the settings screen schedules every post, 15 seconds apart, and makes each one send again. It leaves out posts that have no listing in a silo that is on.
 - **From WP-CLI.** `wp uamswp gbp sync` runs a sync at once; see [Syncing listings on demand](Syncing-listings-on-demand.md).
 - **One run at a time.** Queued jobs, the command and the daily closing scan share one lock, held for up to five minutes. A queued job that finds the lock held tries again a minute later.
 
@@ -44,7 +44,7 @@ Each silo maps to its own Google account groups, one for provider listings and o
 
 | Mode | Effect |
 | --- | --- |
-| Off | Nothing is sent. *Unreleased:* its skips are not written to the activity log. |
+| Off | Nothing is sent. Its skips are not written to the activity log. |
 | Dry run (default) | Logs what would change and writes nothing. |
 | Live | Writes to Google, on the production site only. Anywhere else a Live silo runs as a dry run, and the settings screen says which kind of site it is. |
 
@@ -54,12 +54,12 @@ A silo with no saved mode, or with a value that is not one of the three, is in d
 
 ## What it writes
 
-For every listing, each field only when it differs from the live listing (phone numbers are compared by digits, coordinates to five decimal places, categories by name):
+For every listing, each field only when it differs from the live listing (phone numbers are compared by digits, categories by name):
 
 | Field | Source |
 | --- | --- |
 | Business name | Provider: `UAMS Health - <provider> - <location>`. Location: its name, with the `UAMS Health - ` prefix when the location asks for it. |
-| Address and coordinates | The location's address and map position. |
+| Address and coordinates | The location's address and map position. The map position is sent only when the listing is created: an update leaves it to Google, which refuses a position change on a listing it manages. |
 | Phone | The primary phone for the listing. |
 | Website | The profile page on the site, with tracking parameters. |
 | Categories | The primary and additional categories from the *Google Business Profile Categories* taxonomies. A provider with none gets `Doctor`, and a location with none gets `Medical Clinic`. |
@@ -123,7 +123,7 @@ The settings screen shows two lists, each filtered by action (review, error, cre
 - **Queue:** how many jobs are scheduled, due now, and waiting for the reset, with a chart of the next 24 hours.
 - **Last 24 hours:** links to the created, updated, review and error entries, counted from the 300 newest log entries.
 
-*Unreleased:* the counts under each chart are written out in words, and each chart is labeled at its ends.
+The counts under each chart are written out in words, and each chart is labeled at its ends.
 
 ## Closing listings for retired profiles
 
