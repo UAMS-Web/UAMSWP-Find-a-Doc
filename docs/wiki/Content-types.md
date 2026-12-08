@@ -1,7 +1,5 @@
 Every post type and taxonomy the plugin registers. All of them are public unless marked otherwise.
 
-Written against v2.7.0.
-
 ## Post types
 
 | Post type | Slug |

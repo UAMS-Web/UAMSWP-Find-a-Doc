@@ -1,7 +1,5 @@
 The Business Profile sync keeps Google Business Profile listings in step with the site's providers and locations. This page is the reference for what it writes, when it runs, how silos and exclusions decide what it touches, what the activity log keeps, and how it closes listings for retired profiles. To turn it on for the first time, follow [Setting up Business Profile sync](Setting-up-Business-Profile-sync.md); for the command line, see [Syncing listings on demand](Syncing-listings-on-demand.md).
 
-Written against v2.7.0.
-
 ## What a sync covers
 
 - **A provider** covers its own listings, one per published location it practices at.
