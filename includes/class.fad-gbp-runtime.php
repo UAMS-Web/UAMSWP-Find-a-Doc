@@ -52,22 +52,25 @@ const UAMSWP_FAD_GBP_ATTENTION_CAP = 1000;
  * The silos, each with the brand that selects it and the Google account group that owns its
  * provider and location listings.
  *
- * @return array<string, array{brand: ?string, accounts: array{provider: string, location: string}}>
+ * @return array<string, array{brand: ?string, title_brand: string, accounts: array{provider: string, location: string}}>
  */
 function uamswp_fad_gbp_silos(): array
 {
-    /** @var array<string, array{brand: ?string, accounts: array{provider: string, location: string}}> $silos */
+    /** @var array<string, array{brand: ?string, title_brand: string, accounts: array{provider: string, location: string}}> $silos */
     $silos = apply_filters('uamswp_fad_gbp_silos', [
         'uams' => [
             'brand' => null,
+            'title_brand' => 'UAMS Health',
             'accounts' => ['provider' => 'accounts/112667655000425532878', 'location' => 'accounts/105283038566196415769'],
         ],
         'arkansas-childrens' => [
             'brand' => 'arkansas-childrens',
+            'title_brand' => "Arkansas Children's",
             'accounts' => ['provider' => 'accounts/109394488038091564790', 'location' => 'accounts/117883475495991069009'],
         ],
         'baptist-health' => [
             'brand' => 'baptist-health',
+            'title_brand' => 'UAMS Health',
             'accounts' => ['provider' => 'accounts/114902564947343534669', 'location' => 'accounts/107080311706776481588'],
         ],
     ]);
@@ -431,6 +434,16 @@ function uamswp_fad_gbp_silo_for_location(int $location_id): ?string
         get_post_meta($location_id, 'schema_brandorg', true),
         uamswp_fad_gbp_silos()
     );
+}
+
+/**
+ * The brand a location's listing titles lead with, from its silo.
+ *
+ * @see UAMSWP_FAD_GBP_Logic::title_brand()
+ */
+function uamswp_fad_gbp_title_brand_for_location(int $location_id): string
+{
+    return UAMSWP_FAD_GBP_Logic::title_brand(uamswp_fad_gbp_silo_for_location($location_id), uamswp_fad_gbp_silos());
 }
 
 /**

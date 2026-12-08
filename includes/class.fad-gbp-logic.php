@@ -70,6 +70,25 @@ class UAMSWP_FAD_GBP_Logic
 
     }
 
+    /** The brand a listing title leads with when its silo names none. */
+    const DEFAULT_TITLE_BRAND = 'UAMS Health';
+
+    /**
+     * The brand a silo's listing titles lead with.
+     *
+     * @param  string|null  $silo  The silo name, or null for a location with no silo.
+     * @param  array<string, array<string, mixed>>  $silos  Silo definitions keyed by silo name, each with an optional `title_brand`.
+     * @return string The silo's `title_brand`, or `UAMS Health` when it has none or the silo is unknown.
+     */
+    public static function title_brand(?string $silo, array $silos): string
+    {
+
+        $brand = $silo === null ? '' : trim(uamswp_fad_str($silos[$silo]['title_brand'] ?? ''));
+
+        return $brand === '' ? self::DEFAULT_TITLE_BRAND : $brand;
+
+    }
+
     /**
      * The title of a provider's Business Profile listing for one location.
      *
@@ -79,12 +98,13 @@ class UAMSWP_FAD_GBP_Logic
      *
      * @param  string  $provider_name  The provider's full name, already decoded.
      * @param  string  $location_title  The title of the location in the listing's store code, already decoded.
-     * @return string `UAMS Health - <provider name> - <location name>`.
+     * @param  string  $brand  The brand the title leads with, from the location's silo.
+     * @return string `<brand> - <provider name> - <location name>`; the brand is `UAMS Health` unless the silo sets one.
      */
-    public static function provider_listing_title($provider_name, $location_title): string
+    public static function provider_listing_title($provider_name, $location_title, string $brand = self::DEFAULT_TITLE_BRAND): string
     {
 
-        $title = 'UAMS Health - '.trim((string) $provider_name);
+        $title = $brand.' - '.trim((string) $provider_name);
         $location_title = trim((string) $location_title);
 
         return $location_title === '' ? $title : $title.' - '.$location_title;

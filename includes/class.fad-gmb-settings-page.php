@@ -809,7 +809,7 @@ function uamswp_fad_gmb_provider_table($post_ids = []): array
                         $row[0] = $store_code; // . '-' . implode(",",$locations) . '-' . $location;
 
                         // Business name: the provider and the location this listing is for (the one in the store code)
-                        $row[1] = UAMSWP_FAD_GBP_Logic::provider_listing_title(html_entity_decode($full_name), html_entity_decode(get_the_title(uamswp_fad_int($location))));
+                        $row[1] = UAMSWP_FAD_GBP_Logic::provider_listing_title(html_entity_decode($full_name), html_entity_decode(get_the_title(uamswp_fad_int($location))), uamswp_fad_gbp_title_brand_for_location(uamswp_fad_int($location)));
 
                         // Address line 1
 
@@ -1598,7 +1598,7 @@ function uamswp_fad_gmb_location_table($post_ids = []): array
                 $row[0] = $store_code;
 
                 // Business name
-                $row[1] = ($location_gmb_prefix ? 'UAMS Health - ' : '').html_entity_decode($location_title);
+                $row[1] = ($location_gmb_prefix ? uamswp_fad_gbp_title_brand_for_location($location_post_id).' - ' : '').html_entity_decode($location_title);
 
                 // Address line 1
                 $row[2] = $location_address_1 ? html_entity_decode(uamswp_fad_str($location_address_1)) : '';

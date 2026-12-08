@@ -64,12 +64,13 @@ function gmb_next_id(): int
 /**
  * Stub the WordPress reads the table builders make from one description of the world.
  *
- * @param  array{posts?: array<int, array<string, mixed>>, fields?: array<string, mixed>, objects?: array<string, mixed>, terms?: array<string, string>, thumbs?: array<int, int>}  $world
- *                                                                                                                                                                                          posts: id => slug, title, status (default publish), parent_title.
- *                                                                                                                                                                                          fields: "name|id" or "name" => value, read by get_field().
- *                                                                                                                                                                                          objects: "name|id" => value, read by get_field_object().
- *                                                                                                                                                                                          terms: "taxonomy:id" => name (a slug is the name in lower case with dashes).
- *                                                                                                                                                                                          thumbs: post id => thumbnail id.
+ * @param  array{posts?: array<int, array<string, mixed>>, fields?: array<string, mixed>, objects?: array<string, mixed>, terms?: array<string, string>, thumbs?: array<int, int>, meta?: array<string, mixed>}  $world
+ *                                                                                                                                                                                                                       posts: id => slug, title, status (default publish), parent_title.
+ *                                                                                                                                                                                                                       fields: "name|id" or "name" => value, read by get_field().
+ *                                                                                                                                                                                                                       objects: "name|id" => value, read by get_field_object().
+ *                                                                                                                                                                                                                       terms: "taxonomy:id" => name (a slug is the name in lower case with dashes).
+ *                                                                                                                                                                                                                       thumbs: post id => thumbnail id.
+ *                                                                                                                                                                                                                       meta: "key|id" => value, read by get_post_meta().
  */
 function gmb_world(array $world): void
 {
@@ -78,8 +79,10 @@ function gmb_world(array $world): void
     $objects = $world['objects'] ?? [];
     $terms = $world['terms'] ?? [];
     $thumbs = $world['thumbs'] ?? [];
+    $meta = $world['meta'] ?? [];
 
     when('get_field')->alias(static fn (string $name, mixed $post = false): mixed => $fields[$name.'|'.(is_scalar($post) ? (string) $post : '')] ?? $fields[$name] ?? null);
+    when('get_post_meta')->alias(static fn (int $id, string $key = '', bool $single = false): mixed => $meta[$key.'|'.$id] ?? '');
     when('get_field_object')->alias(static fn (string $name, mixed $post = false): mixed => $objects[$name.'|'.(is_scalar($post) ? (string) $post : '')] ?? false);
     when('get_post_field')->alias(static fn (string $field, int $id): string => (string) ($posts[$id]['slug'] ?? ''));
     when('get_the_title')->alias(static fn (int $id = 0): string => (string) ($posts[$id]['title'] ?? ''));
