@@ -1,6 +1,6 @@
 The queue runs a sync a couple of minutes after a profile is saved. To sync now, to check a silo without waiting, or to run the closing scan, use the WP-CLI command on the site.
 
-Written against v2.5.0.
+Written against v2.7.0.
 
 ## Steps
 
@@ -27,7 +27,7 @@ Written against v2.5.0.
    Done: 1 update
    ```
 
-   The columns are the store code, silo, mode, action and reason. The command exits `1` when any listing ends in review or error, when a create is held back by the daily budget (it prints when creates resume), when Google rate limits the run, when the credentials are missing, when another sync holds the run lock, when `--silo` names an unknown silo, when there is nothing to sync, when the post is not a published provider or location, when Google refuses the request (`Stopped: <message>`), or when neither or both of `--post` and `--all` is given (`Pass exactly one of --post=<id> or --all.`). Otherwise it exits `0`.
+   The columns are the store code, silo, mode, action and reason. A create held back by the daily budget or a create pause is counted as `held` in the last line, not as a create. The command exits `1` when any listing ends in review or error, when a create is held back by the daily budget (it prints when creates resume), when Google rate limits the run, when the credentials are missing, when another sync holds the run lock, when `--silo` names an unknown silo, when there is nothing to sync, when the post is not a published provider or location, when Google refuses the request (`Stopped: <message>`), or when neither or both of `--post` and `--all` is given (`Pass exactly one of --post=<id> or --all.`). Otherwise it exits `0`.
 
 5. **Run the closing scan now, if needed:**
 

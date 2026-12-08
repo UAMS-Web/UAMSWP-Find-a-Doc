@@ -1,6 +1,6 @@
 One entry per message or symptom, as it appears in the Business Profile Sync activity log, the WP-CLI output or the settings screen. Placeholders in angle brackets stand for the values the message carries.
 
-Written against v2.5.0.
+Written against v2.7.0.
 
 - [A credential shows Missing](#a-credential-shows-missing)
 - [A silo set to Live only runs dry runs](#a-silo-set-to-live-only-runs-dry-runs)
