@@ -36,7 +36,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** The line the footer carries: a release, or the unreleased default branch. */
-export const WRITTEN_AGAINST = /^Written against (?:v?(\d+)\.(\d+)\.(\d+)(?![\w-])|the (?:unreleased )?`?main`? branch\b)/gm
+export const WRITTEN_AGAINST = /^Written against (?:v?(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?![\w-]|\.\d)|the (?:unreleased )?`?main`? branch\b)/gm
 
 /**
  * Text a page keeps until someone writes it: the template's own instruction, and its name outside a link or path
@@ -44,19 +44,30 @@ export const WRITTEN_AGAINST = /^Written against (?:v?(\d+)\.(\d+)\.(\d+)(?![\w-
  */
 export const PLACEHOLDERS = [/replace\s+this\s+(?:paragraph|sentence|section|text|page|line)\b/i, /(?<![\w/-])addon[-_ ]?template/i]
 
-const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)(?:[-+][\w.+-]+)?$/
+const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:[-+][\w.+-]+)?$/
 
 /** A fenced code block, which can quote the marker or placeholder text as an example. */
 const FENCE = /^(?<fence>`{3,}|~{3,}).*\n[\s\S]*?^\k<fence>[ \t]*$/gm
 
-/** `vX.Y.Z` or `X.Y.Z` (a pre-release or build suffix is ignored) to [major, minor, patch], or undefined. */
+/**
+ * `vX.Y.Z` or `X.Y.Z`, or a four-segment `vX.Y.Z.W` (a fork that versions under its upstream release), to
+ * [major, minor, patch] or [major, minor, patch, fourth], or undefined. A pre-release or build suffix is ignored.
+ */
 export function parseVersion(text) {
     const match = SEMVER.exec(String(text).trim())
-    return match === null ? undefined : [Number(match[1]), Number(match[2]), Number(match[3])]
+    return match === null ? undefined : segments(match)
+}
+
+/** The three or four numbers a version match captured, from groups 1 to 4. */
+function segments(match) {
+    const numbers = [Number(match[1]), Number(match[2]), Number(match[3])]
+    if (match[4] !== undefined) numbers.push(Number(match[4]))
+    return numbers
 }
 
 function compare(a, b) {
-    for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i]
+    // A missing fourth segment counts as 0, so v1.7.30 sorts below v1.7.30.1.
+    for (let i = 0; i < 4; i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) - (b[i] ?? 0)
     return 0
 }
 
@@ -83,19 +94,20 @@ function writtenAgainstLines(text) {
 
 /**
  * The findings for the footer's text, or for a missing footer when `text` is undefined. `release` is
- * [major, minor, patch] or undefined; `tags` is the set of existing versions as "major.minor.patch" strings.
+ * [major, minor, patch], with a fourth segment where the release has one, or undefined; `tags` is the set of
+ * existing versions as "major.minor.patch" or "major.minor.patch.fourth" strings.
  */
 export function footerFindings(text, release, tags) {
     if (text === undefined) return [`${FOOTER}: missing; the footer carries the wiki's one "Written against" line`]
     const lines = writtenAgainstLines(text)
     const line = lines[0]
     if (lines.length === 0) {
-        return [`${FOOTER}: no "Written against" line (expected "Written against vX.Y.Z." or "Written against the unreleased \`main\` branch.", at the start of a line, outside a code block, with no pre-release suffix)`]
+        return [`${FOOTER}: no "Written against" line (expected "Written against vX.Y.Z." (or vX.Y.Z.W) or "Written against the unreleased \`main\` branch.", at the start of a line, outside a code block, with no pre-release suffix)`]
     }
     if (lines.length > 1) return [`${FOOTER}: ${lines.length} "Written against" lines; the footer carries exactly one`]
     const findings = []
     if (line[1] !== undefined) {
-        const named = [Number(line[1]), Number(line[2]), Number(line[3])]
+        const named = segments(line)
         const label = `v${named.join('.')}`
         if (!tags.has(named.join('.'))) findings.push(`${FOOTER}: names ${label}, which no release in the repository carries`)
         if (release !== undefined && (named[0] < release[0] || (named[0] === release[0] && named[1] < release[1]))) {
@@ -155,7 +167,8 @@ export function controlFailures() {
     if (count([['Home.md', '_Written against v1.2.0-rc1._\n']], footer) !== 1) failed.push('a page repeating the line in another form was not flagged once')
     if (count(page, footer, release, tags, [['_Sidebar.md', 'Written against v1.3.0.\n\nReplace this paragraph.\n']]) !== 1) failed.push('a sidebar repeating the line was not flagged once, or was read for template text')
     if (count([['Home.md', 'Replace this paragraph.\n']], footer) !== 1) failed.push('template text was not flagged once')
-    if (parseVersion('v1.2.3')?.join('.') !== '1.2.3' || parseVersion('main') !== undefined) failed.push('a version was read wrongly')
+    if (parseVersion('v1.2.3')?.join('.') !== '1.2.3' || parseVersion('v1.7.30.1')?.join('.') !== '1.7.30.1' || parseVersion('main') !== undefined) failed.push('a version was read wrongly')
+    if (count(page, 'Written against v1.7.30.1.\n', [1, 7, 30, 1], new Set(['1.7.30.1'])) !== 0) failed.push('a footer naming a four-segment release was flagged')
     return failed
 }
 
@@ -183,7 +196,7 @@ function parseArguments(args) {
 }
 
 /** A release tag: a plain version, so a pre-release tag is not a release a page may name. */
-const RELEASE_TAG = /^v?\d+\.\d+\.\d+$/
+const RELEASE_TAG = /^v?\d+\.\d+\.\d+(?:\.\d+)?$/
 
 export function main(args, { out = console.log } = {}) {
     const parsed = parseArguments(args)

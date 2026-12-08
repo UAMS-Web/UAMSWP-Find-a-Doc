@@ -122,7 +122,7 @@ These patterns come from the example wikis that read well (NullAway, Sniffnet) a
 `scripts/check-wiki-current.mjs` (UAMS-Web/uams-claude-skills#910) fails a publish run when the wiki is behind the release or still holds template text. It reads `docs/wiki/_Footer.md` for the release line, and fails when the footer:
 
 - is missing, has no `Written against` line (`Written against vX.Y.Z.`, or ``Written against the unreleased `main` branch.``), or has more than one;
-- names a version whose major.minor is older than the release, so a patch release forces no edit;
+- names a version whose major.minor is older than the release, so a patch release forces no edit (a four-segment `vX.Y.Z.W`, which a fork versioning under its upstream release uses, is read whole in `--release`, `--tags` and the footer, and compared the same way: UAMS-Web/uams-claude-skills#1108);
 - names a version that no release in the repository carries.
 
 It reads every other `.md` page except those whose names start with `_` (the sidebar), and fails when a page:
