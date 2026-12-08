@@ -44,9 +44,14 @@ const UAMSWP_DEAD_LINKS_RUN_OPTION = 'uamswp_fad_dead_links_run';
 
 const UAMSWP_DEAD_LINKS_ROWS_OPTION = 'uamswp_fad_dead_links_rows';
 
-const UAMSWP_DEAD_LINKS_BATCH = 25;
+// These two are defined, not declared with const: a top-level const initializer has no executable line in the
+// coverage report, so a mutant of its value reads as uncovered however well the tests pin it.
 
-const UAMSWP_DEAD_LINKS_FORMAT = 2;
+/** How many posts one scan, removal or undo step reads or writes before it hands back to the browser. */
+define('UAMSWP_DEAD_LINKS_BATCH', 25);
+
+/** The stored run's layout version; a run stored in another version is read as no run. */
+define('UAMSWP_DEAD_LINKS_FORMAT', 2);
 
 /**
  * The link fields to read.
