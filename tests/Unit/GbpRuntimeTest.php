@@ -668,6 +668,21 @@ final class GbpRuntimeTest extends UnitTestCase
         $this->assertLessThanOrEqual(time(), $stored['since']);
     }
 
+    public function test_a_stored_start_of_one_second_is_kept(): void
+    {
+        $store = ['uamswp_fad_gbp_run_counts' => ['since' => 1, 'counts' => []]];
+        when('get_option')->alias(fn (string $name, $default = false) => $store[$name] ?? $default);
+        when('update_option')->alias(function (string $name, $value) use (&$store): bool {
+            $store[$name] = $value;
+
+            return true;
+        });
+
+        uamswp_fad_gbp_log(['silo' => 'uams', 'mode' => 'live', 'action' => 'update', 'reason' => 'x']);
+
+        $this->assertSame(1, $store['uamswp_fad_gbp_run_counts']['since']);
+    }
+
     public function test_the_run_totals_keep_their_start_and_tolerate_a_stored_value_that_is_not_a_list(): void
     {
         $store = ['uamswp_fad_gbp_run_counts' => ['since' => 1_700_000_000, 'counts' => 'junk']];

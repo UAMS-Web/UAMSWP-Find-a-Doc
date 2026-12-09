@@ -133,12 +133,13 @@ function uamswp_fad_gbp_render_run_counts(array $stored, array $labels): void
         </thead>
         <tbody>
         <?php foreach ($counts as $silo => $modes) { ?>
+            <?php $silo = uamswp_fad_str($silo); ?>
             <?php foreach (uamswp_fad_arr($modes) as $mode => $by_outcome) { ?>
                 <tr>
-                    <td><?php echo esc_html($labels[$silo] ?? ((string) $silo === '' ? 'No silo' : (string) $silo)); ?></td>
-                    <td><?php echo esc_html((string) $mode); ?></td>
+                    <td><?php echo esc_html($labels[$silo] ?? ($silo === '' ? 'No silo' : $silo)); ?></td>
+                    <td><?php echo esc_html(uamswp_fad_str($mode)); ?></td>
                     <?php foreach ($outcomes as $outcome) { ?>
-                        <td><?php echo esc_html((string) uamswp_fad_int(uamswp_fad_arr($by_outcome)[$outcome] ?? null)); ?></td>
+                        <td><?php echo esc_html(uamswp_fad_str(uamswp_fad_int(uamswp_fad_arr($by_outcome)[$outcome] ?? null))); ?></td>
                     <?php } ?>
                 </tr>
             <?php } ?>

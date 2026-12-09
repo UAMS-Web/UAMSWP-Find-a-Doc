@@ -319,7 +319,8 @@ test('the run totals print each silo and mode with a count for every outcome', f
         ->toContain('<tr><td>Arkansas Children&#039;s</td><td>dry-run</td><td>0</td><td>7</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
         ->toContain('<tr><td>No silo</td><td>n/a</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2</td></tr>')
         ->toContain('<tr><td>new-silo</td><td>live</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>')
-        ->toContain('[nonce uamswp_fad_gbp_reset_counts]');
+        ->toContain('[nonce uamswp_fad_gbp_reset_counts]')
+        ->toContain('[button '.json_encode(['Reset run totals', 'secondary']).']');
 });
 
 test('the run totals say so when nothing has been counted, and a notice follows a reset', function (): void {
