@@ -644,6 +644,7 @@ final class GbpQuotaTest extends UnitTestCase
     public function test_a_post_whose_retries_give_up_is_still_queued_for_its_held_create(): void
     {
         $reset = $this->utc('2026-11-04 08:00:00');
+        when('get_the_title')->justReturn('Dr Example');
         $this->transients['uamswp_fad_gbp_attempts_77'] = UAMSWP_FAD_GBP_MAX_ATTEMPTS;
         uamswp_fad_gbp_finish_run(77, [
             ['action' => 'error', 'reason' => 'Google API POST failed (429): slow', 'retryable' => true],

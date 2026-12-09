@@ -185,6 +185,12 @@ test('a skipped attribute list that is not a list prints as one value', function
     expect(gbp_screen_squeeze(gbp_screen()))->toContain('<small>Not taken by this listing: has_restroom</small>');
 });
 
+test('an entry for a whole post names the post and escapes its title', function (): void {
+    gbp_screen_world(['uamswp_fad_gbp_log' => [['action' => 'error', 'reason' => 'Google API GET failed (503): down', 'post_title' => 'Dr <b>Example</b>']]]);
+
+    expect(gbp_screen_squeeze(gbp_screen()))->toContain('Google API GET failed (503): down <br><small>For: Dr &lt;b&gt;Example&lt;/b&gt;</small>');
+});
+
 test('an entry with nothing but an action prints empty cells and no detail lines', function (): void {
     gbp_screen_world(['uamswp_fad_gbp_log' => [['action' => 'skip']]]);
 
