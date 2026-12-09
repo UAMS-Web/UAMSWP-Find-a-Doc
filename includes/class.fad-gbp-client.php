@@ -371,11 +371,11 @@ final class UAMSWP_FAD_GBP_Client
             $query = ['parent' => $location, 'pageSize' => 200] + ($page === '' ? [] : ['pageToken' => $page]);
             $data = $this->request('GET', self::INFO_URL.'/attributes', $query);
 
-            foreach ((array) ($data['attributeMetadata'] ?? []) as $metadata) {
+            foreach (uamswp_fad_arr($data['attributeMetadata'] ?? null) as $metadata) {
                 $metadata = uamswp_fad_arr($metadata);
 
-                if (($metadata['valueType'] ?? '') === 'BOOL' && empty($metadata['deprecated'])) {
-                    $names[] = uamswp_fad_str(preg_replace('#^attributes/#', '', uamswp_fad_str($metadata['parent'] ?? '')));
+                if (uamswp_fad_str($metadata['valueType'] ?? null) === 'BOOL' && empty($metadata['deprecated'])) {
+                    $names[] = uamswp_fad_str(preg_replace('#^attributes/#', '', uamswp_fad_str($metadata['parent'] ?? null)));
                 }
             }
 

@@ -310,7 +310,24 @@ final class GbpClientTest extends UnitTestCase
         $this->assertSame(['has_restroom'], $client->available_attributes('locations/7'));
         $this->assertSame('GET', $this->calls[1]['method']);
         $this->assertStringContainsString('/v1/attributes?', $this->calls[1]['url']);
-        $this->assertSame('locations/7', $this->query($this->calls[1]['url'])['parent']);
+        $this->assertSame(['parent' => 'locations/7', 'pageSize' => '200'], $this->query($this->calls[1]['url']));
+    }
+
+    public function test_available_attributes_ignore_a_response_that_is_not_a_list_of_attributes(): void
+    {
+        $client = $this->client([[200, ['attributeMetadata' => 'junk']]]);
+
+        $this->assertSame([], $client->available_attributes('locations/7'));
+    }
+
+    public function test_an_attribute_with_no_type_is_skipped_and_one_with_no_name_reads_as_empty(): void
+    {
+        $client = $this->client([[200, ['attributeMetadata' => [
+            ['parent' => 'attributes/untyped'],
+            ['valueType' => 'BOOL'],
+        ]]]]);
+
+        $this->assertSame([''], $client->available_attributes('locations/7'));
     }
 
     public function test_the_available_attributes_follow_every_page(): void
@@ -321,7 +338,7 @@ final class GbpClientTest extends UnitTestCase
         ]);
 
         $this->assertSame(['a', 'b'], $client->available_attributes('locations/7'));
-        $this->assertSame('p2', $this->query($this->calls[2]['url'])['pageToken']);
+        $this->assertSame(['parent' => 'locations/7', 'pageSize' => '200', 'pageToken' => 'p2'], $this->query($this->calls[2]['url']));
     }
 
     public function test_a_location_with_no_available_attributes_reads_as_empty(): void

@@ -173,6 +173,12 @@ test('attributes left out because the listing does not take them are named after
     expect(gbp_screen_squeeze(gbp_screen()))->toContain('<br><small>Attributes: a</small><br><small>Not taken by this listing: has_video_visits, has_restroom</small><br><small>No Google category for: Podiatry</small>');
 });
 
+test('a skipped attribute list that holds a list prints it as empty rather than as Array', function (): void {
+    gbp_screen_world(['uamswp_fad_gbp_log' => [gbp_screen_entry(['attributes_skipped' => [['nested'], 'has_restroom']])]]);
+
+    expect(gbp_screen_squeeze(gbp_screen()))->toContain('<small>Not taken by this listing: , has_restroom</small>');
+});
+
 test('a skipped attribute list that is not a list prints as one value', function (): void {
     gbp_screen_world(['uamswp_fad_gbp_log' => [gbp_screen_entry(['attributes_skipped' => 'has_restroom'])]]);
 
