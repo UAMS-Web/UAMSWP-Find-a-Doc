@@ -137,6 +137,9 @@ function uamswp_fad_gbp_render_entries(array $entries): void
                     <?php if (! empty($entry['attributes'])) { ?>
                         <br><small>Attributes: <?php echo esc_html(implode(', ', array_map(uamswp_fad_str(...), (array) $entry['attributes']))); ?></small>
                     <?php } ?>
+                    <?php if (! empty($entry['attributes_skipped'])) { ?>
+                        <br><small>Not taken by this listing: <?php echo esc_html(implode(', ', array_map(uamswp_fad_str(...), (array) $entry['attributes_skipped']))); ?></small>
+                    <?php } ?>
                     <?php if (! empty($entry['unresolved_categories'])) { ?>
                         <br><small>No Google category for: <?php echo esc_html(implode(', ', array_map(uamswp_fad_str(...), (array) $entry['unresolved_categories']))); ?></small>
                     <?php } ?>

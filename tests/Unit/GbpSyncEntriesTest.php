@@ -19,6 +19,9 @@ final class GbpSyncEntriesClient
     /** @var array<string, bool> */
     public array $live_attributes = [];
 
+    /** @var array<int, string> The attributes the fake listing takes. */
+    public array $available = ['a', 'b'];
+
     public ?RuntimeException $fail_attributes_read = null;
 
     public ?RuntimeException $fail_attributes_write = null;
@@ -32,6 +35,16 @@ final class GbpSyncEntriesClient
 
     /** @var array<string, mixed> */
     public array $created = ['name' => 'locations/new'];
+
+    /**
+     * @return array<int, string>
+     */
+    public function available_attributes(string $location): array
+    {
+        $this->calls[] = ['available_attributes', $location];
+
+        return $this->available;
+    }
 
     /**
      * @return array<string, bool>
@@ -268,6 +281,7 @@ test('a create sets the attributes and sends every photo of the new listing', fu
     expect($entry['reason'])->toBe('Created')
         ->and($entry['photos_sent_now'])->toBe(['https://x/logo.jpg', 'https://x/cover.jpg'])
         ->and(array_slice($client->calls, 1))->toBe([
+            ['available_attributes', 'locations/new'],
             ['update_attributes', 'locations/new', ['a' => true]],
             ['upload_photo', 'accounts/up', 'locations/new', 'LOGO', 'https://x/logo.jpg'],
             ['upload_photo', 'accounts/up', 'locations/new', 'COVER', 'https://x/cover.jpg'],
@@ -497,7 +511,7 @@ test("an update writes only the attributes that differ from the listing's", func
 
     expect($entry['reason'])->toBe('Updated')
         ->and($entry['attributes'])->toBe(['b'])
-        ->and($client->calls)->toBe([['attributes', 'locations/1'], ['update_attributes', 'locations/1', ['b' => false]]]);
+        ->and($client->calls)->toBe([['attributes', 'locations/1'], ['available_attributes', 'locations/1'], ['update_attributes', 'locations/1', ['b' => false]]]);
 });
 
 test('an update whose live attributes cannot be read is an error', function (): void {
