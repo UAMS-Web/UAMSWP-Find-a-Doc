@@ -118,15 +118,10 @@ function uamswp_fad_gbp_render_run_counts(array $stored, array $labels): void
 {
     $outcomes = ['create', 'update', 'noop', 'hold', 'skip', 'review', 'error'];
     $counts = uamswp_fad_arr($stored['counts'] ?? null);
-
-    if ($counts === []) {
-        echo '<p>Nothing counted yet.</p>';
-
-        return;
-    }
+    $since = uamswp_fad_int($stored['since'] ?? null);
 
     ?>
-    <p>Counted since <?php echo esc_html(gmdate('Y-m-d H:i', uamswp_fad_int($stored['since'] ?? null))); ?> UTC. A hold is a create held back by the daily budget.</p>
+    <p><?php echo $since > 0 ? 'Counted since '.esc_html(gmdate('Y-m-d H:i', $since)).' UTC.' : 'Nothing counted yet.'; ?> A hold is a create held back by the daily budget.</p>
     <table class="widefat striped" style="max-width:48rem">
         <thead>
             <tr><th>Silo</th><th>Mode</th><?php foreach ($outcomes as $outcome) { ?><th><?php echo esc_html($outcome); ?></th><?php } ?></tr>
@@ -143,6 +138,13 @@ function uamswp_fad_gbp_render_run_counts(array $stored, array $labels): void
                     <?php } ?>
                 </tr>
             <?php } ?>
+        <?php } ?>
+        <?php foreach (array_diff_key($labels, $counts) as $label) { ?>
+            <tr>
+                <td><?php echo esc_html($label); ?></td>
+                <td>-</td>
+                <?php echo str_repeat('<td>0</td>', count($outcomes)); ?>
+            </tr>
         <?php } ?>
         </tbody>
     </table>

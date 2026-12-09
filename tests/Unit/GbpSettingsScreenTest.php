@@ -222,7 +222,8 @@ test('the recent activity shows the newest 100 entries', function (): void {
 
     $html = gbp_screen();
 
-    expect(substr_count($html, '<tr>') - 3 - 3 - 1)->toBe(100)
+    // Besides the activity rows: three header rows, three silo rows, one more, and the run totals' header and three zero rows.
+    expect(substr_count($html, '<tr>') - 3 - 3 - 1 - 4)->toBe(100)
         ->and($html)->toContain('<code>P-1</code>')
         ->toContain('<code>P-100</code>')
         ->not->toContain('<code>P-101</code>');
@@ -337,6 +338,8 @@ test('the run totals print each silo and mode with a count for every outcome', f
         ->toContain('<tr><td>Arkansas Children&#039;s</td><td>dry-run</td><td>0</td><td>7</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
         ->toContain('<tr><td>No silo</td><td>n/a</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2</td></tr>')
         ->toContain('<tr><td>new-silo</td><td>live</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>')
+        ->toContain('<tr><td>Baptist Health</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
+        ->not->toContain('<tr><td>UAMS</td><td>-</td>')
         ->toContain('[nonce uamswp_fad_gbp_reset_counts]')
         ->toContain('[button '.json_encode(['Reset run totals', 'secondary']).']');
 });
@@ -348,8 +351,18 @@ test('the run totals say so when nothing has been counted, and a notice follows 
     $html = gbp_screen_squeeze(gbp_screen());
     $_GET = [];
 
-    expect($html)->toContain('<p>Nothing counted yet.</p>')
+    expect($html)->toContain('<p>Nothing counted yet. A hold is a create held back by the daily budget.</p>')
+        ->toContain('<tr><td>UAMS</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
+        ->toContain('<tr><td>Arkansas Children&#039;s</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
+        ->toContain('<tr><td>Baptist Health</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
         ->toContain('Run totals reset.');
+});
+
+test('a run total that started one second after the epoch still says when it started', function (): void {
+    gbp_screen_world(['uamswp_fad_gbp_run_counts' => ['since' => 1, 'counts' => ['uams' => ['live' => ['update' => 1]]]]]);
+
+    expect(gbp_screen_squeeze(gbp_screen()))->toContain('Counted since 1970-01-01 00:00 UTC.')
+        ->not->toContain('Nothing counted yet.');
 });
 
 test('a run total that is not a list of modes or outcomes counts as zero', function (): void {
