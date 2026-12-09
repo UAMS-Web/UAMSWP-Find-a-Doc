@@ -288,8 +288,9 @@ final class UAMSWP_FAD_GBP_Client
     /**
      * Create a listing in an account group.
      *
-     * The request id is derived from the store code, so a retry of the same creation is
-     * recognized by Google as the same request rather than a second listing.
+     * Each call sends its own request id. A fixed id per store code made Google answer a repeat of a failed
+     * create with the same failure every time, so a retry could never succeed (#1586). The protection against
+     * a second listing is the sync's lookup by store code, which runs before every create.
      *
      * @param  string  $account  The account group, `accounts/123`.
      * @param  array<string, mixed>  $fields  Field values keyed by Business Profile field name.
@@ -298,7 +299,7 @@ final class UAMSWP_FAD_GBP_Client
     public function create(string $account, array $fields, string $store_code, bool $validate_only = false): array
     {
         return $this->request('POST', self::INFO_URL.'/'.$account.'/locations', array_filter([
-            'requestId' => 'uamswp-'.substr(sha1($store_code), 0, 32),
+            'requestId' => 'uamswp-'.bin2hex(random_bytes(16)),
             'validateOnly' => $validate_only ? 'true' : '',
         ]), $fields + ['storeCode' => $store_code, 'languageCode' => 'en']);
     }
