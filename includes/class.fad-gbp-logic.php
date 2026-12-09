@@ -432,11 +432,37 @@ class UAMSWP_FAD_GBP_Logic
                 ];
 
             case 'profile':
-                return ['description' => trim(uamswp_fad_str(($fields['description'] ?? '')))];
+                return ['description' => self::collapse_whitespace(uamswp_fad_str(($fields['description'] ?? '')))];
+
+            case 'title':
+                return is_string($value) ? self::collapse_whitespace($value) : $value;
 
             default:
                 return is_string($value) ? trim($value) : $value;
         }
+
+    }
+
+    /**
+     * Collapse every run of whitespace to one plain space and trim the ends.
+     *
+     * Google stores a title or description with its whitespace collapsed, so a non-breaking space,
+     * a double space or a tab in the source text never equals what the listing returns. Whitespace
+     * here is the ASCII set plus the Unicode separators (`\p{Z}`), in any combination. A zero-width
+     * space is not whitespace to the expression and is left alone.
+     *
+     * @param  string  $text  A title or description.
+     * @return string The text with each whitespace run reduced to one space and no leading or trailing space.
+     */
+    private static function collapse_whitespace(string $text): string
+    {
+
+        $collapsed = preg_replace('/[\s\p{Z}]+/u', ' ', $text);
+
+        // Text that is not valid UTF-8 cannot be matched as Unicode; collapse the ASCII whitespace only.
+        $collapsed ??= preg_replace('/\s+/', ' ', $text) ?? $text;
+
+        return trim($collapsed);
 
     }
 
