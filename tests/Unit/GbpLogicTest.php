@@ -373,6 +373,12 @@ final class GbpLogicTest extends UnitTestCase
         $this->assertSame(['websiteUri'], array_keys(UAMSWP_FAD_GBP_Logic::changed_fields(['websiteUri' => 'https://example.test/a  b'], ['websiteUri' => 'https://example.test/a b'])));
     }
 
+    public function test_whitespace_around_the_ends_of_another_field_is_not_a_change(): void
+    {
+        $this->assertSame([], UAMSWP_FAD_GBP_Logic::changed_fields(['websiteUri' => "  https://example.test/a\t\n"], ['websiteUri' => 'https://example.test/a']));
+        $this->assertSame([], UAMSWP_FAD_GBP_Logic::changed_fields(['websiteUri' => 'https://example.test/a'], ['websiteUri' => " https://example.test/a \n"]));
+    }
+
     public function test_a_field_the_row_does_not_carry_is_never_touched(): void
     {
         $live = $this->live();
