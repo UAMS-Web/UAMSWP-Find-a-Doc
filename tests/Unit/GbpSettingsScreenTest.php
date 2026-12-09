@@ -275,6 +275,7 @@ test('the screen is added under Find-a-Doc Settings for administrators, and its 
             ['admin_menu', 'uamswp_fad_gbp_add_settings_page', 110],
             ['admin_post_uamswp_fad_gbp_save_modes', 'uamswp_fad_gbp_save_modes'],
             ['admin_post_uamswp_fad_gbp_queue_all', 'uamswp_fad_gbp_queue_all_action'],
+            ['admin_post_uamswp_fad_gbp_reset_counts', 'uamswp_fad_gbp_reset_counts_action'],
         ]);
 });
 
@@ -289,7 +290,74 @@ test('a save or a queue from a user who cannot manage options dies with a 403 na
 })->with([
     'save' => ['uamswp_fad_gbp_save_modes', 'You do not have permission to change these settings.'],
     'queue' => ['uamswp_fad_gbp_queue_all_action', 'You do not have permission to run this sync.'],
+    'reset' => ['uamswp_fad_gbp_reset_counts_action', 'You do not have permission to reset these totals.'],
 ]);
+
+test('resetting the run totals deletes them, returns to the screen and ends the request by default', function (): void {
+    $deleted = [];
+    $redirected = [];
+    when('current_user_can')->justReturn(true);
+    when('check_admin_referer')->alias(static function (string $action) use (&$deleted): int {
+        $deleted[] = 'nonce:'.$action;
+
+        return 1;
+    });
+    when('delete_option')->alias(static function (string $name) use (&$deleted): bool {
+        $deleted[] = $name;
+
+        return true;
+    });
+    when('admin_url')->alias(static fn (string $path = ''): string => 'https://example.test/wp-admin/'.$path);
+    when('add_query_arg')->alias(static fn (string $key, mixed $value, string $url): string => $url.'&'.$key.'='.$value);
+    when('wp_safe_redirect')->alias(static function (string $url) use (&$redirected): bool {
+        $redirected[] = $url;
+
+        return true;
+    });
+
+    expect(fn () => uamswp_fad_gbp_reset_counts_action())->toThrow(ExitCalled::class)
+        ->and($deleted)->toBe(['nonce:uamswp_fad_gbp_reset_counts', 'uamswp_fad_gbp_run_counts'])
+        ->and($redirected)->toBe(['https://example.test/wp-admin/admin.php?page=uamswp-fad-gbp&counts_reset=1']);
+});
+
+test('the run totals print each silo and mode with a count for every outcome', function (): void {
+    gbp_screen_world(['uamswp_fad_gbp_run_counts' => ['since' => 1_700_000_000, 'counts' => [
+        'uams' => ['live' => ['create' => 3, 'update' => 40, 'hold' => 2, 'error' => 1]],
+        'arkansas-childrens' => ['dry-run' => ['update' => 7]],
+        '' => ['n/a' => ['error' => 2]],
+        'new-silo' => ['live' => ['skip' => 1]],
+    ]]]);
+
+    $html = gbp_screen_squeeze(gbp_screen());
+
+    expect($html)->toContain('<h2>Run totals</h2>')
+        ->toContain('Counted since 2023-11-14 22:13 UTC.')
+        ->toContain('<thead><tr><th>Silo</th><th>Mode</th><th>create</th><th>update</th><th>noop</th><th>hold</th><th>skip</th><th>review</th><th>error</th></tr></thead>')
+        ->toContain('<tr><td>UAMS</td><td>live</td><td>3</td><td>40</td><td>0</td><td>2</td><td>0</td><td>0</td><td>1</td></tr>')
+        ->toContain('<tr><td>Arkansas Children&#039;s</td><td>dry-run</td><td>0</td><td>7</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
+        ->toContain('<tr><td>No silo</td><td>n/a</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2</td></tr>')
+        ->toContain('<tr><td>new-silo</td><td>live</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>')
+        ->toContain('[nonce uamswp_fad_gbp_reset_counts]')
+        ->toContain('[button '.json_encode(['Reset run totals', 'secondary']).']');
+});
+
+test('the run totals say so when nothing has been counted, and a notice follows a reset', function (): void {
+    gbp_screen_world();
+    $_GET = ['counts_reset' => '1'];
+
+    $html = gbp_screen_squeeze(gbp_screen());
+    $_GET = [];
+
+    expect($html)->toContain('<p>Nothing counted yet.</p>')
+        ->toContain('Run totals reset.');
+});
+
+test('a run total that is not a list of modes or outcomes counts as zero', function (): void {
+    gbp_screen_world(['uamswp_fad_gbp_run_counts' => ['since' => 1_700_000_000, 'counts' => ['uams' => ['live' => 'junk', 'dry-run' => ['update' => 'x']], 'baptist-health' => 'junk']]]);
+
+    expect(gbp_screen_squeeze(gbp_screen()))->toContain('<tr><td>UAMS</td><td>live</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
+        ->toContain('<tr><td>UAMS</td><td>dry-run</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>');
+});
 
 test('a save with no modes posted puts every silo in dry-run, and both handlers end the request by default', function (): void {
     $saved = [];

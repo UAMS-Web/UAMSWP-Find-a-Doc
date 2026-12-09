@@ -858,6 +858,39 @@ class UAMSWP_FAD_GBP_Logic
     }
 
     /**
+     * What a log entry counts as in the run totals: a create held back by the daily budget is a hold, and
+     * anything else is its action.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    public static function outcome(array $entry): string
+    {
+        return isset($entry['defer_until']) ? 'hold' : uamswp_fad_str($entry['action'] ?? null);
+    }
+
+    /**
+     * The run totals after one more log entry, by silo, mode and outcome.
+     *
+     * The activity log keeps only its last entries, so a long run overwrites its own start. These totals are
+     * kept apart from it and grow by one per entry. An entry with no silo is counted under an empty silo.
+     *
+     * @param  array<string, mixed>  $counts  Silo => mode => outcome => count.
+     * @param  array<string, mixed>  $entry  A log entry.
+     * @return array<string, array<string, array<string, int>>>
+     */
+    public static function count_entry(array $counts, array $entry): array
+    {
+        $silo = uamswp_fad_str($entry['silo'] ?? null);
+        $mode = uamswp_fad_str($entry['mode'] ?? null);
+        $outcome = self::outcome($entry);
+
+        /** @var array<string, array<string, array<string, int>>> $counts */
+        $counts[$silo][$mode][$outcome] = uamswp_fad_int($counts[$silo][$mode][$outcome] ?? null) + 1;
+
+        return $counts;
+    }
+
+    /**
      * Text with the white space around it removed, non-breaking spaces included.
      *
      * A cell the site fills with a non-breaking space or two reads as text to `trim()`, and Google rejects a
