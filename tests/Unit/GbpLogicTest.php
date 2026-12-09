@@ -102,6 +102,28 @@ final class GbpLogicTest extends UnitTestCase
         ];
     }
 
+    public function test_a_cell_of_only_non_breaking_spaces_is_left_out_and_text_is_trimmed_of_them(): void
+    {
+        $row = $this->row();
+        $row[17] = "\u{00A0} \u{00A0}";
+        $row[1] = "\u{00A0}UAMS Health - Jane Doe &nbsp;";
+        $row[13] = '&nbsp;';
+
+        $fields = UAMSWP_FAD_GBP_Logic::fields_from_row($row, self::CATEGORIES);
+
+        $this->assertArrayNotHasKey('profile', $fields);
+        $this->assertArrayNotHasKey('phoneNumbers', $fields);
+        $this->assertSame('UAMS Health - Jane Doe', $fields['title']);
+    }
+
+    public function test_trim_text_removes_plain_and_non_breaking_white_space_from_both_ends_only(): void
+    {
+        $this->assertSame('a b', UAMSWP_FAD_GBP_Logic::trim_text("\u{00A0}\t a b \n\u{00A0}"));
+        $this->assertSame('', UAMSWP_FAD_GBP_Logic::trim_text("\u{00A0} \u{00A0}"));
+        $this->assertSame("a\u{00A0}b", UAMSWP_FAD_GBP_Logic::trim_text("a\u{00A0}b"));
+        $this->assertSame("a\xFF", UAMSWP_FAD_GBP_Logic::trim_text("a\xFF "), 'invalid UTF-8 falls back to a plain trim');
+    }
+
     public function test_fields_from_row_maps_every_owned_field(): void
     {
         $fields = UAMSWP_FAD_GBP_Logic::fields_from_row($this->row(), self::CATEGORIES);
