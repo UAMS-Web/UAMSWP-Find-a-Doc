@@ -268,6 +268,117 @@ final class GbpLogicTest extends UnitTestCase
         $this->assertSame([], UAMSWP_FAD_GBP_Logic::changed_fields($desired, $live));
     }
 
+    /**
+     * Every whitespace character the comparison collapses: the ASCII set and the Unicode separators.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function whitespace_characters(): array
+    {
+        return [
+            'plain space' => [' '],
+            'tab' => ["\t"],
+            'line feed' => ["\n"],
+            'carriage return' => ["\r"],
+            'form feed' => ["\f"],
+            'non-breaking space' => ["\u{00A0}"],
+            'narrow non-breaking space' => ["\u{202F}"],
+            'thin space' => ["\u{2009}"],
+            'em space' => ["\u{2003}"],
+            'ideographic space' => ["\u{3000}"],
+            'line separator' => ["\u{2028}"],
+            'paragraph separator' => ["\u{2029}"],
+        ];
+    }
+
+    /**
+     * Each character alone, doubled, and mixed with a plain space on either side.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function whitespace_runs(): array
+    {
+        $runs = [];
+
+        foreach (self::whitespace_characters() as $name => [$character]) {
+            $runs[$name.', alone'] = [$character];
+            $runs[$name.', doubled'] = [$character.$character];
+            $runs[$name.', after a plain space'] = [' '.$character];
+            $runs[$name.', before a plain space'] = [$character.' '];
+        }
+
+        $runs['a CRLF paragraph break'] = ["\r\n\r\n"];
+        $runs['three mixed characters'] = [" \u{00A0} "];
+
+        return $runs;
+    }
+
+    #[DataProvider('whitespace_runs')]
+    public function test_a_whitespace_run_in_the_title_is_not_a_change(string $run): void
+    {
+        $desired = ['title' => "Arkansas Children's - Jane".$run.'Doe, M.D.'];
+        $live = ['title' => "Arkansas Children's - Jane Doe, M.D."];
+
+        $this->assertSame([], UAMSWP_FAD_GBP_Logic::changed_fields($desired, $live));
+    }
+
+    #[DataProvider('whitespace_runs')]
+    public function test_a_whitespace_run_in_the_description_is_not_a_change(string $run): void
+    {
+        $desired = ['profile' => ['description' => 'She served as the'.$run.'chief of the section.']];
+        $live = ['profile' => ['description' => 'She served as the chief of the section.']];
+
+        $this->assertSame([], UAMSWP_FAD_GBP_Logic::changed_fields($desired, $live));
+    }
+
+    public function test_whitespace_around_the_ends_is_not_a_change(): void
+    {
+        $desired = ['title' => "\u{00A0} Jane Doe\u{00A0}", 'profile' => ['description' => "\n A short bio.\u{2003}"]];
+        $live = ['title' => 'Jane Doe', 'profile' => ['description' => 'A short bio.']];
+
+        $this->assertSame([], UAMSWP_FAD_GBP_Logic::changed_fields($desired, $live));
+    }
+
+    public function test_a_changed_word_is_still_a_change_in_the_title_and_the_description(): void
+    {
+        $desired = ['title' => "Jane\u{00A0}Roe", 'profile' => ['description' => "A  longer\u{00A0}bio."]];
+        $live = ['title' => 'Jane Doe', 'profile' => ['description' => 'A longer biography.']];
+
+        $this->assertSame(['title', 'profile'], array_keys(UAMSWP_FAD_GBP_Logic::changed_fields($desired, $live)));
+    }
+
+    public function test_a_missing_space_is_still_a_change(): void
+    {
+        // Collapsing joins nothing: "Jane Doe" and "JaneDoe" differ.
+        $this->assertSame(['title'], array_keys(UAMSWP_FAD_GBP_Logic::changed_fields(['title' => 'JaneDoe'], ['title' => 'Jane Doe'])));
+    }
+
+    public function test_a_zero_width_space_is_not_whitespace_and_is_still_a_change(): void
+    {
+        // U+200B is not whitespace to the expression, so text that differs only by one is a change.
+        $this->assertSame(['title'], array_keys(UAMSWP_FAD_GBP_Logic::changed_fields(['title' => "Jane\u{200B}Doe"], ['title' => 'JaneDoe'])));
+    }
+
+    public function test_text_that_is_not_valid_utf8_still_collapses_the_ascii_whitespace(): void
+    {
+        $desired = ['title' => "Jane\xFF  Doe", 'profile' => ['description' => "Bio\xFF\t\tmore"]];
+        $live = ['title' => "Jane\xFF Doe", 'profile' => ['description' => "Bio\xFF more"]];
+
+        $this->assertSame([], UAMSWP_FAD_GBP_Logic::changed_fields($desired, $live));
+    }
+
+    public function test_other_fields_still_compare_after_a_trim_only(): void
+    {
+        // The website address is not title or description text: whitespace inside it is a real difference.
+        $this->assertSame(['websiteUri'], array_keys(UAMSWP_FAD_GBP_Logic::changed_fields(['websiteUri' => 'https://example.test/a  b'], ['websiteUri' => 'https://example.test/a b'])));
+    }
+
+    public function test_whitespace_around_the_ends_of_another_field_is_not_a_change(): void
+    {
+        $this->assertSame([], UAMSWP_FAD_GBP_Logic::changed_fields(['websiteUri' => "  https://example.test/a\t\n"], ['websiteUri' => 'https://example.test/a']));
+        $this->assertSame([], UAMSWP_FAD_GBP_Logic::changed_fields(['websiteUri' => 'https://example.test/a'], ['websiteUri' => " https://example.test/a \n"]));
+    }
+
     public function test_a_field_the_row_does_not_carry_is_never_touched(): void
     {
         $live = $this->live();
