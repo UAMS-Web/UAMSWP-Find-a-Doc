@@ -314,14 +314,15 @@ final class UAMSWP_FAD_GBP_Sync
         }
 
         $sent = [];
+        $present = [];
 
         try {
-            $this->send_photos($account, uamswp_fad_str($listing['name']), $photos, $sent);
+            $this->send_photos($account, uamswp_fad_str($listing['name']), $photos, $sent, true, $present);
         } catch (RuntimeException $runtimeException) {
-            return $this->failure($runtimeException) + ['photos_sent_now' => $sent] + $entry;
+            return $this->failure($runtimeException) + ['photos_sent_now' => $sent] + $this->present_entry($present) + $entry;
         }
 
-        return ['reason' => $changed === [] && $attributes === [] ? 'Photos sent' : 'Updated', 'photos_sent_now' => $sent] + $entry;
+        return ['reason' => $changed === [] && $attributes === [] ? 'Photos sent' : 'Updated', 'photos_sent_now' => $sent] + $this->present_entry($present) + $entry;
     }
 
     /**
@@ -433,14 +434,26 @@ final class UAMSWP_FAD_GBP_Sync
      *
      * @param  array<int, array{category: string, url: string}>  $photos
      * @param  array<int, string>  $sent  Receives the address of each photo Google accepted.
+     * @param  bool  $may_hold_logo  Whether the listing may already hold a logo, which only an existing listing can.
+     * @param  array<int, string>  $present  Receives the address of each logo left unsent because the listing has one.
      *
      * @throws RuntimeException After every photo was tried, naming each refused one; a rate limit ends the sending at once.
      */
-    private function send_photos(string $account, string $listing_name, array $photos, array &$sent): void
+    private function send_photos(string $account, string $listing_name, array $photos, array &$sent, bool $may_hold_logo = false, array &$present = []): void
     {
         $refused = null;
+        $has_logo = $may_hold_logo && $this->holds_logo($account, $listing_name, $photos);
 
         foreach ($photos as $photo) {
+            // Google takes one logo and refuses a second with a 400 that gives no reason, so a listing that has one
+            // is not sent another. The address counts as sent, or the same refusal would come back on every run.
+            if ($has_logo && $photo['category'] === 'LOGO') {
+                $sent[] = $photo['url'];
+                $present[] = $photo['url'];
+
+                continue;
+            }
+
             try {
                 $this->client->upload_photo($account, $listing_name, $photo['category'], $photo['url']);
                 $sent[] = $photo['url'];
@@ -506,6 +519,40 @@ final class UAMSWP_FAD_GBP_Sync
         $skipped = array_keys(array_diff_key($attributes, $accepted));
 
         return $accepted;
+    }
+
+    /**
+     * Whether a listing already holds a logo, asked only when a logo is among the photos to send.
+     *
+     * Google lists an uploaded logo under `PROFILE`. A read that fails says nothing, so the logo is then sent as before;
+     * a rate limit is not swallowed.
+     *
+     * @param  array<int, array{category: string, url: string}>  $photos
+     */
+    private function holds_logo(string $account, string $listing_name, array $photos): bool
+    {
+        if (! in_array('LOGO', array_column($photos, 'category'), true)) {
+            return false;
+        }
+
+        try {
+            return in_array('PROFILE', $this->client->media_categories($account, $listing_name), true);
+        } catch (UAMSWP_FAD_GBP_Rate_Limited $rateLimited) {
+            throw $rateLimited;
+        } catch (RuntimeException) {
+            return false;
+        }
+    }
+
+    /**
+     * The log field naming logos left unsent because the listing already holds one.
+     *
+     * @param  array<int, string>  $present
+     * @return array<string, array<int, string>>
+     */
+    private function present_entry(array $present): array
+    {
+        return $present === [] ? [] : ['photos_present' => $present];
     }
 
     /**

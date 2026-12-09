@@ -325,6 +325,35 @@ final class UAMSWP_FAD_GBP_Client
     }
 
     /**
+     * The categories of the photos a listing already holds, through the older Google My Business v4 media endpoint.
+     *
+     * Google files an uploaded logo under `PROFILE`, so a listing that took a logo lists that category.
+     *
+     * @param  string  $account  The account group, `accounts/123`.
+     * @param  string  $location  The listing's resource name, `locations/456`.
+     * @return array<int, string> One category per photo, in Google's order.
+     */
+    public function media_categories(string $account, string $location): array
+    {
+        $categories = [];
+        $page = '';
+
+        do {
+            $query = ['pageSize' => 100] + ($page === '' ? [] : ['pageToken' => $page]);
+            $data = $this->request('GET', self::MEDIA_URL.'/'.$account.'/'.$location.'/media', $query);
+
+            foreach (uamswp_fad_arr($data['mediaItems'] ?? null) as $item) {
+                $association = uamswp_fad_arr(uamswp_fad_arr($item)['locationAssociation'] ?? null);
+                $categories[] = uamswp_fad_str($association['category'] ?? null);
+            }
+
+            $page = uamswp_fad_str($data['nextPageToken'] ?? '');
+        } while ($page !== '');
+
+        return $categories;
+    }
+
+    /**
      * A listing's true/false attributes, as name (without `attributes/`) => value.
      *
      * Attributes of any other value type are left out.
