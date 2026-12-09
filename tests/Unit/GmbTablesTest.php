@@ -537,6 +537,43 @@ test('the business name carries the UAMS Health prefix when asked and decodes en
         ->and($prefixed)->toBe('UAMS Health - Main Clinic');
 });
 
+test("only a location in the UAMS silo takes the UAMS Health prefix; the Arkansas Children's and Baptist Health silos take none", function (): void {
+    $titles = [];
+
+    foreach (['uams' => ['0', ''], 'arkansas-childrens' => ['1', 'arkansas-childrens'], 'baptist-health' => ['1', 'baptist-health']] as $silo => [$query, $brand]) {
+        $id = gmb_next_id();
+        $world = [
+            'posts' => [$id => ['slug' => 'main-clinic', 'title' => 'Main Clinic']],
+            'fields' => ['location_gmb_prefix|'.$id => 1, 'location_address_1' => '1 Main St', 'location_city' => 'Little Rock', 'location_state' => 'AR', 'location_zip' => '72205', 'location_phone' => '501-555-0100', 'location_hours_group' => ['location_telemed_query' => 0]],
+            'meta' => ['schema_brandorg_query|'.$id => $query, 'schema_brandorg|'.$id => $brand],
+        ];
+        gmb_world($world);
+        $titles[$silo] = gmb_build('uamswp_fad_gmb_location_table', [$id])['body'][0][1];
+    }
+
+    expect($titles)->toBe([
+        'uams' => 'UAMS Health - Main Clinic',
+        'arkansas-childrens' => 'Main Clinic',
+        'baptist-health' => 'Main Clinic',
+    ]);
+});
+
+test("a provider row is titled with the brand of its location's silo", function (): void {
+    $titles = [];
+
+    foreach (['uams' => ['0', ''], 'arkansas-childrens' => ['1', 'arkansas-childrens'], 'baptist-health' => ['1', 'baptist-health']] as $silo => [$query, $brand]) {
+        $case = gmb_provider_case();
+        $case['world']['meta'] = ['schema_brandorg_query|'.$case['location'] => $query, 'schema_brandorg|'.$case['location'] => $brand];
+        $titles[$silo] = gmb_providers($case)['body'][0][1];
+    }
+
+    expect($titles)->toBe([
+        'uams' => 'UAMS Health - Ann Lee - Main Clinic',
+        'arkansas-childrens' => "Arkansas Children's - Ann Lee - Main Clinic",
+        'baptist-health' => 'UAMS Health - Ann Lee - Main Clinic',
+    ]);
+});
+
 test('the address lines are the building, the floor and the suite, and entities are decoded', function (): void {
     $id = gmb_next_id();
     $result = gmb_locations(

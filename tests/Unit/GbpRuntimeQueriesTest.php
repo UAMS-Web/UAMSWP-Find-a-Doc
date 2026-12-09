@@ -49,14 +49,20 @@ final class GbpRuntimeQueriesTest extends UnitTestCase
         $this->assertSame([
             'uams' => [
                 'brand' => null,
+                'title_brand' => 'UAMS Health',
+                'location_prefix' => 'UAMS Health',
                 'accounts' => ['provider' => 'accounts/112667655000425532878', 'location' => 'accounts/105283038566196415769'],
             ],
             'arkansas-childrens' => [
                 'brand' => 'arkansas-childrens',
+                'title_brand' => "Arkansas Children's",
+                'location_prefix' => '',
                 'accounts' => ['provider' => 'accounts/109394488038091564790', 'location' => 'accounts/117883475495991069009'],
             ],
             'baptist-health' => [
                 'brand' => 'baptist-health',
+                'title_brand' => 'UAMS Health',
+                'location_prefix' => '',
                 'accounts' => ['provider' => 'accounts/114902564947343534669', 'location' => 'accounts/107080311706776481588'],
             ],
         ], uamswp_fad_gbp_silos());
