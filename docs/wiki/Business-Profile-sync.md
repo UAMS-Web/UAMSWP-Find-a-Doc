@@ -52,7 +52,7 @@ A silo with no saved mode, or with a value that is not one of the three, is in d
 
 ## What it writes
 
-For every listing, each field only when it differs from the live listing (phone numbers are compared by digits, categories by name):
+For every listing, each field only when it differs from the live listing (phone numbers are compared by digits, categories by name, and titles and descriptions with every run of whitespace read as one space):
 
 | Field | Source |
 | --- | --- |
