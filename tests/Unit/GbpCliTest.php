@@ -465,7 +465,7 @@ final class GbpCliTest extends UnitTestCase
     public function test_an_error_fails_the_exit_status_and_the_run_goes_on(): void
     {
         $this->wordpress(['uams' => 'live'], 'uamshealth.com');
-        $failing = new UAMSWP_FAD_GBP_Client(['client_id' => 'a', 'client_secret' => 'b', 'refresh_token' => 'c'], fn (string $method, string $url): array => str_contains($url, 'oauth2.googleapis.com') ? [200, (string) json_encode(['access_token' => 't', 'expires_in' => 3600])] : [500, '{}']);
+        $failing = new UAMSWP_FAD_GBP_Client(['client_id' => 'a', 'client_secret' => 'b', 'refresh_token' => 'c'], fn (string $method, string $url): array => str_contains($url, 'oauth2.googleapis.com') ? [200, (string) json_encode(['access_token' => 't', 'expires_in' => 3600])] : [400, '{}']);
 
         $status = uamswp_fad_gbp_manual_sync([100], null, false, $this->out(), $failing, $this->itemsFor([100 => [$this->item('a_clinic', 'uams'), $this->item('b_clinic', 'uams')]]));
 
