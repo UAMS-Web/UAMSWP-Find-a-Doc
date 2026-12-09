@@ -354,6 +354,39 @@ final class UAMSWP_FAD_GBP_Client
     }
 
     /**
+     * The true/false attributes Google accepts for a listing, by name (without `attributes/`).
+     *
+     * Which attributes exist depends on the listing's primary category and country, and Google
+     * rejects a whole attribute update that names one the listing does not take. A deprecated
+     * attribute is left out because Google drops an update to it without saying so.
+     *
+     * @param  string  $location  The listing's resource name, `locations/123`.
+     * @return array<int, string>
+     */
+    public function available_attributes(string $location): array
+    {
+        $names = [];
+        $page = '';
+
+        do {
+            $query = ['parent' => $location, 'pageSize' => 200] + ($page === '' ? [] : ['pageToken' => $page]);
+            $data = $this->request('GET', self::INFO_URL.'/attributes', $query);
+
+            foreach (uamswp_fad_arr($data['attributeMetadata'] ?? null) as $metadata) {
+                $metadata = uamswp_fad_arr($metadata);
+
+                if (uamswp_fad_str($metadata['valueType'] ?? null) === 'BOOL' && empty($metadata['deprecated'])) {
+                    $names[] = uamswp_fad_str(preg_replace('#^attributes/#', '', uamswp_fad_str($metadata['parent'] ?? null)));
+                }
+            }
+
+            $page = uamswp_fad_str($data['nextPageToken'] ?? '');
+        } while ($page !== '');
+
+        return $names;
+    }
+
+    /**
      * Set true/false attributes on a listing.
      *
      * @param  string  $location  The listing's resource name, `locations/123`.

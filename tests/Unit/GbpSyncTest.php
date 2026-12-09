@@ -48,6 +48,22 @@ final class GbpSyncTest extends UnitTestCase
             /** @var ?RuntimeException */
             public $fail_attributes;
 
+            /** @var array<int, string> */
+            public $available = ['has_restroom', 'requires_appointments'];
+
+            /** @var ?RuntimeException */
+            public $fail_available;
+
+            public function available_attributes(string $location): array
+            {
+                $this->calls[] = ['available_attributes', $location];
+                if ($this->fail_available !== null) {
+                    throw $this->fail_available;
+                }
+
+                return $this->available;
+            }
+
             public function attributes(string $location): array
             {
                 $this->calls[] = ['attributes', $location];
@@ -747,6 +763,70 @@ final class GbpSyncTest extends UnitTestCase
 
         $this->assertSame(['error', 'error'], $this->actions());
         $this->assertSame([false, true], array_column($this->log, 'retryable'));
+    }
+
+    public function test_an_attribute_the_listing_does_not_take_is_left_out_and_named_while_the_rest_are_written(): void
+    {
+        $this->client->available = ['has_restroom'];
+        $item = $this->location_item();
+        $listing = $this->listing('accounts/ul', 'jane_clinic', $item['fields']);
+
+        $this->sync(['uams' => 'live'], true, [$listing])->run([$item]);
+
+        $this->assertSame(['update'], $this->actions());
+        $this->assertSame([['update_attributes', 'locations/jane_clinic', ['has_restroom' => true]]], $this->calls_of('update_attributes'));
+        $this->assertSame(['has_restroom'], $this->log[0]['attributes']);
+        $this->assertSame(['requires_appointments'], $this->log[0]['attributes_skipped']);
+    }
+
+    public function test_a_listing_taking_none_of_the_attributes_writes_none_and_does_not_fail(): void
+    {
+        $this->client->available = [];
+        $item = $this->location_item();
+        $listing = $this->listing('accounts/ul', 'jane_clinic', ['title' => 'Old'] + $item['fields']);
+
+        $this->sync(['uams' => 'live'], true, [$listing])->run([$item]);
+
+        $this->assertSame(['update'], $this->actions());
+        $this->assertSame([], $this->calls_of('update_attributes'));
+        $this->assertCount(1, $this->calls_of('patch'));
+        $this->assertSame(['has_restroom', 'requires_appointments'], $this->log[0]['attributes_skipped']);
+    }
+
+    public function test_the_available_attributes_are_not_read_when_nothing_differs(): void
+    {
+        $this->client->live_attributes = ['has_restroom' => true, 'requires_appointments' => false];
+        $item = $this->location_item();
+        $listing = $this->listing('accounts/ul', 'jane_clinic', $item['fields']);
+
+        $this->sync(['uams' => 'live'], true, [$listing])->run([$item]);
+
+        $this->assertSame([], $this->calls_of('available_attributes'));
+        $this->assertArrayNotHasKey('attributes_skipped', $this->log[0]);
+    }
+
+    public function test_a_failed_read_of_the_available_attributes_is_an_error_naming_the_listing(): void
+    {
+        $this->client->fail_available = new RuntimeException('Google API GET failed (400): bad');
+        $item = $this->location_item();
+        $listing = $this->listing('accounts/ul', 'jane_clinic', $item['fields']);
+
+        $this->sync(['uams' => 'live'], true, [$listing])->run([$item]);
+
+        $this->assertSame(['error'], $this->actions());
+        $this->assertSame('locations/jane_clinic', $this->log[0]['listing_name']);
+        $this->assertSame([], $this->calls_of('update_attributes'));
+    }
+
+    public function test_a_created_location_skips_the_attributes_its_listing_does_not_take(): void
+    {
+        $this->client->available = ['requires_appointments'];
+
+        $this->sync(['uams' => 'live'])->run([$this->location_item()]);
+
+        $this->assertSame([['update_attributes', 'locations/new-1', ['requires_appointments' => false]]], $this->calls_of('update_attributes'));
+        $this->assertSame(['has_restroom'], $this->log[0]['attributes_skipped']);
+        $this->assertSame('Created', $this->log[0]['reason']);
     }
 
     public function test_an_item_without_attributes_never_reads_or_writes_them(): void

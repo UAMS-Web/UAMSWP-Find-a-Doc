@@ -275,8 +275,11 @@ final class UAMSWP_FAD_GBP_Sync
         $entry = ['listing_name' => uamswp_fad_str(($listing['name'] ?? ''))] + $entry;
         $changed = UAMSWP_FAD_GBP_Logic::changed_fields($item['fields'], $listing);
 
+        $skipped = [];
+
         try {
             $attributes = $this->changed_attributes($item, uamswp_fad_str($listing['name']));
+            $attributes = $this->accepted_attributes($attributes, uamswp_fad_str($listing['name']), $skipped);
         } catch (RuntimeException $runtimeException) {
             return $this->failure($runtimeException) + $entry;
         }
@@ -292,7 +295,7 @@ final class UAMSWP_FAD_GBP_Sync
             return ['action' => 'noop', 'reason' => 'Listing already matches'] + $entry;
         }
 
-        $entry = ['action' => 'update', 'fields' => array_keys($changed), 'attributes' => array_keys($attributes), 'photos' => array_column($photos, 'url')] + $entry;
+        $entry = ['action' => 'update', 'fields' => array_keys($changed), 'attributes' => array_keys($attributes), 'photos' => array_column($photos, 'url')] + $this->skipped_entry($skipped) + $entry;
 
         if ($mode !== 'live') {
             return ['reason' => 'Dry run, no write made'] + $entry;
@@ -399,7 +402,13 @@ final class UAMSWP_FAD_GBP_Sync
 
         if ($attributes !== [] && ! empty($created['name'])) {
             try {
-                $this->client->update_attributes(uamswp_fad_str($created['name']), $attributes);
+                $skipped = [];
+                $attributes = $this->accepted_attributes($attributes, uamswp_fad_str($created['name']), $skipped);
+                $entry = $this->skipped_entry($skipped) + $entry;
+
+                if ($attributes !== []) {
+                    $this->client->update_attributes(uamswp_fad_str($created['name']), $attributes);
+                }
             } catch (RuntimeException $runtimeException) {
                 return $this->failure($runtimeException) + $entry;
             }
@@ -472,6 +481,42 @@ final class UAMSWP_FAD_GBP_Sync
         }
 
         return UAMSWP_FAD_GBP_Logic::changed_attributes($desired, $this->client->attributes($listing_name));
+    }
+
+    /**
+     * Keep the attributes Google accepts for the listing and name the rest.
+     *
+     * Google rejects an attribute update that names one the listing's category does not take, so one
+     * unavailable name would fail the whole request and leave the others unset. The list of accepted
+     * attributes is read only when there is something to write.
+     *
+     * @param  array<string, bool>  $attributes
+     * @param  array<int, string>  $skipped  Receives the names left out.
+     * @return array<string, bool>
+     *
+     * @throws RuntimeException When the available attributes cannot be read.
+     */
+    private function accepted_attributes(array $attributes, string $listing_name, array &$skipped): array
+    {
+        if ($attributes === []) {
+            return [];
+        }
+
+        $accepted = array_intersect_key($attributes, array_flip($this->client->available_attributes($listing_name)));
+        $skipped = array_keys(array_diff_key($attributes, $accepted));
+
+        return $accepted;
+    }
+
+    /**
+     * The log field naming attributes left out because the listing does not take them.
+     *
+     * @param  array<int, string>  $skipped
+     * @return array<string, array<int, string>>
+     */
+    private function skipped_entry(array $skipped): array
+    {
+        return $skipped === [] ? [] : ['attributes_skipped' => $skipped];
     }
 
     /**
