@@ -92,7 +92,7 @@ Shown as *Creates paused until `<time>` (daily Google limit)*, *Daily create bud
 
 Shown as *Gave up on post `<id>` after 5 rate-limited attempts*, or in WP-CLI as *Stopped: Google is rate limiting this account. Run again later.*
 
-**Cause:** Google answered 429 or 503 six times in a row for this post: the first try and five retries.
+**Cause:** Google answered 429, 500, 502, 503 or 504 six times in a row for this post: the first try and five retries.
 
 **Fix:** wait, then save the profile again or run [the command](Syncing-listings-on-demand.md) for it.
 
@@ -100,7 +100,7 @@ Shown as *Gave up on post `<id>` after 5 rate-limited attempts*, or in WP-CLI as
 
 Shown as *Google API `<METHOD>` failed (`<status>`): `<message>`*, or *Google token exchange failed (`<status>`): `<error>`*.
 
-**Cause:** Google refused the request. The status and Google's message say why: 401 or a token exchange failure usually means a revoked or wrong refresh token; 403 means the account or API is not permitted; 404 means the listing is gone. A status of 0 means the request never reached Google, and the message is the site's own connection error.
+**Cause:** Google refused the request. The status and Google's message say why: 401 or a token exchange failure usually means a revoked or wrong refresh token; 403 means the account or API is not permitted; 404 means the listing is gone; 400 means a value in the request was refused, and Google's message and any violation it names (for example *STRING_TOO_SHORT*) point at the field. A status of 0 means the request never reached Google, and the message is the site's own connection error. A 5xx answer is retried first; this message appears when the retries are used up.
 
 **Fix:** act on Google's message. For a token failure, issue a new refresh token and update the constant.
 
