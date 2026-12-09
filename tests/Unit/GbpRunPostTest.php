@@ -88,6 +88,7 @@ final class GbpRunPostTest extends UnitTestCase
     {
         when('get_post_status')->justReturn('publish');
         when('get_post_type')->justReturn($type);
+        when('get_the_title')->justReturn('Dr Example');
         when('apply_filters')->alias(fn (string $hook, $value) => $value);
         when('get_option')->alias(fn (string $name, $default = false) => $name === 'uamswp_fad_gbp_modes' ? self::MODES : $default);
         when('home_url')->justReturn('https://uamshealth.com');
@@ -276,7 +277,7 @@ final class GbpRunPostTest extends UnitTestCase
      */
     private static function errorEntry(string $kind, string $reason): array
     {
-        return ['store_code' => '', 'silo' => null, 'kind' => $kind, 'mode' => 'n/a', 'action' => 'error', 'reason' => $reason, 'fields' => [], 'unresolved_categories' => [], 'post_id' => 7];
+        return ['store_code' => '', 'silo' => null, 'kind' => $kind, 'mode' => 'n/a', 'action' => 'error', 'reason' => $reason, 'fields' => [], 'unresolved_categories' => [], 'post_id' => 7, 'post_title' => 'Dr Example'];
     }
 
     #[DataProvider('post_types')]

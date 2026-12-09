@@ -419,6 +419,7 @@ final class GbpRuntimeTest extends UnitTestCase
         $logged = [];
         when('get_transient')->justReturn(UAMSWP_FAD_GBP_MAX_ATTEMPTS);
         when('get_post_type')->justReturn('provider');
+        when('get_the_title')->justReturn('Dr Example');
         when('delete_transient')->justReturn(true);
         when('get_option')->justReturn([]);
         when('update_option')->alias(function (string $name, $value) use (&$logged): bool {
@@ -618,13 +619,14 @@ final class GbpRuntimeTest extends UnitTestCase
         expect('delete_transient')->once()->with('uamswp_fad_gbp_attempts_55')->andReturn(true);
         expect('set_transient')->never();
         when('get_post_type')->justReturn('location');
+        when('get_the_title')->justReturn('Main Clinic');
         $this->storeOptions();
 
         uamswp_fad_gbp_schedule_retry(55);
 
         $entry = $this->options['uamswp_fad_gbp_log'][0];
         unset($entry['time']);
-        $this->assertSame(['store_code' => '', 'silo' => null, 'kind' => 'location', 'mode' => 'n/a', 'action' => 'error', 'reason' => 'Gave up on post 55 after 5 rate-limited attempts', 'fields' => [], 'unresolved_categories' => [], 'post_id' => 55], $entry);
+        $this->assertSame(['store_code' => '', 'silo' => null, 'kind' => 'location', 'mode' => 'n/a', 'action' => 'error', 'reason' => 'Gave up on post 55 after 5 rate-limited attempts', 'fields' => [], 'unresolved_categories' => [], 'post_id' => 55, 'post_title' => 'Main Clinic'], $entry);
     }
 
     public function test_a_log_entry_is_stamped_first_and_both_lists_are_stored_without_autoload(): void

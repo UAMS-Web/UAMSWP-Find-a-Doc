@@ -261,7 +261,7 @@ final class GbpClientTest extends UnitTestCase
         $this->assertSame('true', $this->query($this->calls[1]['url'])['validateOnly']);
     }
 
-    public function test_create_posts_to_the_account_with_the_store_code_and_a_stable_request_id(): void
+    public function test_create_posts_to_the_account_with_the_store_code_and_a_fresh_request_id_each_time(): void
     {
         $client = $this->client([[200, ['name' => 'locations/8']], [200, ['name' => 'locations/8']]]);
 
@@ -273,17 +273,9 @@ final class GbpClientTest extends UnitTestCase
         $this->assertSame('POST', $first['method']);
         $this->assertStringContainsString('/accounts/5/locations', $first['url']);
         $this->assertSame('jane-doe_clinic', json_decode((string) $first['body'], true)['storeCode']);
-        $this->assertSame($this->query($first['url'])['requestId'], $this->query($second['url'])['requestId']);
-    }
-
-    public function test_different_store_codes_get_different_request_ids(): void
-    {
-        $client = $this->client([[200, []], [200, []]]);
-
-        $client->create('accounts/5', [], 'a_b');
-        $client->create('accounts/5', [], 'c_d');
-
-        $this->assertNotSame($this->query($this->calls[1]['url'])['requestId'], $this->query($this->calls[2]['url'])['requestId']);
+        $this->assertMatchesRegularExpression('/^uamswp-[0-9a-f]{32}$/', $this->query($first['url'])['requestId']);
+        $this->assertMatchesRegularExpression('/^uamswp-[0-9a-f]{32}$/', $this->query($second['url'])['requestId']);
+        $this->assertNotSame($this->query($first['url'])['requestId'], $this->query($second['url'])['requestId'], 'a repeat of a failed create must not reuse its id');
     }
 
     public function test_attributes_are_read_as_a_map_of_booleans(): void

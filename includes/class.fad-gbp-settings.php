@@ -194,6 +194,9 @@ function uamswp_fad_gbp_render_entries(array $entries): void
                 <td><?php echo esc_html(uamswp_fad_str(($entry['action'] ?? ''))); ?></td>
                 <td>
                     <?php echo esc_html(uamswp_fad_str(($entry['reason'] ?? ''))); ?>
+                    <?php if (! empty($entry['post_title'])) { ?>
+                        <br><small>For: <?php echo esc_html(uamswp_fad_str($entry['post_title'])); ?></small>
+                    <?php } ?>
                     <?php if (! empty($entry['fields'])) { ?>
                         <br><small><?php echo esc_html(implode(', ', array_map(uamswp_fad_str(...), (array) $entry['fields']))); ?></small>
                     <?php } ?>

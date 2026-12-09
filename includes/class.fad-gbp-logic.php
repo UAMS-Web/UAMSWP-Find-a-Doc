@@ -237,8 +237,7 @@ class UAMSWP_FAD_GBP_Logic
      */
     public static function fields_from_row(array $row, array $category_ids): array
     {
-
-        $cell = (fn ($i): string => isset($row[$i]) ? trim(html_entity_decode(uamswp_fad_str($row[$i]), ENT_QUOTES, 'UTF-8')) : '');
+        $cell = (fn ($i): string => isset($row[$i]) ? self::trim_text(html_entity_decode(uamswp_fad_str($row[$i]), ENT_QUOTES, 'UTF-8')) : '');
 
         $fields = [];
 
@@ -889,6 +888,17 @@ class UAMSWP_FAD_GBP_Logic
         $counts[$silo][$mode][$outcome] = uamswp_fad_int($counts[$silo][$mode][$outcome] ?? null) + 1;
 
         return $counts;
+    }
+
+    /**
+     * Text with the white space around it removed, non-breaking spaces included.
+     *
+     * A cell the site fills with a non-breaking space or two reads as text to `trim()`, and Google rejects a
+     * description that is too short once it is sent, so a cell like that has to read as empty.
+     */
+    public static function trim_text(string $text): string
+    {
+        return preg_replace('/^[\s\x{00A0}]+|[\s\x{00A0}]+$/u', '', $text) ?? trim($text);
     }
 
     /**
