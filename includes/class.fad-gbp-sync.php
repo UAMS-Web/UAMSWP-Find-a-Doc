@@ -442,7 +442,8 @@ final class UAMSWP_FAD_GBP_Sync
     private function send_photos(string $account, string $listing_name, array $photos, array &$sent, bool $may_hold_logo = false, array &$present = []): void
     {
         $refused = null;
-        $has_logo = $may_hold_logo && $this->holds_logo($account, $listing_name, $photos);
+        // The listing is read only when a logo is among the photos to send.
+        $has_logo = $may_hold_logo && in_array('LOGO', array_column($photos, 'category'), true) && $this->holds_logo($account, $listing_name);
 
         foreach ($photos as $photo) {
             // Google takes one logo and refuses a second with a 400 that gives no reason, so a listing that has one
@@ -522,19 +523,13 @@ final class UAMSWP_FAD_GBP_Sync
     }
 
     /**
-     * Whether a listing already holds a logo, asked only when a logo is among the photos to send.
+     * Whether a listing already holds a logo.
      *
      * Google lists an uploaded logo under `PROFILE`. A read that fails says nothing, so the logo is then sent as before;
      * a rate limit is not swallowed.
-     *
-     * @param  array<int, array{category: string, url: string}>  $photos
      */
-    private function holds_logo(string $account, string $listing_name, array $photos): bool
+    private function holds_logo(string $account, string $listing_name): bool
     {
-        if (! in_array('LOGO', array_column($photos, 'category'), true)) {
-            return false;
-        }
-
         try {
             return in_array('PROFILE', $this->client->media_categories($account, $listing_name), true);
         } catch (UAMSWP_FAD_GBP_Rate_Limited $rateLimited) {
