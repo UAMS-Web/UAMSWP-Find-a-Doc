@@ -186,9 +186,9 @@ final class GbpClientTest extends UnitTestCase
         $client->location_groups();
     }
 
-    public function test_only_429_and_503_are_rate_limited(): void
+    public function test_only_429_and_the_transient_server_errors_are_retryable(): void
     {
-        foreach ([429, 503] as $status) {
+        foreach ([429, 500, 502, 503, 504] as $status) {
             try {
                 $this->client([[$status, ['error' => ['message' => 'slow down']]]])->location_groups();
                 $this->fail('Expected a failure for '.$status);
@@ -197,7 +197,7 @@ final class GbpClientTest extends UnitTestCase
             }
         }
 
-        foreach ([400, 403, 500] as $status) {
+        foreach ([400, 403, 404, 501] as $status) {
             try {
                 $this->client([[$status, ['error' => ['message' => 'no']]]])->location_groups();
                 $this->fail('Expected a failure for '.$status);

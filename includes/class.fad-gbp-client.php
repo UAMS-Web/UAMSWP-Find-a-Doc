@@ -12,7 +12,8 @@
 declare(strict_types=1);
 
 /**
- * Google asked the caller to slow down (HTTP 429), or is briefly unavailable (503).
+ * Google asked the caller to slow down (HTTP 429), or failed on its side (500, 502, 503, 504), which a
+ * later try can clear.
  *
  * A subclass, so existing handlers of RuntimeException still catch it, and the job that runs
  * the sync can tell it from a failure that retrying will not fix.
@@ -106,7 +107,7 @@ final class UAMSWP_FAD_GBP_Client
      * @param  array<string, mixed>|null  $body
      * @return array<string, mixed>
      *
-     * @throws UAMSWP_FAD_GBP_Rate_Limited On a 429 or 503.
+     * @throws UAMSWP_FAD_GBP_Rate_Limited On a 429, 500, 502, 503 or 504.
      * @throws RuntimeException On any other non-2xx response, carrying the status and Google's message.
      */
     public function request(string $method, string $url, array $query = [], ?array $body = null): array
@@ -142,7 +143,7 @@ final class UAMSWP_FAD_GBP_Client
             // as before the details were kept.
             $daily = $status === 429 && preg_match('/per[\s-]?day|daily/i', $message) === 1;
 
-            throw in_array($status, [429, 503], true) ? new UAMSWP_FAD_GBP_Rate_Limited($failure, $daily) : new RuntimeException($failure);
+            throw in_array($status, [429, 500, 502, 503, 504], true) ? new UAMSWP_FAD_GBP_Rate_Limited($failure, $daily) : new RuntimeException($failure);
         }
 
         return $data;
