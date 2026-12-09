@@ -99,10 +99,8 @@ use Symfony\Component\Process\Process;
  * How the shared local CI runner acts on these statuses before a `mutation` job (decided on
  * UAMS-Web/uams-claude-skills#851): exit 0 runs the job. Exit 2, or an exit 0 that says NOT
  * MEASURED, stops it only for a bare selection; where the job names its test files they reach
- * this probe as --arg, and the job runs behind a warning. Exit 1 stops it, except, temporarily, a
- * probe-child death where patches.lock.json records no patch, which runs behind a warning until
- * UAMS-Web/uams-claude-skills#857 removes the exception. A form that cannot launch with no launch
- * guard always stops it.
+ * this probe as --arg, and the job runs behind a warning. Exit 1 stops it, whatever
+ * patches.lock.json records, and so does a form that cannot launch with no launch guard.
  *
  * `--runner` exists so this check's OWN failing branch can be exercised against a copy of the
  * unpatched plugin. A guard whose red path nobody has watched fire is the false green this
