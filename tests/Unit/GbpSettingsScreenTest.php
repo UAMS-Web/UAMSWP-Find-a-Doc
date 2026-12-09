@@ -167,6 +167,18 @@ test("the activity table prints each entry's time, store code, silo, mode, actio
     expect(gbp_screen_squeeze(gbp_screen()))->toContain('<h3>Recent activity</h3><table class="widefat striped"><thead><tr><th>Time</th><th>Store code</th><th>Silo</th><th>Mode</th><th>Action</th><th>Detail</th></tr></thead><tbody><tr><td>Y-m-d H:i@1700000000</td><td><code>P-1</code></td><td>uams</td><td>live</td><td>update</td><td> Updated <br><small>title, phoneNumbers</small><br><small>Attributes: a</small><br><small>No Google category for: Podiatry</small></td></tr></tbody></table></div>');
 });
 
+test('attributes left out because the listing does not take them are named after the attributes sent', function (): void {
+    gbp_screen_world(['uamswp_fad_gbp_log' => [gbp_screen_entry(['attributes_skipped' => ['has_video_visits', 'has_restroom']])]]);
+
+    expect(gbp_screen_squeeze(gbp_screen()))->toContain('<br><small>Attributes: a</small><br><small>Not taken by this listing: has_video_visits, has_restroom</small><br><small>No Google category for: Podiatry</small>');
+});
+
+test('a skipped attribute list that is not a list prints as one value', function (): void {
+    gbp_screen_world(['uamswp_fad_gbp_log' => [gbp_screen_entry(['attributes_skipped' => 'has_restroom'])]]);
+
+    expect(gbp_screen_squeeze(gbp_screen()))->toContain('<small>Not taken by this listing: has_restroom</small>');
+});
+
 test('an entry with nothing but an action prints empty cells and no detail lines', function (): void {
     gbp_screen_world(['uamswp_fad_gbp_log' => [['action' => 'skip']]]);
 

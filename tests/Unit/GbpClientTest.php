@@ -299,6 +299,38 @@ final class GbpClientTest extends UnitTestCase
         $this->assertStringContainsString('/locations/7/attributes', $this->calls[1]['url']);
     }
 
+    public function test_the_available_attributes_are_the_non_deprecated_true_false_ones_for_the_location(): void
+    {
+        $client = $this->client([[200, ['attributeMetadata' => [
+            ['parent' => 'attributes/has_restroom', 'valueType' => 'BOOL'],
+            ['parent' => 'attributes/has_old', 'valueType' => 'BOOL', 'deprecated' => true],
+            ['parent' => 'attributes/url_menu', 'valueType' => 'URL'],
+        ]]]]);
+
+        $this->assertSame(['has_restroom'], $client->available_attributes('locations/7'));
+        $this->assertSame('GET', $this->calls[1]['method']);
+        $this->assertStringContainsString('/v1/attributes?', $this->calls[1]['url']);
+        $this->assertSame('locations/7', $this->query($this->calls[1]['url'])['parent']);
+    }
+
+    public function test_the_available_attributes_follow_every_page(): void
+    {
+        $client = $this->client([
+            [200, ['attributeMetadata' => [['parent' => 'attributes/a', 'valueType' => 'BOOL']], 'nextPageToken' => 'p2']],
+            [200, ['attributeMetadata' => [['parent' => 'attributes/b', 'valueType' => 'BOOL']]]],
+        ]);
+
+        $this->assertSame(['a', 'b'], $client->available_attributes('locations/7'));
+        $this->assertSame('p2', $this->query($this->calls[2]['url'])['pageToken']);
+    }
+
+    public function test_a_location_with_no_available_attributes_reads_as_empty(): void
+    {
+        $client = $this->client([[200, []]]);
+
+        $this->assertSame([], $client->available_attributes('locations/7'));
+    }
+
     public function test_a_location_with_no_attributes_reads_as_empty(): void
     {
         $client = $this->client([[200, ['name' => 'locations/7/attributes']]]);
