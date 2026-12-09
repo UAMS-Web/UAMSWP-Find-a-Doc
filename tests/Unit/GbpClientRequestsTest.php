@@ -314,6 +314,24 @@ test('a create posts the fields with the store code and English, under its own r
         ->and($calls[2][3])->toBe('{"title":"A","languageCode":"es","storeCode":"P-12"}');
 });
 
+test('the categories of a listing media are read through the v4 media endpoint, following the pages', function (): void {
+    [$client, $calls] = gbp_requests_client([
+        gbp_requests_token(),
+        gbp_requests_json(['mediaItems' => [['locationAssociation' => ['category' => 'COVER']], ['locationAssociation' => ['category' => 'PROFILE']]], 'nextPageToken' => 'p2']),
+        gbp_requests_json(['mediaItems' => [['locationAssociation' => ['category' => 'ADDITIONAL']], 'junk', ['mediaFormat' => 'PHOTO']]]),
+    ]);
+
+    expect($client->media_categories('accounts/1', 'locations/5'))->toBe(['COVER', 'PROFILE', 'ADDITIONAL', '', ''])
+        ->and(array_slice($calls[1], 0, 2))->toBe(['GET', 'https://mybusiness.googleapis.com/v4/accounts/1/locations/5/media?pageSize=100'])
+        ->and($calls[2][1])->toBe('https://mybusiness.googleapis.com/v4/accounts/1/locations/5/media?pageSize=100&pageToken=p2');
+});
+
+test('a listing with no media has no categories', function (): void {
+    [$client] = gbp_requests_client([gbp_requests_token(), gbp_requests_json([])]);
+
+    expect($client->media_categories('accounts/1', 'locations/5'))->toBe([]);
+});
+
 test('a photo is added through the v4 media endpoint of the account and listing', function (): void {
     [$client, $calls] = gbp_requests_client([gbp_requests_token(), gbp_requests_json(['name' => 'media/1'])]);
 

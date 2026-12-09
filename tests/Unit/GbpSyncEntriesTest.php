@@ -36,6 +36,25 @@ final class GbpSyncEntriesClient
     /** @var array<string, mixed> */
     public array $created = ['name' => 'locations/new'];
 
+    /** @var array<int, string> The categories of the photos the fake listing already holds. */
+    public array $media = [];
+
+    public ?RuntimeException $fail_media = null;
+
+    /**
+     * @return array<int, string>
+     */
+    public function media_categories(string $account, string $location): array
+    {
+        $this->calls[] = ['media_categories', $account, $location];
+
+        if ($this->fail_media instanceof RuntimeException) {
+            throw $this->fail_media;
+        }
+
+        return $this->media;
+    }
+
     /**
      * @return array<int, string>
      */
@@ -499,7 +518,7 @@ test('an update with only new photos sends them and says so', function (): void 
     expect($entry['reason'])->toBe('Photos sent')
         ->and($entry['photos'])->toBe(['https://x/new.jpg'])
         ->and($entry['photos_sent_now'])->toBe(['https://x/new.jpg'])
-        ->and($client->calls)->toBe([['upload_photo', 'accounts/up', 'locations/1', 'LOGO', 'https://x/new.jpg']]);
+        ->and($client->calls)->toBe([['media_categories', 'accounts/up', 'locations/1'], ['upload_photo', 'accounts/up', 'locations/1', 'LOGO', 'https://x/new.jpg']]);
 });
 
 test("an update writes only the attributes that differ from the listing's", function (): void {
@@ -560,6 +579,78 @@ test('an update whose photo is refused reports it with the photos sent', functio
         'photos' => ['https://x/a.jpg', 'https://x/b.jpg'],
         'listing_name' => 'locations/1',
     ] + gbp_entries_base());
+});
+
+test('a logo is not sent to a listing that already holds one, and its address counts as sent', function (): void {
+    $client = new GbpSyncEntriesClient;
+    $client->media = ['COVER', 'PROFILE'];
+    [$sync] = gbp_entries_sync($client, [], [gbp_entries_listing()]);
+
+    $entry = gbp_entries_one($sync, gbp_entries_item(['photos' => [['category' => 'LOGO', 'url' => 'https://x/a.png'], ['category' => 'COVER', 'url' => 'https://x/b.jpg']]]));
+
+    expect($entry['action'])->toBe('update')
+        ->and($entry['photos_sent_now'])->toBe(['https://x/a.png', 'https://x/b.jpg'])
+        ->and($entry['photos_present'])->toBe(['https://x/a.png'])
+        ->and(array_values(array_filter($client->calls, static fn (array $call): bool => $call[0] === 'upload_photo')))->toHaveCount(1)
+        ->and($client->calls)->toContain(['media_categories', 'accounts/up', 'locations/1']);
+});
+
+test('a listing with no logo gets one, and the listing is read only when a logo is to be sent', function (): void {
+    $client = new GbpSyncEntriesClient;
+    $client->media = ['COVER'];
+    [$sync] = gbp_entries_sync($client, [], [gbp_entries_listing()]);
+
+    $with_logo = gbp_entries_one($sync, gbp_entries_item(['photos' => [['category' => 'LOGO', 'url' => 'https://x/a.png']]]));
+    $without_logo = gbp_entries_one($sync, gbp_entries_item(['photos' => [['category' => 'COVER', 'url' => 'https://x/b.jpg']]]));
+
+    expect($with_logo)->not->toHaveKey('photos_present')
+        ->and($with_logo['photos_sent_now'])->toBe(['https://x/a.png'])
+        ->and($without_logo['photos_sent_now'])->toBe(['https://x/b.jpg'])
+        ->and(array_values(array_filter($client->calls, static fn (array $call): bool => $call[0] === 'media_categories')))->toHaveCount(1);
+});
+
+test('a logo is sent as before when the listing media cannot be read, and a rate limit is not swallowed', function (): void {
+    $client = new GbpSyncEntriesClient;
+    $client->fail_media = new RuntimeException('read failed');
+    [$sync] = gbp_entries_sync($client, [], [gbp_entries_listing()]);
+    $logo = ['photos' => [['category' => 'LOGO', 'url' => 'https://x/a.png']]];
+
+    $entry = gbp_entries_one($sync, gbp_entries_item($logo));
+
+    $client->fail_media = new UAMSWP_FAD_GBP_Rate_Limited('slow down');
+    $limited = gbp_entries_one($sync, gbp_entries_item($logo));
+
+    expect($entry['photos_sent_now'])->toBe(['https://x/a.png'])
+        ->and($entry)->not->toHaveKey('photos_present')
+        ->and($limited['action'])->toBe('error')
+        ->and($limited['retryable'])->toBeTrue()
+        ->and($limited['reason'])->toBe('slow down');
+});
+
+test('a new listing is sent its logo without reading media', function (): void {
+    $client = new GbpSyncEntriesClient;
+    $client->media = ['PROFILE'];
+    [$sync] = gbp_entries_sync($client);
+
+    $entry = gbp_entries_one($sync, gbp_entries_item(['fields' => GBP_ENTRIES_FIELDS + ['categories' => ['primaryCategory' => ['name' => 'categories/gcid:dentist']]], 'photos' => [['category' => 'LOGO', 'url' => 'https://x/a.png']]]));
+
+    expect($entry['action'])->toBe('create')
+        ->and($entry['photos_sent_now'])->toBe(['https://x/a.png'])
+        ->and($entry)->not->toHaveKey('photos_present')
+        ->and(array_column($client->calls, 0))->not->toContain('media_categories');
+});
+
+test('a refused cover is reported with the logo that was already on the listing', function (): void {
+    $client = new GbpSyncEntriesClient;
+    $client->media = ['PROFILE'];
+    $client->fail_photos = ['https://x/b.jpg' => new RuntimeException('no')];
+    [$sync] = gbp_entries_sync($client, [], [gbp_entries_listing()]);
+
+    $entry = gbp_entries_one($sync, gbp_entries_item(['photos' => [['category' => 'LOGO', 'url' => 'https://x/a.png'], ['category' => 'COVER', 'url' => 'https://x/b.jpg']]]));
+
+    expect($entry['action'])->toBe('error')
+        ->and($entry['photos_sent_now'])->toBe(['https://x/a.png'])
+        ->and($entry['photos_present'])->toBe(['https://x/a.png']);
 });
 
 test('a store code on more than one listing is sent for review with the count', function (): void {
