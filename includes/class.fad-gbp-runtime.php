@@ -828,6 +828,8 @@ function uamswp_fad_gbp_log(array $entry): void
 {
     $entry = ['time' => time()] + $entry;
 
+    uamswp_fad_gbp_count_entry($entry);
+
     $stored_attention = get_option('uamswp_fad_gbp_attention', []);
     /** @var array<string, array<string, mixed>> $attention */
     $attention = is_array($stored_attention) ? $stored_attention : [];
@@ -848,6 +850,26 @@ function uamswp_fad_gbp_log(array $entry): void
     array_unshift($log, $entry);
 
     update_option('uamswp_fad_gbp_log', array_slice($log, 0, UAMSWP_FAD_GBP_LOG_CAP), false);
+}
+
+/**
+ * Add one log entry to the run totals, which the activity log's cap does not trim.
+ *
+ * The totals start counting at the first entry after they were last reset, and the start is kept with them.
+ *
+ * @param  array<string, mixed>  $entry
+ */
+function uamswp_fad_gbp_count_entry(array $entry): void
+{
+    $stored = get_option('uamswp_fad_gbp_run_counts', []);
+    $stored = is_array($stored) ? $stored : [];
+
+    $since = uamswp_fad_int($stored['since'] ?? null);
+
+    update_option('uamswp_fad_gbp_run_counts', [
+        'since' => $since > 0 ? $since : uamswp_fad_int($entry['time'] ?? null),
+        'counts' => UAMSWP_FAD_GBP_Logic::count_entry(uamswp_fad_assoc($stored['counts'] ?? null), $entry),
+    ], false);
 }
 
 /**

@@ -645,7 +645,42 @@ final class GbpRuntimeTest extends UnitTestCase
         $this->assertSame(['time', 'store_code', 'silo', 'action', 'reason'], array_keys($entry));
         $this->assertGreaterThanOrEqual($before, $entry['time']);
         $this->assertLessThanOrEqual(time(), $entry['time']);
-        $this->assertSame(['uamswp_fad_gbp_attention' => false, 'uamswp_fad_gbp_log' => false], $autoload);
+        $this->assertSame(['uamswp_fad_gbp_run_counts' => false, 'uamswp_fad_gbp_attention' => false, 'uamswp_fad_gbp_log' => false], $autoload);
+    }
+
+    public function test_the_run_totals_keep_counting_past_the_logs_cap_and_start_at_the_first_entry(): void
+    {
+        $this->storeOptions();
+        $total = UAMSWP_FAD_GBP_LOG_CAP + 25;
+
+        for ($i = 0; $i < $total; $i++) {
+            uamswp_fad_gbp_log(['store_code' => 's'.$i, 'silo' => 'uams', 'mode' => 'live', 'action' => 'update', 'reason' => 'Updated']);
+        }
+
+        uamswp_fad_gbp_log(['store_code' => 'held', 'silo' => 'uams', 'mode' => 'live', 'action' => 'create', 'reason' => 'Held', 'defer_until' => 5]);
+        uamswp_fad_gbp_log(['store_code' => 'same', 'silo' => 'uams', 'mode' => 'live', 'action' => 'noop', 'reason' => 'Listing already matches']);
+        uamswp_fad_gbp_log(['store_code' => 'other', 'silo' => 'baptist-health', 'mode' => 'dry-run', 'action' => 'create', 'reason' => 'Dry run']);
+
+        $stored = $this->options['uamswp_fad_gbp_run_counts'];
+        $this->assertCount(UAMSWP_FAD_GBP_LOG_CAP, $this->options['uamswp_fad_gbp_log']);
+        $this->assertSame(['uams' => ['live' => ['update' => $total, 'hold' => 1, 'noop' => 1]], 'baptist-health' => ['dry-run' => ['create' => 1]]], $stored['counts']);
+        $this->assertGreaterThan(0, $stored['since']);
+        $this->assertLessThanOrEqual(time(), $stored['since']);
+    }
+
+    public function test_the_run_totals_keep_their_start_and_tolerate_a_stored_value_that_is_not_a_list(): void
+    {
+        $store = ['uamswp_fad_gbp_run_counts' => ['since' => 1_700_000_000, 'counts' => 'junk']];
+        when('get_option')->alias(fn (string $name, $default = false) => $store[$name] ?? $default);
+        when('update_option')->alias(function (string $name, $value) use (&$store): bool {
+            $store[$name] = $value;
+
+            return true;
+        });
+
+        uamswp_fad_gbp_log(['silo' => 'uams', 'mode' => 'live', 'action' => 'error', 'reason' => 'x']);
+
+        $this->assertSame(['since' => 1_700_000_000, 'counts' => ['uams' => ['live' => ['error' => 1]]]], $store['uamswp_fad_gbp_run_counts']);
     }
 
     public function test_an_unchanged_attention_list_is_not_written(): void
@@ -661,7 +696,7 @@ final class GbpRuntimeTest extends UnitTestCase
 
         uamswp_fad_gbp_log(['store_code' => 'a', 'silo' => 'uams', 'action' => 'update', 'reason' => 'Updated']);
 
-        $this->assertSame(['uamswp_fad_gbp_log'], $written);
+        $this->assertSame(['uamswp_fad_gbp_run_counts', 'uamswp_fad_gbp_log'], $written);
     }
 
     public function test_the_log_and_attention_list_tolerate_a_stored_value_that_is_not_a_list(): void

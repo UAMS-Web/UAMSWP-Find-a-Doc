@@ -87,6 +87,68 @@ function uamswp_fad_gbp_queue_all_action(bool $exit = true, ?callable $lookup = 
 }
 
 /**
+ * Start the run totals over, then return to the settings screen.
+ *
+ * @param  bool  $exit  Whether to stop after the redirect. Off only in tests.
+ */
+function uamswp_fad_gbp_reset_counts_action(bool $exit = true): void
+{
+    if (! current_user_can('manage_options')) {
+        wp_die(esc_html__('You do not have permission to reset these totals.', 'uamswp-find-a-doc'), '', ['response' => 403]);
+    }
+
+    check_admin_referer('uamswp_fad_gbp_reset_counts');
+
+    delete_option('uamswp_fad_gbp_run_counts');
+
+    wp_safe_redirect(add_query_arg('counts_reset', '1', admin_url('admin.php?page=uamswp-fad-gbp')));
+
+    if ($exit) {
+        uamswp_fad_exit();
+    }
+}
+
+/**
+ * Print the run totals: how many entries of each outcome each silo and mode has logged since the last reset.
+ *
+ * @param  array<string, mixed>  $stored  The stored option: `since` and `counts`.
+ * @param  array<string, string>  $labels  Silo => display name.
+ */
+function uamswp_fad_gbp_render_run_counts(array $stored, array $labels): void
+{
+    $outcomes = ['create', 'update', 'noop', 'hold', 'skip', 'review', 'error'];
+    $counts = uamswp_fad_arr($stored['counts'] ?? null);
+
+    if ($counts === []) {
+        echo '<p>Nothing counted yet.</p>';
+
+        return;
+    }
+
+    ?>
+    <p>Counted since <?php echo esc_html(gmdate('Y-m-d H:i', uamswp_fad_int($stored['since'] ?? null))); ?> UTC. A hold is a create held back by the daily budget.</p>
+    <table class="widefat striped" style="max-width:48rem">
+        <thead>
+            <tr><th>Silo</th><th>Mode</th><?php foreach ($outcomes as $outcome) { ?><th><?php echo esc_html($outcome); ?></th><?php } ?></tr>
+        </thead>
+        <tbody>
+        <?php foreach ($counts as $silo => $modes) { ?>
+            <?php foreach (uamswp_fad_arr($modes) as $mode => $by_outcome) { ?>
+                <tr>
+                    <td><?php echo esc_html($labels[$silo] ?? ((string) $silo === '' ? 'No silo' : (string) $silo)); ?></td>
+                    <td><?php echo esc_html((string) $mode); ?></td>
+                    <?php foreach ($outcomes as $outcome) { ?>
+                        <td><?php echo esc_html((string) uamswp_fad_int(uamswp_fad_arr($by_outcome)[$outcome] ?? null)); ?></td>
+                    <?php } ?>
+                </tr>
+            <?php } ?>
+        <?php } ?>
+        </tbody>
+    </table>
+    <?php
+}
+
+/**
  * The activity filters from a query string: an action and a silo, each only when it is a known one.
  *
  * @param  array<string, mixed>  $query
@@ -244,6 +306,18 @@ function uamswp_fad_gbp_render_settings_page(): void
             <?php submit_button('Queue a sync for all providers and locations', 'secondary'); ?>
         </form>
 
+        <h2>Run totals</h2>
+        <?php if (isset($_GET['counts_reset'])) { ?>
+            <div class="notice notice-success is-dismissible"><p>Run totals reset.</p></div>
+        <?php } ?>
+        <p>Entries logged by each silo and mode. Unlike the activity below, these are not trimmed to the latest entries, so they hold a whole run.</p>
+        <?php uamswp_fad_gbp_render_run_counts(uamswp_fad_assoc(get_option('uamswp_fad_gbp_run_counts', [])), $labels); ?>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <input type="hidden" name="action" value="uamswp_fad_gbp_reset_counts">
+            <?php wp_nonce_field('uamswp_fad_gbp_reset_counts'); ?>
+            <?php submit_button('Reset run totals', 'secondary'); ?>
+        </form>
+
         <h2>Activity</h2>
         <form method="get" action="<?php echo esc_url(admin_url('admin.php')); ?>">
             <input type="hidden" name="page" value="uamswp-fad-gbp">
@@ -292,4 +366,5 @@ function uamswp_fad_gbp_register_settings_hooks(): void
     add_action('admin_menu', 'uamswp_fad_gbp_add_settings_page', 110);
     add_action('admin_post_uamswp_fad_gbp_save_modes', 'uamswp_fad_gbp_save_modes');
     add_action('admin_post_uamswp_fad_gbp_queue_all', 'uamswp_fad_gbp_queue_all_action');
+    add_action('admin_post_uamswp_fad_gbp_reset_counts', 'uamswp_fad_gbp_reset_counts_action');
 }

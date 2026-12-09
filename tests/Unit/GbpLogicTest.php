@@ -460,6 +460,31 @@ final class GbpLogicTest extends UnitTestCase
         $this->assertSame($kept, UAMSWP_FAD_GBP_Logic::next_attention($kept, $this->logEntry('other', 'noop'), 10));
     }
 
+    public function test_an_entry_with_a_defer_time_counts_as_a_hold_and_any_other_as_its_action(): void
+    {
+        $this->assertSame('hold', UAMSWP_FAD_GBP_Logic::outcome(['action' => 'create', 'defer_until' => 1_700_000_000]));
+        $this->assertSame('hold', UAMSWP_FAD_GBP_Logic::outcome(['action' => 'create', 'defer_until' => 0]));
+        $this->assertSame('create', UAMSWP_FAD_GBP_Logic::outcome(['action' => 'create']));
+        $this->assertSame('noop', UAMSWP_FAD_GBP_Logic::outcome(['action' => 'noop']));
+        $this->assertSame('', UAMSWP_FAD_GBP_Logic::outcome([]));
+    }
+
+    public function test_counting_an_entry_adds_one_under_its_silo_mode_and_outcome(): void
+    {
+        $counts = [];
+        $counts = UAMSWP_FAD_GBP_Logic::count_entry($counts, ['silo' => 'uams', 'mode' => 'live', 'action' => 'update']);
+        $counts = UAMSWP_FAD_GBP_Logic::count_entry($counts, ['silo' => 'uams', 'mode' => 'live', 'action' => 'update']);
+        $counts = UAMSWP_FAD_GBP_Logic::count_entry($counts, ['silo' => 'uams', 'mode' => 'dry-run', 'action' => 'update']);
+        $counts = UAMSWP_FAD_GBP_Logic::count_entry($counts, ['silo' => 'baptist-health', 'mode' => 'live', 'action' => 'create', 'defer_until' => 9]);
+        $counts = UAMSWP_FAD_GBP_Logic::count_entry($counts, ['silo' => null, 'mode' => 'n/a', 'action' => 'error']);
+
+        $this->assertSame([
+            'uams' => ['live' => ['update' => 2], 'dry-run' => ['update' => 1]],
+            'baptist-health' => ['live' => ['hold' => 1]],
+            '' => ['n/a' => ['error' => 1]],
+        ], $counts);
+    }
+
     public function test_the_attention_list_keeps_the_newest_entries_up_to_the_cap(): void
     {
         $list = [];
