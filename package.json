@@ -1,6 +1,6 @@
 {
   "name": "uamswp-find-a-doc",
-  "version": "2.9.0",
+  "version": "2.9.1",
   "description": "Find-a-doc plugin for uamshealth.com",
   "main": "gulpfile.js",
   "dependencies": {
