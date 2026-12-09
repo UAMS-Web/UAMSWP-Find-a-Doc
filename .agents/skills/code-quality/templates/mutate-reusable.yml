@@ -482,6 +482,10 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: ${{ inputs.mutate-submodules == '' }}
+      # The start of the job's clock, taken after the checkout and read by `Set the time limit of the mutation run`
+      # to work out how much of the job's timeout is left when the run begins (UAMS-Web/uams-ci-workflows#151).
+      - name: Record when the job started
+        run: date +%s > "$RUNNER_TEMP/job-start.txt"
       # Only the submodules the caller names (UAMS-Web/uams-ci-workflows#68): a caller's tests can need a content
       # submodule while a large asset submodule beside it is not needed. The token reaches git through GIT_CONFIG_*
       # variables of this step alone, so it is never written to disk, and the caller's scripts, Pest and the mutants
@@ -687,6 +691,29 @@ jobs:
           echo "PEST_MUTATE_SUITE_SECONDS=$SUITE_SECONDS" >> "$GITHUB_ENV"
           echo "Shared coverage report $REPORT, $(wc -c < "$REPORT") bytes: the mutation run loads it and runs no initial suite."
 
+      # A mutant child that cannot launch, or that crashes before it reaches a test, exits non-zero and is scored as a
+      # kill, so the run would report every mutant killed (UAMS-Web/uams-claude-skills#1041, #1113). The pcov-setup
+      # skill's check proves a child can launch and reach the suite, in this job's own PHP and PCOV, before the run.
+      # Every shard runs it, because each shard scores in its own environment. A caller whose bare `vendor/bin/pest`
+      # cannot run its whole suite defines a `test:mutation-instrument` Composer script that passes `--arg=` to the
+      # check; that script runs when `composer.json` defines it, and the delivered script otherwise. Any non-zero exit
+      # (1 for a child that cannot launch or reach a test, 2 for a control that measured nothing) fails the job, and so
+      # does a caller with neither the script nor the delivered check.
+      - name: Check a mutant child can launch
+        if: steps.select.outputs.mode != 'none'
+        run: |
+          check=.claude/skills/pcov-setup/scripts/check-mutation-instrument.php
+          if [ -f composer.json ] && jq -e '.scripts["test:mutation-instrument"] != null' composer.json >/dev/null; then
+            echo "Running the caller's composer test:mutation-instrument."
+            composer test:mutation-instrument
+          elif [ -f "$check" ]; then
+            echo "Running $check."
+            php "$check"
+          else
+            echo "::error::Neither a test:mutation-instrument script in composer.json nor $check is here, so this job cannot show that a mutant child launches. The sync delivers the check with the pest profile."
+            exit 1
+          fi
+
       # What the working tree holds before the run, so the step after it can name what the run itself changed or added
       # (UAMS-Web/uams-ci-workflows#91). `mutate.log` is the run's own output and is left out of both.
       - name: Record the working tree
@@ -694,6 +721,25 @@ jobs:
         run: |
           git status --porcelain --untracked-files=all -- . ':(exclude)mutate.log' | sort > "$RUNNER_TEMP/tree-before.txt"
           echo "The working tree holds $(grep -c . "$RUNNER_TEMP/tree-before.txt" || true) modified or untracked path(s) before the run."
+
+      # A job that reaches its `timeout-minutes` is cancelled, and `continue-on-error` turns only a failed job into
+      # `success`, so under `mutate-advisory` a shard that ran out of time failed the caller's `Chain result` while a
+      # shard that failed its score did not (UAMS-Web/uams-ci-workflows#151). The run step is held to a limit a few
+      # minutes short of what is left of the job's timeout, so running out of time fails the step, and so the job,
+      # like any other failure, and the steps after it still run. The job's timeout is read again here because an
+      # expression cannot subtract; `JOB_MINUTES` repeats the job's `timeout-minutes` expression and the two must change
+      # together. Five minutes stay for the steps after the run, and the limit is never under one minute.
+      - name: Set the time limit of the mutation run
+        id: limit
+        if: steps.select.outputs.mode != 'none'
+        env:
+          JOB_MINUTES: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.mutate-full-timeout-minutes || (inputs.mutate-timeout-minutes > 360 && 360 || inputs.mutate-timeout-minutes) }}
+        run: |
+          started=$(cat "$RUNNER_TEMP/job-start.txt")
+          left=$(( JOB_MINUTES - ( $(date +%s) - started ) / 60 - 5 ))
+          if [ "$left" -lt 1 ]; then left=1; fi
+          echo "minutes=$left" >> "$GITHUB_OUTPUT"
+          echo "The mutation run may take $left minute(s): the job's timeout is $JOB_MINUTES minute(s), less the time already used and five for the steps after the run."
 
       # `--min=100` makes Pest fail the step on any survivor. The run is kept in a log
       # because a run that mutated nothing is a setup failure that Pest's exit status
@@ -703,6 +749,7 @@ jobs:
       # left to the check step, so Pest is told not to fail it.
       - name: Run mutation testing
         if: steps.select.outputs.mode != 'none'
+        timeout-minutes: ${{ fromJSON(steps.limit.outputs.minutes) }}
         env:
           MODE: ${{ steps.select.outputs.mode }}
           PATHS: ${{ steps.select.outputs.paths }}
