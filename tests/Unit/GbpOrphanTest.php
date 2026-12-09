@@ -314,7 +314,7 @@ final class GbpOrphanTest extends UnitTestCase
     public function test_a_failed_close_is_logged_as_an_error_and_the_scan_continues(): void
     {
         $this->options['uamswp_fad_gbp_modes'] = ['uams' => 'live'];
-        $client = $this->client([$this->listing('locations/1', 'a'), $this->listing('locations/2', 'b')], 500);
+        $client = $this->client([$this->listing('locations/1', 'a'), $this->listing('locations/2', 'b')], 400);
 
         $status = uamswp_fad_gbp_orphan_scan(function (string $line): void {}, $client, self::NOW, [$this->candidate('locations/1', '2026-11-01'), $this->candidate('locations/2', '2026-11-01')]);
 
