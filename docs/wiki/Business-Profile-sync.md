@@ -61,13 +61,15 @@ For every listing, each field only when it differs from the live listing (phone 
 | Phone | The primary phone for the listing. |
 | Website | The profile page on the site, with tracking parameters. |
 | Categories | The primary and additional categories from the *Google Business Profile Categories* taxonomies. A provider with none gets `Doctor`, and a location with none gets `Medical Clinic`. |
-| Description | The profile's description. |
+| Description | The profile's description. A description made only of spaces, including non-breaking spaces, counts as empty and is left out. |
 
 **Category names** are matched to Google's categories without regard to case. A name Google has no category for is left off and named in the activity log as *No Google category for: ...*.
 
 **Photos.** The logo, the cover photo and, for a location, its additional photos are added to the listing. Each photo address is sent once per listing and remembered, so a sync does not send it again. Photos are only added: the sync never replaces or removes one.
 
-**Location attributes.** Five true or false attributes, each sent only when it is missing from the listing or differs from it:
+**A logo the listing already holds is not sent.** Google files an uploaded logo under the listing's profile photo and refuses a second one. Before sending a logo, the sync reads the listing's photo categories; when a profile photo is there, the logo is recorded as sent and the entry says *Logo already on the listing*, followed by the address. A location's cover and additional photos are sent as before.
+
+**Location attributes.** Five true or false attributes, each sent only when it is missing from the listing or differs from it, and only when the listing takes it:
 
 | Attribute | Location field | When the field is empty |
 | --- | --- | --- |
@@ -78,6 +80,8 @@ For every listing, each field only when it differs from the live listing (phone 
 | Online care | *Does this location offer a telemedicine option?* | not sent; a location without telemedicine is never sent as No |
 
 An answer of Not applicable is not sent. Provider listings get no attributes.
+
+Google refuses a whole attribute update that names one the listing's category does not take, so the sync reads the attributes the listing accepts and sends only those. An attribute left out is named on the entry as *Not taken by this listing*, and the others are still sent.
 
 **Never written:** hours, posts, questions and answers, additional phone numbers and the opening date. Labels are written only when a listing is closed (see below).
 
@@ -103,14 +107,18 @@ Each defaults to No. Residents, and providers with no published location, are al
 
 Google limits how many listings an account can create in a day, so the sync sends at most 80 creates per Pacific day. When the budget is used, or Google refuses a create for its daily limit, creates pause until Pacific midnight and the post is queued again after the reset. Updates are not paused.
 
-**Rate limits.** A refusal with status 429 or 503 is a rate limit: the job retries after 1, 2, 4, 8 and 16 minutes, and when the fifth retry is also refused it gives up with *Gave up on post ... after 5 rate-limited attempts*.
+**Rate limits and server errors.** A refusal with status 429, 500, 502, 503 or 504 is retried: the job tries again after 1, 2, 4, 8 and 16 minutes, and when the fifth retry is also refused it gives up with *Gave up on post ... after 5 rate-limited attempts*.
+
+**Request ids.** Each create carries its own random request id. Google replays the answer to a repeated id, so reusing one would repeat a failed create's failure.
 
 ## The activity log
 
 The settings screen shows two lists, each filtered by action (review, error, create, update, skip) and by silo, with the columns Time, Store code, Silo, Mode, Action and Detail.
 
+- **Run totals** sit above the lists. They count every entry logged by silo and mode (create, update, noop, hold, skip, review and error) from the time shown, and are not trimmed with the lists, so they hold a whole run. A hold is a create held back by the daily budget. Every silo has a row, with zeros when it has logged nothing. *Reset run totals* clears the counts and starts them again.
 - **Recent activity** keeps the 300 newest entries and shows up to 100 of them. A listing that already matches is not logged.
 - **Needs attention** keeps one entry per store code for a listing left for review or that failed, up to 1,000, and routine entries cannot push them out. A later run for the same store code that settles it removes the entry: nothing to change, skipped, created, updated or photos sent. A dry run does not settle an entry.
+- **A failed read of a post** names the post by its title, shown as *For: ...*, so the entry is cleared by that post's next successful sync.
 
 ## The dashboard widget
 
