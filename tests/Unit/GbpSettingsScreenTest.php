@@ -358,6 +358,13 @@ test('the run totals say so when nothing has been counted, and a notice follows 
         ->toContain('Run totals reset.');
 });
 
+test('a run total that started one second after the epoch still says when it started', function (): void {
+    gbp_screen_world(['uamswp_fad_gbp_run_counts' => ['since' => 1, 'counts' => ['uams' => ['live' => ['update' => 1]]]]]);
+
+    expect(gbp_screen_squeeze(gbp_screen()))->toContain('Counted since 1970-01-01 00:00 UTC.')
+        ->not->toContain('Nothing counted yet.');
+});
+
 test('a run total that is not a list of modes or outcomes counts as zero', function (): void {
     gbp_screen_world(['uamswp_fad_gbp_run_counts' => ['since' => 1_700_000_000, 'counts' => ['uams' => ['live' => 'junk', 'dry-run' => ['update' => 'x']], 'baptist-health' => 'junk']]]);
 
