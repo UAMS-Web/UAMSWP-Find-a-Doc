@@ -89,9 +89,11 @@ name: CI chain
 # `mutate-advisory: true` runs the `mutate` job, every shard of it, and keeps its result out of the `result` job and
 # out of the caller's call job (UAMS-Web/uams-ci-workflows#87): `mutate` carries `continue-on-error` under it, so a
 # failing shard still reports its own check as failed, with its annotation, while `needs.mutate.result` reads
-# `success` for `result` and for the call job, which a caller's aggregate job and ruleset then see as green. `result`
-# prints its warning only for a result `continue-on-error` does not turn into `success`, a `skipped` or `cancelled`
-# shard. The `mutate-plan`
+# `success` for `result` and for the call job, which a caller's aggregate job and ruleset then see as green. A shard
+# that runs out of time counts as a failing shard: the run step is held to a limit short of the job's
+# `timeout-minutes`, so it fails, and the job with it, rather than being cancelled, which `continue-on-error` does not
+# cover (UAMS-Web/uams-ci-workflows#151). A shard cancelled by hand, or a `mutate-plan` or `mutate-coverage` that fails
+# or is cancelled, still fails `result`. The `mutate-plan`
 # job (in mutate.yml) still gates: it fails on a setup error (a `mutate-shards` value that is not a count, no tracked PHP file under
 # `mutate-paths`, a path the shard list cannot carry), not on a score. `mutate-submodules` names the caller's
 # submodules the `mutate` job checks out, by path, and `mutate-submodules-recursive` adds the ones nested in them. A
