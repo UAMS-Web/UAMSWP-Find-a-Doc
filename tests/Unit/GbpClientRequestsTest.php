@@ -296,18 +296,21 @@ test('a patch sends its mask, and validateOnly only when asked', function (): vo
         ->and($calls[2][1])->toBe(GBP_INFO.'/locations/1?updateMask=title&validateOnly=true');
 });
 
-test('a create posts the fields with the store code and English, under a request id from the store code', function (): void {
+test('a create posts the fields with the store code and English, under its own request id', function (): void {
     [$client, $calls] = gbp_requests_client([gbp_requests_token(), gbp_requests_json(['name' => 'locations/5']), gbp_requests_json([])]);
 
     expect($client->create('accounts/1', ['title' => 'A'], 'P-12'))->toBe(['name' => 'locations/5']);
     $client->create('accounts/1', ['title' => 'A', 'languageCode' => 'es'], 'P-12', true);
 
-    $id = 'uamswp-'.substr(sha1('P-12'), 0, 32);
+    $first = (string) preg_replace('#^.*requestId=([^&]+)$#', '$1', $calls[1][1]);
+    $second = (string) preg_replace('#^.*requestId=([^&]+)&validateOnly=true$#', '$1', $calls[2][1]);
 
-    expect(array_slice($calls[1], 0, 2))->toBe(['POST', GBP_INFO.'/accounts/1/locations?requestId='.$id])
-        ->and(strlen($id))->toBe(39)
+    expect(array_slice($calls[1], 0, 2))->toBe(['POST', GBP_INFO.'/accounts/1/locations?requestId='.$first])
+        ->and($first)->toMatch('/^uamswp-[0-9a-f]{32}$/')
+        ->and($second)->toMatch('/^uamswp-[0-9a-f]{32}$/')
+        ->and($second)->not->toBe($first)
         ->and($calls[1][3])->toBe('{"title":"A","storeCode":"P-12","languageCode":"en"}')
-        ->and($calls[2][1])->toBe(GBP_INFO.'/accounts/1/locations?requestId='.$id.'&validateOnly=true')
+        ->and($calls[2][1])->toBe(GBP_INFO.'/accounts/1/locations?requestId='.$second.'&validateOnly=true')
         ->and($calls[2][3])->toBe('{"title":"A","languageCode":"es","storeCode":"P-12"}');
 });
 
