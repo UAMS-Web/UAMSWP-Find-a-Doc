@@ -269,7 +269,7 @@ final class GbpLogicTest extends UnitTestCase
     }
 
     /**
-     * Every whitespace character the comparison collapses: the ASCII set and the Unicode separators.
+     * A sample of the whitespace the comparison collapses, not the full list.
      *
      * @return array<string, array{0: string}>
      */
@@ -345,6 +345,15 @@ final class GbpLogicTest extends UnitTestCase
         $live = ['title' => 'Jane Doe', 'profile' => ['description' => 'A longer biography.']];
 
         $this->assertSame(['title', 'profile'], array_keys(UAMSWP_FAD_GBP_Logic::changed_fields($desired, $live)));
+    }
+
+    public function test_a_changed_value_is_returned_as_written(): void
+    {
+        // Whitespace is collapsed to compare only: the text sent to Google keeps its characters.
+        $desired = ['title' => "Jane\u{00A0}Roe  MD", 'profile' => ['description' => "A  longer\u{00A0}bio."]];
+        $live = ['title' => 'Jane Doe', 'profile' => ['description' => 'A longer biography.']];
+
+        $this->assertSame($desired, UAMSWP_FAD_GBP_Logic::changed_fields($desired, $live));
     }
 
     public function test_a_missing_space_is_still_a_change(): void

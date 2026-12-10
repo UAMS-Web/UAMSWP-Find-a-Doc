@@ -448,8 +448,8 @@ class UAMSWP_FAD_GBP_Logic
      *
      * Google stores a title or description with its whitespace collapsed, so a non-breaking space,
      * a double space or a tab in the source text never equals what the listing returns. Whitespace
-     * here is the ASCII set plus the Unicode separators (`\p{Z}`), in any combination. A zero-width
-     * space is not whitespace to the expression and is left alone.
+     * here is whatever `\s` matches in Unicode mode, plus the Unicode separators (`\p{Z}`), in any
+     * combination. A zero-width space (`U+200B`) is matched by neither and is left alone.
      *
      * @param  string  $text  A title or description.
      * @return string The text with each whitespace run reduced to one space and no leading or trailing space.
