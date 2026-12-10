@@ -43,7 +43,12 @@
 //                               added; that is not a behavior change. A missing symbol the pull
 //                               request does not declare (the bug it fixes, say) is a failure
 //     skipped                   every case skipped, so nothing was compared
-//     did not run               the file aborted against base for another reason
+//                               The same holds for a class in the test that overrides a method
+//                               whose signature the pull request changed: against base the
+//                               declaration is incompatible with the base's parent, which is the
+//                               pull request's own change, not a comparison that could not be made
+//     did not run               the file aborted against base for another reason, including a
+//                               declaration error against a parent the pull request does not change
 //
 // EXIT CODES
 //     0  the report was produced (whatever it says), or there was nothing to compare
@@ -256,9 +261,41 @@ function firstLine(message, name) {
     return name && line.startsWith(name) ? line.slice(name.length).trim() : line.trim()
 }
 
-/** A file whose lone run aborted: needs the pull request's source when the output names a symbol the pull request declares. */
-export function classifyAbort(output, prSource = '') {
-    const reason = output.split('\n').map((line) => line.trim()).find((line) => needsSource(line, prSource))
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * The normalized signature of a method as the source declares it (parameters and return type,
+ * whitespace collapsed), read from the first declaration after the class's own, or null when the
+ * source declares no such class or method.
+ */
+export function methodSignature(source, className, method) {
+    const cls = new RegExp(`\\b(?:class|interface|trait|enum)\\s+${escapeRegExp(className)}\\b`, 'i').exec(source)
+    if (!cls) return null
+    const m = new RegExp(`\\bfunction\\s+&?${escapeRegExp(method)}\\s*\\(([^)]*)\\)\\s*(?::\\s*([^{;]+?))?\\s*[{;]`, 'i').exec(source.slice(cls.index))
+    return m ? `${m[1].replace(/\s+/g, ' ').trim()}|${(m[2] ?? '').replace(/\s+/g, ' ').trim()}` : null
+}
+
+/**
+ * Whether an incompatible-declaration fatal is the pull request's own change: the parent class
+ * is declared in changed source and the pull request moved the signature of the overridden
+ * method, so the test overrides what the pull request reshaped. A declaration error against a
+ * parent the pull request leaves alone is not.
+ */
+export function overridesChangedSignature(message, prSource, baseSource) {
+    const m = message.match(/Declaration of [\w\\]+::\w+\(.*must be compatible with ([\w\\]+)::(\w+)\(/)
+    if (!m || !prSource || !baseSource) return false
+    const parent = m[1].split('\\').pop()
+    const head = methodSignature(prSource, parent, m[2])
+    return head !== null && head !== methodSignature(baseSource, parent, m[2])
+}
+
+/**
+ * A file whose lone run aborted: needs the pull request's source when the output names a symbol
+ * the pull request declares, or a declaration made incompatible by a signature it changed.
+ * `baseSource` is the base's version of the changed source files.
+ */
+export function classifyAbort(output, prSource = '', baseSource = '') {
+    const reason = output.split('\n').map((line) => line.trim()).find((line) => needsSource(line, prSource) || overridesChangedSignature(line, prSource, baseSource))
     if (reason) return { status: 'needs-source', failing: [{ name: '(file did not load)', message: reason }] }
     const lines = output.split('\n').map((line) => line.trim()).filter((line) => line !== '' && !/^[\d\u279C\u2595\s]+$/.test(line))
     return { status: 'not-run', detail: lines.slice(0, 3).join(' ') || 'the runner aborted with no output' }
@@ -426,6 +463,11 @@ export function main(argv = process.argv.slice(2), { cwd = process.cwd(), env = 
             const r = spawnSync('git', ['show', `HEAD:${e.path}`], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
             return r.status === 0 ? r.stdout : ''
         }).join('\n')
+        // The base's version of each changed source file, to tell a signature the pull request moved.
+        const baseSource = selection.source.filter((e) => e.status !== 'A' && e.status !== 'C').map((e) => {
+            const r = spawnSync('git', ['show', `${base}:${e.status === 'R' ? e.from : e.path}`], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+            return r.status === 0 ? r.stdout : ''
+        }).join('\n')
         for (const step of overlayPlan(selection.source)) {
             if (step.op === 'delete') rmSync(join(tree, step.path), { recursive: true, force: true })
             else git(tree, 'checkout', base, '--', step.path)
@@ -448,7 +490,7 @@ export function main(argv = process.argv.slice(2), { cwd = process.cwd(), env = 
         for (const path of selection.run) {
             if (results.has(path) && results.get(path).status !== 'not-run') continue
             const alone = runTests(tree, opts, [path], junit)
-            results.set(path, alone.suites === null ? classifyAbort(alone.output, prSource) : classify(path, alone.suites, fqcn.get(path), prSource))
+            results.set(path, alone.suites === null ? classifyAbort(alone.output, prSource, baseSource) : classify(path, alone.suites, fqcn.get(path), prSource))
         }
         emit(renderReport({ base: shortBase, selection, results }), env, log)
         const notRun = selection.run.filter((path) => results.get(path).status === 'not-run')

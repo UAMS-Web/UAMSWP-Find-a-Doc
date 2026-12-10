@@ -61,4 +61,6 @@ Closes #
      protection, or a private one with remote CI off). Where `gh api
      repos/<owner>/<repo>/rules/branches/<default>` lists required checks, they are the
      record and a CI-is-green item is circular. Add an item only for a check they do not
-     run, naming the commit the runner printed. -->
+     run, naming the commit the runner printed. A check that cannot run here (remote CI off,
+     so `ci-aggregate` and any other remote-only check) is a plain note under the plan, such as
+     "Remote CI is off: no remote check ran.", never a checkbox. -->
