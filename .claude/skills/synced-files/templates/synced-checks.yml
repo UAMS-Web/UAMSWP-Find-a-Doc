@@ -1,20 +1,10 @@
 name: Synced checks
 
-# cspell:ignore shivammathur
-
 # Delivered by the sync, not copied by hand. The sync writes this file into every target that
-# takes the `statamic-package` profile and rewrites it on every run when it differs, so the jobs
-# below exist from a repository's first sync and cannot drift from the files they check.
+# takes the `statamic-package` profile and rewrites it on every run when it differs, so the job
+# below exists from a repository's first sync and cannot drift from the files it checks.
 # A hand edit is overwritten by the next sync: change the template in UAMS-Web/uams-claude-skills,
 # `shared/.claude/skills/synced-files/templates/synced-checks.yml`, and let the sync bring it.
-#
-# - `Mutation instrument (a mutant child can launch)` runs the pcov-setup skill's check, which
-#   fails when `pest --mutate` could not launch a mutant child. Such a run scores every mutant
-#   killed, so a green mutation score would mean nothing. It installs the locked dependencies
-#   itself and calls the delivered script directly, so it needs no composer script and no
-#   composite action in the repository. A repository that defines a `test:mutation-instrument`
-#   composer script runs that script instead, which is how it scopes the probe child to the
-#   suites its own mutation run uses (UAMS-Web/uams-claude-skills#463).
 #
 # - `Registered patches (every declared patch is recorded)` runs the upstream-patch-lifecycle
 #   skill's check, which fails, naming each patch file, when a locked `uams-web/patches-*` package
@@ -22,17 +12,19 @@ name: Synced checks
 #   `composer install` still succeeds. The job reads the committed lock files and installs nothing,
 #   and passes a repository that locks no patches package (UAMS-Web/uams-claude-skills#1060).
 #
-# The synced-files check is not here. The shared chain runs it, in the `synced-files` job of the
-# reusable workflow a repository's `ci.yml` calls, and that job reports into the chain's result
-# (UAMS-Web/uams-claude-skills#1040). A `statamic-package` target that does not call the chain has
+# The synced-files check and the mutation-instrument check are not here. The shared chain runs the
+# first in the `synced-files` job of the reusable workflow a repository's `ci.yml` calls, which
+# reports into the chain's result (UAMS-Web/uams-claude-skills#1040), and the second in the
+# `mutate` job, before `composer mutate`, in the environment the mutation run uses
+# (UAMS-Web/uams-claude-skills#1114). A `statamic-package` target that does not call the chain has
 # no synced-files check in Actions until it does, or carries the job in a workflow of its own.
 #
-# The jobs here are not required-status-check contexts by this workflow's say: whether a ruleset
-# names one is each repository's setting. Job names must stay unique across the workflows in a
-# repository: remove a repository's own copy of a job from its `ci.yml`, or two jobs report
+# The job here is not a required-status-check context by this workflow's say: whether a ruleset
+# names it is each repository's setting. Job names must stay unique across the workflows in a
+# repository: remove a repository's own copy of the job from its `ci.yml`, or two jobs report
 # under one name.
 #
-# Gated on RUN_REMOTE_CI like the rest of CI: each job carries
+# Gated on RUN_REMOTE_CI like the rest of CI: the job carries
 # `if: vars.RUN_REMOTE_CI != 'false'`, so a private repository, where the variable is `false`,
 # skips it before a runner is dispatched and bills no minutes, and a public repository, where
 # the variable is unset, runs it as before. A skipped job reports `skipped`, and GitHub counts a
@@ -59,34 +51,6 @@ permissions:
   contents: read
 
 jobs:
-  mutation-instrument:
-    name: Mutation instrument (a mutant child can launch)
-    if: vars.RUN_REMOTE_CI != 'false'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          coverage: none
-          tools: composer:v2
-
-      - run: composer install --no-interaction --no-progress --prefer-dist
-
-      # Fails when a mutant child cannot be launched, which would score every mutant killed.
-      # A repository whose bare `vendor/bin/pest` cannot run its whole suite (a host-bound Feature
-      # suite, for one) defines a `test:mutation-instrument` composer script that passes
-      # `--arg=` to the script, naming the suites its mutation run uses; this step runs that
-      # script when it exists and the delivered script directly otherwise.
-      - run: |
-          if grep -q '"test:mutation-instrument"' composer.json; then
-            composer test:mutation-instrument
-          else
-            php .claude/skills/pcov-setup/scripts/check-mutation-instrument.php
-          fi
-
   registered-patches:
     name: Registered patches (every declared patch is recorded)
     if: vars.RUN_REMOTE_CI != 'false'
