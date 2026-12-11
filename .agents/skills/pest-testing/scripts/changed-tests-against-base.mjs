@@ -69,7 +69,7 @@ export const DEFAULT_TEST_DIRS = ['tests/']
 const TEST_FILE = /Test\.php$/
 
 /** Failure messages that mean the base lacks something the test calls, not that behavior differs. */
-export const NEEDS_SOURCE = /Call to undefined (?:method|function)\b|(?:Class|Interface|Trait|Enum) "[^"]+" not found|Undefined constant\b/
+export const NEEDS_SOURCE = /Call to undefined (?:method|function)\b|(?:Class|Interface|Trait|Enum) "[^"]+" not found|Undefined constant\b|No class, trait or method named \[[^\]]+\] has been found/
 
 /**
  * `git diff --name-status -M -z` output as entries: {status, path, from}. `from` is set for a
@@ -214,6 +214,9 @@ export function missingSymbol(message) {
     m = message.match(/Call to undefined function (?:[\w\\]*\\)?(\w+)\(\)/)
     if (m) return { kind: 'function', name: m[1] }
     m = message.match(/(?:Class|Interface|Trait|Enum) "(?:[\w\\]*\\)?(\w+)" not found/)
+    if (m) return { kind: 'type', name: m[1] }
+    // Pest's covers() rejects a name the autoloader cannot resolve, before any case runs.
+    m = message.match(/No class, trait or method named \[(?:[\w\\]*\\)?(\w+)\] has been found/)
     if (m) return { kind: 'type', name: m[1] }
     m = message.match(/Undefined constant "?(?:[\w\\]*(?:\\|::))?(\w+)"?/)
     if (m) return { kind: 'constant', name: m[1] }

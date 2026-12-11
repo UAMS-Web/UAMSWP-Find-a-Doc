@@ -745,8 +745,8 @@ jobs:
       # because a run that mutated nothing is a setup failure that Pest's exit status
       # reports or not depending on its version and `ignore_min_score_on_zero_mutations`.
       # Bash runs this step with pipefail, so `tee` does not hide Pest's status. A later
-      # `--path` replaces the one `composer mutate` passes. On changed files, zero mutants is
-      # left to the check step, so Pest is told not to fail it.
+      # `--path` replaces the one `composer mutate` passes. On changed files and on a shard,
+      # zero mutants is left to the check step, so Pest is told not to fail it.
       - name: Run mutation testing
         if: steps.select.outputs.mode != 'none'
         timeout-minutes: ${{ fromJSON(steps.limit.outputs.minutes) }}
@@ -792,9 +792,14 @@ jobs:
       # uncovered, pending or timed-out mutant. Runs even when the step above failed, so the
       # log's own account of the failure is printed; it reads the first summary in the log only, so a `composer mutate`
       # of several Pest commands is judged on the first (UAMS-Web/uams-claude-skills#914); skipped only when nothing was selected.
-      # One exception: changed files that exist, mutated with PCOV loaded, that produce zero
-      # mutants hold no code a mutator changes (an interface, say), which is a pass. Zero
-      # mutants on a full run, or with no PCOV, still fails.
+      # Two exceptions, both with PCOV loaded. Changed files that produce zero mutants hold no
+      # code a mutator changes (an interface, say), which is a pass. A shard that produces zero
+      # mutants passes only when every file it names is in the checkout and carries a
+      # `@pest-mutate-ignore` marker, which explains the zero: a file of nothing but method calls
+      # under `RemoveMethodCall`, say (UAMS-Web/uams-ci-workflows#159). A shard can name every
+      # file there is, so a shard's zero is not taken on trust; the step cannot tell whether an
+      # unmarked file holds mutable code, so such a shard still fails. Zero mutants on a run that
+      # names no files, or with no PCOV, still fails.
       # The script lists each untested and uncovered mutant again after its `FAIL` lines. Pest has printed every one of them
       # in the log above, with its diff, so that second list is left out and a count says how many (UAMS-Web/uams-ci-workflows#91);
       # the script's own status is the step's, through pipefail.
@@ -802,11 +807,34 @@ jobs:
         if: always() && steps.select.outputs.mode != 'none'
         env:
           MODE: ${{ steps.select.outputs.mode }}
+          PATHS: ${{ steps.select.outputs.paths }}
         run: |
-          if [ "$MODE" = "changed" ] && grep -Eq '(^|[^0-9])0 Mutations for 0 Files created' <<< "$(sed "s/$(printf '\033')\[[0-9;]*m//g" mutate.log)" \
+          zero=false
+          if grep -Eq '(^|[^0-9])0 Mutations for 0 Files created' <<< "$(sed "s/$(printf '\033')\[[0-9;]*m//g" mutate.log)" \
             && php -r 'exit(extension_loaded("pcov") && ini_get("pcov.enabled") ? 0 : 1);'; then
+            zero=true
+          fi
+          if [ "$zero" = "true" ] && [ "$MODE" = "changed" ]; then
             echo "The changed files produced no mutants: they hold no code a mutator changes, so there is nothing to test."
             exit 0
+          fi
+          if [ "$zero" = "true" ] && [ "$MODE" = "shard" ]; then
+            IFS=, read -r -a named <<< "$PATHS"
+            unexplained=0
+            for f in "${named[@]}"; do
+              if [ ! -f "$f" ]; then
+                echo "The shard names $f, which is not a file in the checkout."
+                unexplained=$((unexplained + 1))
+              elif ! grep -qF '@pest-mutate-ignore' "$f"; then
+                echo "The shard names $f, which carries no @pest-mutate-ignore marker, so zero mutants is not explained."
+                unexplained=$((unexplained + 1))
+              fi
+            done
+            if [ "${#named[@]}" -gt 0 ] && [ "$unexplained" -eq 0 ]; then
+              echo "The shard produced no mutants and holds no mutable code: each file it names carries a @pest-mutate-ignore marker."
+              printf '  %s\n' "${named[@]}"
+              exit 0
+            fi
           fi
           php .claude/skills/pest-testing/scripts/check-mutation-run.php mutate.log 2>&1 | awk '
             /^ +(UNTESTED|UNCOVERED) .*> Line [0-9]+: .* - ID: [0-9a-f]+ *$/ { dropped++; next }
