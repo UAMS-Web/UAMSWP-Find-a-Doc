@@ -37,6 +37,10 @@ labels: development
      rendered result. Bound the unaffected cases too. -->
 
 - [ ]
+<!-- Keep one of the two wiki lines below and delete the other: the first when the change
+     alters anything the wiki documents, the second when it does not. -->
+- [ ] The wiki pages that cover this change (name them) are updated in this pull request, and `check-wiki-current.mjs` still passes.
+- [ ] No wiki change: nothing the wiki documents changes.
 - [ ] Tests cover the behavior above.
 
 ## Out of scope

@@ -69,6 +69,15 @@ export function findMainFile(dir) {
   return null;
 }
 
+/**
+ * The folder name the checkout is mounted under. WordPress skips a plugin folder whose name starts
+ * with a dot (a worktree slot such as `.my-plugin-a`), so activation would fail there with "The
+ * plugin does not have a valid header"; the leading dots are dropped.
+ */
+export function pluginSlug(dir) {
+  return basename(dir).replace(/^\.+/, '');
+}
+
 /** The blueprint that activates the mounted plugin. */
 export function buildBlueprint(slug, mainFile) {
   return {
@@ -321,7 +330,7 @@ export async function run(argv, log = console.log) {
     return 2;
   }
 
-  const slug = basename(plugin);
+  const slug = pluginSlug(plugin);
   const mainFile = findMainFile(plugin);
   const blueprint = join(scratch, 'blueprint.json');
   const port = args.port ?? (await freePort());

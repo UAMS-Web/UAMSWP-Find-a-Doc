@@ -1,4 +1,5 @@
 name: Mutation chain
+# cspell:ignore DOMX fnmatch getconf ksort mapfile NPROCESSORS ONLN
 
 # The mutation jobs of the shared chain (UAMS-Web/uams-ci-workflows#100): `mutate-ignore`, `mutate-plan`,
 # `mutate-coverage` and `mutate`. `ci.yml` calls this workflow as its `mutation` job, after `rector` and `phpstan`, with
@@ -28,6 +29,10 @@ on:
         description: Run the mutate job, every shard of it, without its result gating the result job (UAMS-Web/uams-ci-workflows#68). The job still reports its own status, and the result job prints a warning for a mutate result other than success in place of failing. The default false keeps a failing mutate job failing the result job.
         type: boolean
         default: false
+      mutate-changed-coverage-command:
+        description: On a pull request or a push, collect coverage only from the test files that cover the changed files, in place of running the whole suite first (UAMS-Web/uams-ci-workflows#162). The command runs with --configuration naming a copy of phpunit.xml whose only suite lists the chosen test files, and writes a PHP coverage report to the path in MUTATE_COVERAGE_OUT, such as vendor/bin/pest --coverage-php="$MUTATE_COVERAGE_OUT". The files are chosen from the report of the base branch's latest full pass, which has to set this input and mutate-shared-coverage to keep one, plus the test files the change touches. A run with no such report, with a test in the report it cannot find, with no test to run, whose chosen tests fail or whose coverage reaches no line of a changed file runs its own initial suite and says so. Empty, the default, changes nothing.
+        type: string
+        default: ''
       mutate-coverage-command:
         description: The command the mutate-coverage job runs first, to write a PHP coverage report to the path in MUTATE_COVERAGE_OUT. The default runs the tests outside the `serial` group under --parallel.
         type: string
@@ -451,6 +456,18 @@ jobs:
           retention-days: 1
           compression-level: 6
 
+      # The report outlives the run in the cache, for a pull request or a push to the same branch to choose its tests
+      # from (UAMS-Web/uams-ci-workflows#162). An artifact of another run needs `actions: read` to download, which this
+      # file cannot ask for without failing every caller that does not grant it. A run can read the cache entries of its
+      # base branch and the default branch, and a pull request cannot write to them. GitHub drops an entry nothing has
+      # read for seven days.
+      - name: Keep the report for changed-files runs
+        if: steps.gate.outputs.shared == 'true' && inputs.mutate-changed-coverage-command != ''
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/mutate-coverage/report.php
+          key: mutate-coverage-report-${{ github.sha }}-${{ github.run_id }}
+
   mutate:
     name: Mutation score (${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 'changed files' || 'full pass' }}, with PCOV) (${{ matrix.os }}${{ matrix.shard.of > 1 && format(', shard {0} of {1}', matrix.shard.n, matrix.shard.of) || '' }})
     if: inputs.mutate
@@ -691,6 +708,268 @@ jobs:
           echo "PEST_MUTATE_SUITE_SECONDS=$SUITE_SECONDS" >> "$GITHUB_ENV"
           echo "Shared coverage report $REPORT, $(wc -c < "$REPORT") bytes: the mutation run loads it and runs no initial suite."
 
+      # With `mutate-changed-coverage-command` set, a changed-files run collects coverage from fewer tests than the whole
+      # suite (UAMS-Web/uams-ci-workflows#162). The base branch's report holds the base branch's line numbers, which a
+      # change moves, so it is read only to choose test files: those that ran any line of a changed file, plus those the
+      # change touches. The coverage the mutants are matched against is collected from this checkout. A test that did not
+      # reach a changed file when the report was built and is not touched by the change is not chosen, which can report a
+      # mutant uncovered or untested and cannot score one killed. The entry asked for does not exist, so the newest one
+      # under the prefix is restored.
+      - name: Restore the base branch's coverage report
+        id: base
+        if: inputs.mutate-changed-coverage-command != '' && steps.select.outputs.mode == 'changed'
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/mutate-coverage/report.php
+          key: mutate-coverage-report-newest
+          restore-keys: mutate-coverage-report-
+      # The tests run under `timeout`, five minutes short of what is left of the job's timeout, so running out of time
+      # fails the step in place of cancelling the job (UAMS-Web/uams-ci-workflows#151). `JOB_MINUTES` repeats the job's
+      # `timeout-minutes` expression.
+      - name: Collect coverage for the changed files
+        if: inputs.mutate-changed-coverage-command != '' && steps.select.outputs.mode == 'changed'
+        env:
+          COMMAND: ${{ inputs.mutate-changed-coverage-command }}
+          REPORT: ${{ runner.temp }}/mutate-coverage/report.php
+          MATCHED: ${{ steps.base.outputs.cache-matched-key }}
+          PATHS: ${{ steps.select.outputs.paths }}
+          JOB_MINUTES: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.mutate-full-timeout-minutes || (inputs.mutate-timeout-minutes > 360 && 360 || inputs.mutate-timeout-minutes) }}
+        run: |
+          own="this run runs its own initial suite"
+          # A block scalar leaves a newline that would cut the arguments off the command
+          COMMAND="${COMMAND%"${COMMAND##*[![:space:]]}"}"
+          if [ ! -s "$REPORT" ]; then
+            echo "No coverage report of a full pass was restored from the cache, so $own."
+            exit 0
+          fi
+          commit=$(sed -n 's/^mutate-coverage-report-\([0-9a-f]\{40\}\)-.*$/\1/p' <<< "$MATCHED")
+          echo "Restored the base report from cache entry $MATCHED, built on commit ${commit:-unknown}."
+          work="$RUNNER_TEMP/mutate-changed"
+          mkdir -p "$work"
+          git ls-files -z -- '*.php' > "$work/tracked"
+          git diff -z --name-only --diff-filter=AMR HEAD^1 HEAD -- '*.php' > "$work/touched"
+          git diff -z -M --name-status --diff-filter=R HEAD^1 HEAD > "$work/renames"
+          source=phpunit.xml
+          if [ ! -f "$source" ]; then source=phpunit.xml.dist; fi
+          if [ ! -f "$source" ]; then
+            echo "No phpunit.xml or phpunit.xml.dist to take the suite's settings from, so $own."
+            exit 0
+          fi
+          config=.mutate-changed-phpunit.xml
+          trap 'rm -f "$config"' EXIT
+          cat > "$work/choose.php" <<'PHP'
+          <?php
+          // Prints the test files to run, one a line: those that ran any line of a changed file in the report, and those
+          // the change touches, of the files the suites of the PHPUnit configuration hold. It writes a copy of that
+          // configuration whose one suite lists them. Everything else it says goes to stderr.
+          [, $report, $paths, $work, $source, $config] = $argv;
+          if (is_file('vendor/autoload.php')) {
+              require 'vendor/autoload.php';
+          }
+          $loaded = require $report;
+          $data = is_array($loaded) ? $loaded['codeCoverage'] : $loaded->getData();
+          $names = method_exists($data, 'testIds') ? $data->testIds() : null;
+          $list = static fn (string $file): array => array_values(array_filter(explode("\0", (string) file_get_contents($file)), 'strlen'));
+          $plain = static fn (string $name): string => strtolower((string) preg_replace('~[^a-z0-9/]~i', '', str_replace('\\', '/', $name)));
+
+          $renamedFrom = [];
+          $renames = $list("$work/renames");
+          for ($i = 0; $i + 2 < count($renames); $i += 3) {
+              $renamedFrom[$renames[$i + 2]] = $renames[$i + 1];
+          }
+
+          $classes = [];
+          // The array shape keys each file under `basePath`, the folder the covered sources share, not the repository root
+          $under = is_array($loaded) && ($loaded['basePath'] ?? '') !== '' ? $loaded['basePath'].'/' : '';
+          $lines = $data->lineCoverage();
+          foreach (explode(',', $paths) as $path) {
+              $was = $renamedFrom[$path] ?? $path;
+              $found = false;
+              foreach ($lines as $file => $hits) {
+                  $file = str_replace('\\', '/', $under.$file);
+                  if ($file !== $was && ! str_ends_with($file, "/$was")) {
+                      continue;
+                  }
+                  $found = true;
+                  foreach ($hits as $tests) {
+                      $ids = $names === null ? array_values($tests ?? []) : array_values(array_intersect_key($names, $tests ?? []));
+                      foreach ($ids as $id) {
+                          $class = explode('::', $id)[0];
+                          $classes[str_starts_with($class, 'P\\') ? substr($class, 2) : $class] = true;
+                      }
+                  }
+              }
+              if (! $found) {
+                  fwrite(STDERR, "The report holds no line of $was, so only the tests the change touches speak for $path.\n");
+              }
+          }
+
+          $files = [];
+          foreach ($list("$work/tracked") as $file) {
+              $files[$plain(substr($file, 0, -4))][] = $file;
+          }
+          $chosen = [];
+          $unknown = [];
+          $root = str_replace('\\', '/', (string) realpath('.')).'/';
+          foreach (array_keys($classes) as $class) {
+              if (isset($files[$plain($class)])) {
+                  foreach ($files[$plain($class)] as $file) {
+                      $chosen[$file] = true;
+                  }
+
+                  continue;
+              }
+              // A PHPUnit class under a package namespace is not named by its path; Composer knows where it is
+              $at = class_exists($class) ? str_replace('\\', '/', (string) (new ReflectionClass($class))->getFileName()) : '';
+              if (str_starts_with($at, $root)) {
+                  $chosen[substr($at, strlen($root))] = true;
+
+                  continue;
+              }
+              $unknown[] = $class;
+          }
+
+          $xml = new DOMDocument;
+          if (! $xml->load($source)) {
+              exit(1);
+          }
+          $held = ['directory' => [], 'file' => [], 'exclude' => []];
+          foreach (array_keys($held) as $tag) {
+              foreach ((new DOMXPath($xml))->query("//testsuite/$tag") as $node) {
+                  $path = rtrim((string) preg_replace('~^\./~', '', trim($node->textContent)), '/');
+                  $held[$tag][] = [$path, $node->getAttribute('suffix') ?: 'Test.php'];
+              }
+          }
+          $inSuite = static function (string $file) use ($held): bool {
+              foreach ($held['exclude'] as [$path]) {
+                  if ($file === $path || fnmatch("$path/*", $file)) {
+                      return false;
+                  }
+              }
+              foreach ($held['file'] as [$path]) {
+                  if ($file === $path) {
+                      return true;
+                  }
+              }
+              foreach ($held['directory'] as [$path, $suffix]) {
+                  if (str_ends_with($file, $suffix) && fnmatch("$path/*", $file)) {
+                      return true;
+                  }
+              }
+
+              return false;
+          };
+          // A test that cannot be found may have been renamed or moved since the report, so its coverage would be lost
+          if ($unknown !== []) {
+              fwrite(STDERR, 'The report names '.count($unknown).' test class(es) with no file in this checkout: '.implode(', ', array_slice($unknown, 0, 5))."\n");
+              exit(3);
+          }
+          foreach ($list("$work/touched") as $file) {
+              if ($inSuite($file)) {
+                  $chosen[$file] = true;
+              } elseif (str_ends_with($file, 'Test.php')) {
+                  fwrite(STDERR, "$file is in no suite of $source and is left out.\n");
+              }
+          }
+          ksort($chosen);
+          $files = array_values(array_filter(array_keys($chosen), $inSuite));
+          if ($files === []) {
+              exit(0);
+          }
+          $root = $xml->documentElement;
+          // The one suite below is the only one, so a default suite named here would run nothing
+          $root->removeAttribute('defaultTestSuite');
+          foreach (iterator_to_array($xml->getElementsByTagName('testsuites')) as $old) {
+              $old->parentNode->removeChild($old);
+          }
+          $suite = $root->appendChild($xml->createElement('testsuites'))->appendChild($xml->createElement('testsuite'));
+          $suite->setAttribute('name', 'changed');
+          foreach ($files as $file) {
+              // An absolute path in the platform's own form: a relative one finds no test serially on Windows
+              $suite->appendChild($xml->createElement('file'))->appendChild($xml->createTextNode((string) realpath($file)));
+              echo $file, "\n";
+          }
+          $xml->save($config);
+          PHP
+          status=0
+          php "$work/choose.php" "$REPORT" "$PATHS" "$work" "$source" "$config" > "$work/tests.txt" || status=$?
+          if [ "$status" -eq 3 ]; then
+            echo "The tests to run cannot all be named, so $own."
+            exit 0
+          fi
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::The base report could not be read, so $own."
+            exit 0
+          fi
+          # A loop, since macOS ships a bash with no `mapfile`
+          tests=()
+          while IFS= read -r line; do tests+=("$line"); done < <(tr -d '\r' < "$work/tests.txt")
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "No test file ran a changed file or is touched by this change, so $own."
+            exit 0
+          fi
+          echo "Collecting coverage from ${#tests[@]} test file(s):"
+          printf '  %s\n' "${tests[@]}"
+          export MUTATE_COVERAGE_OUT="$work/report.php"
+          rm -f "$MUTATE_COVERAGE_OUT"
+          started=$(date +%s)
+          left=$(( JOB_MINUTES - ( started - $(cat "$RUNNER_TEMP/job-start.txt") ) / 60 - 5 ))
+          if [ "$left" -lt 1 ]; then left=1; fi
+          # A subset can fail where the whole suite passes, such as on a helper a file left out declares
+          if ! timeout "${left}m" bash -c "$COMMAND \"\$@\"" mutate-coverage "--configuration=$config"; then
+            echo "::warning::mutate-changed-coverage-command failed on the chosen tests, so $own."
+            exit 0
+          fi
+          took=$(( $(date +%s) - started ))
+          if [ ! -s "$MUTATE_COVERAGE_OUT" ]; then
+            echo "::error::mutate-changed-coverage-command exited 0 but wrote no report to $MUTATE_COVERAGE_OUT. The command has to write a PHP coverage report there (--coverage-php=\"\$MUTATE_COVERAGE_OUT\")."
+            exit 1
+          fi
+          # The chosen tests must reach every changed file that has lines to reach. A file they miss would be reported
+          # uncovered, or under a covered-only run not mutated at all, where the whole suite might reach it.
+          cat > "$work/reached.php" <<'PHP'
+          <?php
+          [, $report, $paths] = $argv;
+          if (is_file('vendor/autoload.php')) {
+              require 'vendor/autoload.php';
+          }
+          $loaded = require $report;
+          $data = is_array($loaded) ? $loaded['codeCoverage'] : $loaded->getData();
+          $under = is_array($loaded) && ($loaded['basePath'] ?? '') !== '' ? $loaded['basePath'].'/' : '';
+          $lines = $data->lineCoverage();
+          foreach (explode(',', $paths) as $path) {
+              $hits = null;
+              foreach ($lines as $file => $found) {
+                  $file = str_replace('\\', '/', $under.$file);
+                  if ($file === $path || str_ends_with($file, "/$path")) {
+                      $hits = $found;
+                      break;
+                  }
+              }
+              // A null line is one that cannot run, and a file of none, such as an interface, has nothing to reach
+              $executable = $hits === null ? null : array_filter($hits, static fn ($tests): bool => $tests !== null);
+              if ($executable === null || ($executable !== [] && array_filter($executable) === [])) {
+                  echo $path, "\n";
+              }
+          }
+          PHP
+          if ! php "$work/reached.php" "$MUTATE_COVERAGE_OUT" "$PATHS" > "$work/missed.txt"; then
+            echo "::warning::The new report could not be read, so $own."
+            exit 0
+          fi
+          if [ -s "$work/missed.txt" ]; then
+            echo "The chosen tests reach no line of these changed files, so $own:"
+            sed 's/^/  /' "$work/missed.txt"
+            exit 0
+          fi
+          # A mutant's time limit is sized from this, and a few quick tests would leave too little to load the suite
+          seconds=$(( took * $(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN || echo 4) ))
+          if [ "$seconds" -lt 120 ]; then seconds=120; fi
+          echo "PEST_MUTATE_COVERAGE_REPORT=$MUTATE_COVERAGE_OUT" >> "$GITHUB_ENV"
+          echo "PEST_MUTATE_SUITE_SECONDS=$seconds" >> "$GITHUB_ENV"
+          echo "The chosen tests took $took s under coverage; the mutation run loads their report and runs no initial suite."
+
       # A mutant child that cannot launch, or that crashes before it reaches a test, exits non-zero and is scored as a
       # kill, so the run would report every mutant killed (UAMS-Web/uams-claude-skills#1041, #1113). The pcov-setup
       # skill's check proves a child can launch and reach the suite, in this job's own PHP and PCOV, before the run.
@@ -745,8 +1024,8 @@ jobs:
       # because a run that mutated nothing is a setup failure that Pest's exit status
       # reports or not depending on its version and `ignore_min_score_on_zero_mutations`.
       # Bash runs this step with pipefail, so `tee` does not hide Pest's status. A later
-      # `--path` replaces the one `composer mutate` passes. On changed files, zero mutants is
-      # left to the check step, so Pest is told not to fail it.
+      # `--path` replaces the one `composer mutate` passes. On changed files and on a shard,
+      # zero mutants is left to the check step, so Pest is told not to fail it.
       - name: Run mutation testing
         if: steps.select.outputs.mode != 'none'
         timeout-minutes: ${{ fromJSON(steps.limit.outputs.minutes) }}
@@ -792,9 +1071,14 @@ jobs:
       # uncovered, pending or timed-out mutant. Runs even when the step above failed, so the
       # log's own account of the failure is printed; it reads the first summary in the log only, so a `composer mutate`
       # of several Pest commands is judged on the first (UAMS-Web/uams-claude-skills#914); skipped only when nothing was selected.
-      # One exception: changed files that exist, mutated with PCOV loaded, that produce zero
-      # mutants hold no code a mutator changes (an interface, say), which is a pass. Zero
-      # mutants on a full run, or with no PCOV, still fails.
+      # Two exceptions, both with PCOV loaded. Changed files that produce zero mutants hold no
+      # code a mutator changes (an interface, say), which is a pass. A shard that produces zero
+      # mutants passes only when every file it names is in the checkout and carries a
+      # `@pest-mutate-ignore` marker, which explains the zero: a file of nothing but method calls
+      # under `RemoveMethodCall`, say (UAMS-Web/uams-ci-workflows#159). A shard can name every
+      # file there is, so a shard's zero is not taken on trust; the step cannot tell whether an
+      # unmarked file holds mutable code, so such a shard still fails. Zero mutants on a run that
+      # names no files, or with no PCOV, still fails.
       # The script lists each untested and uncovered mutant again after its `FAIL` lines. Pest has printed every one of them
       # in the log above, with its diff, so that second list is left out and a count says how many (UAMS-Web/uams-ci-workflows#91);
       # the script's own status is the step's, through pipefail.
@@ -802,11 +1086,34 @@ jobs:
         if: always() && steps.select.outputs.mode != 'none'
         env:
           MODE: ${{ steps.select.outputs.mode }}
+          PATHS: ${{ steps.select.outputs.paths }}
         run: |
-          if [ "$MODE" = "changed" ] && grep -Eq '(^|[^0-9])0 Mutations for 0 Files created' <<< "$(sed "s/$(printf '\033')\[[0-9;]*m//g" mutate.log)" \
+          zero=false
+          if grep -Eq '(^|[^0-9])0 Mutations for 0 Files created' <<< "$(sed "s/$(printf '\033')\[[0-9;]*m//g" mutate.log)" \
             && php -r 'exit(extension_loaded("pcov") && ini_get("pcov.enabled") ? 0 : 1);'; then
+            zero=true
+          fi
+          if [ "$zero" = "true" ] && [ "$MODE" = "changed" ]; then
             echo "The changed files produced no mutants: they hold no code a mutator changes, so there is nothing to test."
             exit 0
+          fi
+          if [ "$zero" = "true" ] && [ "$MODE" = "shard" ]; then
+            IFS=, read -r -a named <<< "$PATHS"
+            unexplained=0
+            for f in "${named[@]}"; do
+              if [ ! -f "$f" ]; then
+                echo "The shard names $f, which is not a file in the checkout."
+                unexplained=$((unexplained + 1))
+              elif ! grep -qF '@pest-mutate-ignore' "$f"; then
+                echo "The shard names $f, which carries no @pest-mutate-ignore marker, so zero mutants is not explained."
+                unexplained=$((unexplained + 1))
+              fi
+            done
+            if [ "${#named[@]}" -gt 0 ] && [ "$unexplained" -eq 0 ]; then
+              echo "The shard produced no mutants and holds no mutable code: each file it names carries a @pest-mutate-ignore marker."
+              printf '  %s\n' "${named[@]}"
+              exit 0
+            fi
           fi
           php .claude/skills/pest-testing/scripts/check-mutation-run.php mutate.log 2>&1 | awk '
             /^ +(UNTESTED|UNCOVERED) .*> Line [0-9]+: .* - ID: [0-9a-f]+ *$/ { dropped++; next }
