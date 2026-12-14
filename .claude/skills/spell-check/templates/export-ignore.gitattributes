@@ -1,0 +1,3 @@
+# The seeded spell-check files stay out of the package archive.
+/cspell.json export-ignore
+/project-words.txt export-ignore

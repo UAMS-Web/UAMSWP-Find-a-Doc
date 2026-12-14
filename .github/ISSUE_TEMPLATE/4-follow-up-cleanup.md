@@ -32,6 +32,10 @@ Follow-up to #
 ## Acceptance criteria
 
 - [ ]
+<!-- Keep one of the two wiki lines below and delete the other: the first when the change
+     alters anything the wiki documents, the second when it does not. -->
+- [ ] The wiki pages that cover this change (name them) are updated in this pull request, and `check-wiki-current.mjs` still passes.
+- [ ] No wiki change: nothing the wiki documents changes.
 - [ ] A test covers the change.
 
 ## Out of scope

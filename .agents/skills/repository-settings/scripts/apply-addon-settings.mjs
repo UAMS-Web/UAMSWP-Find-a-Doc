@@ -6,8 +6,9 @@
 // from the add-on template. It covers the steps the template README lists as living outside the
 // repository:
 //   1. the merge, security and feature settings the `repository-settings` baseline fixes
-//      (squash only, PR_TITLE and PR_BODY, auto-merge off, update-branch on, and the rest), and
-//      Dependabot alerts and security updates when they read disabled (UAMS-Web/uams-claude-skills#460);
+//      (squash only, PR_TITLE and PR_BODY, auto-merge off, update-branch on, and the rest),
+//      GitHub Actions when it reads disabled (UAMS-Web/uams-claude-skills#1179), and Dependabot
+//      alerts and security updates when they read disabled (UAMS-Web/uams-claude-skills#460);
 //   2. the organization default-branch rules (deletion, force push, pull request required): set
 //      through the `ruleset_family` property when the organization defines it, otherwise named for
 //      the owner, because adding a repository id to an organization ruleset needs `admin:org`;
@@ -30,9 +31,9 @@
 // A settings change needs the owner's yes at run time, so the default run only READS and prints the
 // plan. `--apply` asks "Apply N changes? [y/N]" before the first write; `--yes` answers for a
 // scripted run the owner has already approved. Every write goes through writeGuard(), an allow-list
-// of four calls on the one named repository (PATCH of the repository, PATCH of its property values,
-// PUT of its vulnerability-alerts, PUT of its automated-security-fixes), so nothing else can be
-// written from here.
+// of five calls on the one named repository (PATCH of the repository, PATCH of its property values,
+// PUT of its actions/permissions, PUT of its vulnerability-alerts, PUT of its automated-security-fixes),
+// so nothing else can be written from here.
 //
 // Usage, from the repository root of the new add-on's checkout:
 //     node .claude/skills/repository-settings/scripts/apply-addon-settings.mjs <owner>/<repo> [--apply] [--yes]
@@ -102,6 +103,13 @@ export const SECURITY_ROWS = [
     { id: 'automated_security_fixes', say: 'enable Dependabot security updates', segment: 'automated-security-fixes' },
 ]
 
+/**
+ * The Actions permissions PUT: Actions on, every action allowed. Written only when Actions reads disabled, so a
+ * repository whose owner chose `local_only` or `selected` with Actions on is left for a person (UAMS-Web/uams-claude-skills#1179).
+ */
+export const ACTIONS_BODY = { enabled: true, allowed_actions: 'all' }
+export const ACTIONS_ROWS = ['actions_enabled', 'allowed_actions']
+
 /** Rows the rulesets steps own: they are judged by the read-back of those steps, not by the settings pass. */
 export const RULESET_ROWS = ['rule_deletion', 'rule_non_fast_forward', 'rule_pull_request', 'rule_required_status_checks', 'ruleset_family', 'required_checks']
 
@@ -119,19 +127,20 @@ export function ghRead(args) {
 
 /**
  * The only writes this command can make, all on one repository: PATCH of the repository, PATCH of
- * its property values, and PUT of its vulnerability-alerts and automated-security-fixes. Returns the
- * call, or throws.
+ * its property values, and PUT of its actions/permissions, vulnerability-alerts and automated-security-fixes.
+ * Returns the call, or throws.
  */
 export function writeGuard(target, method, path) {
     const base = `repos/${target}`
     const allowed = [
         ['PATCH', (p) => p === base],
         ['PATCH', (p) => p === `${base}/properties/values`],
+        ['PUT', (p) => p === `${base}/actions/permissions`],
         ['PUT', (p) => p === `${base}/vulnerability-alerts`],
         ['PUT', (p) => p === `${base}/automated-security-fixes`],
     ]
     if (!/^[\w.-]+\/[\w.-]+$/.test(target) || !allowed.some(([m, test]) => m === method && test(path))) {
-        throw new Error(`refusing a write that is not one of the four this command makes: ${method} ${path}`)
+        throw new Error(`refusing a write that is not one of the five this command makes: ${method} ${path}`)
     }
     return { method, path }
 }
@@ -218,9 +227,12 @@ export function buildPlan({ snapshot, fullName, rulesets, schemaDefined, checksD
     const baseline = baselineFor(profile)
 
     // 1. the settings the baseline fixes and a PATCH can set
+    // Actions reads disabled only when the permissions read succeeded and said so; an unreadable read stays with a person
+    const actionsOff = snapshot.actions?.enabled === false
     const fields = {}
     for (const item of departures(snapshot, baseline)) {
         if (RULESET_ROWS.includes(item.id)) continue
+        if (actionsOff && ACTIONS_ROWS.includes(item.id)) continue
         const row = BASELINE.find((candidate) => candidate.id === item.id)
         if (SETTINGS_ROWS.includes(item.id) && row !== undefined) fields[item.id] = row.expect[visibility]
         else if (SECURITY_ROWS.some((security) => security.id === item.id) && item.found === 'disabled') continue
@@ -228,6 +240,11 @@ export function buildPlan({ snapshot, fullName, rulesets, schemaDefined, checksD
     }
     if (Object.keys(fields).length > 0) {
         changes.push({ id: 'settings', say: `set ${Object.entries(fields).map(([key, value]) => `${key}=${value}`).join(', ')}`, method: 'PATCH', path: `repos/${fullName}`, body: fields })
+    }
+
+    // GitHub Actions: with Actions off no workflow runs, so no required check ever reports and every pull request waits
+    if (actionsOff) {
+        changes.push({ id: 'actions', say: 'turn on GitHub Actions (enabled=true, allowed_actions=all)', method: 'PUT', path: `repos/${fullName}/actions/permissions`, body: { ...ACTIONS_BODY } })
     }
 
     // Dependabot alerts, then security updates (which need the alerts on): only a feature that reads disabled is enabled,
@@ -297,6 +314,17 @@ export function controlFailures() {
     insecure.automated_security_fixes = { enabled: false }
     const enables = buildPlan({ ...base, snapshot: insecure }).changes
     if (enables.length !== 2 || enables[0].id !== 'vulnerability_alerts' || enables[1].id !== 'automated_security_fixes' || enables.some((change) => change.method !== 'PUT')) failed.push('disabled Dependabot alerts and security updates were not the two changes, alerts first')
+    const noActions = structuredClone(snapshot)
+    noActions.actions = { enabled: false }
+    const actionsPlan = buildPlan({ ...base, snapshot: noActions })
+    if (actionsPlan.changes.length !== 1 || actionsPlan.changes[0].id !== 'actions' || actionsPlan.changes[0].method !== 'PUT' || actionsPlan.changes[0].path !== 'repos/UAMS-Web/control/actions/permissions' || JSON.stringify(actionsPlan.changes[0].body) !== JSON.stringify(ACTIONS_BODY) || actionsPlan.human.some((line) => line.startsWith('actions_enabled') || line.startsWith('allowed_actions'))) failed.push('disabled Actions was not the one actions/permissions change')
+    const selected = structuredClone(snapshot)
+    selected.actions = { enabled: true, allowed_actions: 'selected' }
+    const selectedPlan = buildPlan({ ...base, snapshot: selected })
+    if (selectedPlan.changes.length !== 0 || !selectedPlan.human.some((line) => line.startsWith('allowed_actions: expected all, found selected'))) failed.push('Actions on with selected actions was written instead of left for a person')
+    const unreadActions = structuredClone(snapshot)
+    unreadActions.actions = null
+    if (buildPlan({ ...base, snapshot: unreadActions }).changes.length !== 0) failed.push('unreadable Actions permissions produced a change')
     const unfixed = structuredClone(snapshot)
     unfixed.automated_security_fixes = { enabled: false }
     const fixes = buildPlan({ ...base, snapshot: unfixed }).changes
@@ -362,14 +390,14 @@ export function controlFailures() {
     if (!/quality, local-ci\)/.test(pluginLines(privateGood))) failed.push('the private plugin manifest line did not add local-ci')
     if (buildPlan({ ...base, profile: 'plugin' }).human.some((line) => line.includes('Packagist'))) failed.push('the plugin profile named Packagist')
     if (!buildPlan({ ...base }).human.some((line) => line.includes('Packagist'))) failed.push('the add-on profile lost Packagist')
-    const guarded = [['PATCH', 'repos/UAMS-Web/other'], ['DELETE', 'repos/UAMS-Web/control'], ['DELETE', 'repos/UAMS-Web/control/automated-security-fixes'], ['PUT', 'repos/UAMS-Web/other/automated-security-fixes'], ['PUT', 'repos/UAMS-Web/control/automated-security-fixes/x'], ['POST', 'repos/UAMS-Web/control/vulnerability-alerts'], ['PUT', 'repos/UAMS-Web/control/rulesets/12'], ['POST', 'repos/UAMS-Web/control/rulesets'], ['POST', 'orgs/UAMS-Web/rulesets']]
+    const guarded = [['PATCH', 'repos/UAMS-Web/other'], ['PATCH', 'repos/UAMS-Web/control/actions/permissions'], ['PUT', 'repos/UAMS-Web/other/actions/permissions'], ['PUT', 'repos/UAMS-Web/control/actions/permissions/workflow'], ['DELETE', 'repos/UAMS-Web/control'], ['DELETE', 'repos/UAMS-Web/control/automated-security-fixes'], ['PUT', 'repos/UAMS-Web/other/automated-security-fixes'], ['PUT', 'repos/UAMS-Web/control/automated-security-fixes/x'], ['POST', 'repos/UAMS-Web/control/vulnerability-alerts'], ['PUT', 'repos/UAMS-Web/control/rulesets/12'], ['POST', 'repos/UAMS-Web/control/rulesets'], ['POST', 'orgs/UAMS-Web/rulesets']]
     for (const [method, path] of guarded) {
         let refused = false
         try { writeGuard('UAMS-Web/control', method, path) } catch { refused = true }
         if (!refused) failed.push(`the write guard allowed ${method} ${path}`)
     }
     try { writeGuard('UAMS-Web/control', 'PATCH', 'repos/UAMS-Web/control') } catch { failed.push('the write guard refused the repository PATCH') }
-    for (const segment of ['vulnerability-alerts', 'automated-security-fixes']) {
+    for (const segment of ['actions/permissions', 'vulnerability-alerts', 'automated-security-fixes']) {
         try { writeGuard('UAMS-Web/control', 'PUT', `repos/UAMS-Web/control/${segment}`) } catch { failed.push(`the write guard refused PUT ${segment}`) }
     }
     return failed
@@ -478,6 +506,10 @@ export async function main(argv, { gh = ghRead, write, ask = askOnTerminal, out 
         return 2
     }
     let bad = 0
+    if (changes.some((change) => change.id === 'actions')) {
+        const actions = second.inputs.snapshot.actions
+        out(`  read back: GitHub Actions enabled=${String(actions?.enabled)}, allowed_actions=${String(actions?.allowed_actions)}`)
+    }
     for (const item of departures(second.inputs.snapshot, baselineFor(profile))) {
         out(`  read back: ${item.id}: expected ${item.expected}, found ${item.found}`)
         bad++

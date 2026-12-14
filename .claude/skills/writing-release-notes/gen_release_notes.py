@@ -75,13 +75,39 @@ def force_utf8_stdout():
         reconfigure(encoding="utf-8", errors="strict")
 
 
+# Every read below names UTF-8, which is what `git` and `gh` write. With no encoding named,
+# Python on Windows decodes with the code page and garbles a title outside ASCII, with no
+# error (UAMS-Web/uams-claude-skills#1149).
+
+# A read that fails must not turn into notes: a lost response renders a pull request as a
+# direct commit and the run still exits 0 (UAMS-Web/uams-claude-skills#1150).
+
+class ReadError(Exception):
+    """A `git` or `gh` read failed, or its output could not be read."""
+
+
+def run_read(args):
+    """`subprocess.run()` with UTF-8 text capture, raising `ReadError` when there is no output."""
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise ReadError(f"{' '.join(args)}: {e}") from e
+    # On Windows a decoding failure happens on a reader thread and leaves stdout as None.
+    if r.stdout is None:
+        raise ReadError(f"{' '.join(args)}: the output could not be read")
+    return r
+
+
 def sh(args):
-    return subprocess.run(args, capture_output=True, text=True).stdout
+    r = run_read(args)
+    if r.returncode != 0:
+        raise ReadError(f"{' '.join(args)} exited {r.returncode}: {(r.stderr or '').strip()}")
+    return r.stdout
 
 
 def gh(args):
     """Run `gh` with `args` and return (returncode, stdout). Injectable for tests."""
-    r = subprocess.run(["gh", *args], capture_output=True, text=True)
+    r = run_read(["gh", *args])
     return r.returncode, r.stdout
 
 
@@ -392,18 +418,34 @@ class RestGitHub:
         self.run = runner
         self._pulls = {}
         self._issues = {}
+        self._repo_read = False
 
     def prime(self, nums):
         """Nothing to batch over REST; reads happen on demand."""
 
     def _json(self, args):
+        """The object `gh` returned, or None for a number that does not exist. Anything else raises."""
         code, out = self.run(args)
-        if code != 0:
-            return None
         try:
-            return json.loads(out)
+            data = json.loads(out)
         except (json.JSONDecodeError, TypeError):
-            return None
+            data = None
+        if isinstance(data, dict):
+            if code == 0:
+                return data
+            if str(data.get("status")) in ("404", "410"):
+                self._require_repo()
+                return None
+        raise ReadError(f"gh {' '.join(args[:2])} exited {code}: {(out or '').strip() or 'no output'}")
+
+    def _require_repo(self):
+        """A 404 means "no such number" only when the repository itself can be read."""
+        if self._repo_read:
+            return
+        code, out = self.run(["api", f"repos/{self.repo}", "--jq", ".full_name"])
+        if code != 0:
+            raise ReadError(f"the repository {self.repo} cannot be read: {(out or '').strip() or 'no output'}")
+        self._repo_read = True
 
     def issue(self, num):
         if num not in self._issues:
@@ -421,9 +463,11 @@ class RestGitHub:
             return self._pulls[num]
         data = self._json(["api", f"repos/{self.repo}/pulls/{num}", "--jq",
                            '{title, body, labels: [.labels[].name]}'])
-        if not data or not data.get("title"):
+        if data is None:
             self._pulls[num] = None
             return None
+        if not data.get("title"):
+            raise ReadError(f"pull request #{num} of {self.repo} was returned without a title")
         body = data.get("body") or ""
         closing = [self.issue(int(n)) for n in dict.fromkeys(_CLOSES_RE.findall(body))]
         self._pulls[num] = {"title": data["title"], "body": body,
@@ -472,9 +516,13 @@ class GraphqlGitHub:
             q = f'query {{repository(owner:"{owner}",name:"{name}"){{{fields}}}}}'
             _code, out = self.run(["api", "graphql", "-f", f"query={q}"])
             try:
-                data = (json.loads(out).get("data") or {}).get("repository") or {}
-            except (json.JSONDecodeError, AttributeError, TypeError):
-                data = {}
+                response = json.loads(out)
+                data = response["data"]["repository"]
+                errors = [e for e in response.get("errors") or [] if e.get("type") != "NOT_FOUND"]
+            except (json.JSONDecodeError, AttributeError, KeyError, TypeError):
+                data, errors = None, []
+            if not isinstance(data, dict) or errors:
+                raise ReadError(f"the GraphQL read of {self.repo} failed: {(out or '').strip() or 'no output'}")
             for n in batch:
                 node = data.get(f"p{n}")
                 if not node or not node.get("title"):
@@ -543,8 +591,7 @@ def read_log(prev, new):
     like a release with nothing in it.
     """
     rng = new if prev in ("-", "", "root") else f"{prev}..{new}"
-    r = subprocess.run(["git", "log", rng, "--first-parent", "--format=%H%x1f%s"],
-                       capture_output=True, text=True)
+    r = run_read(["git", "log", rng, "--first-parent", "--format=%H%x1f%s"])
     if r.returncode != 0:
         raise LogError(f"git log failed for {rng}: {r.stderr.strip()}")
     return [tuple(line.split("\x1f", 1)) for line in r.stdout.splitlines() if "\x1f" in line]
@@ -707,10 +754,11 @@ def main(argv=None):
     a = parse_args(argv)
     try:
         log = read_log(a.prev, a.new)
-    except LogError as e:
+        notes = render(log, a, READERS[a.api](a.repo))
+    except (LogError, ReadError) as e:
         sys.stderr.write(f"gen_release_notes: {e}\n")
         sys.exit(1)
-    sys.stdout.write(render(log, a, READERS[a.api](a.repo)))
+    sys.stdout.write(notes)
 
 
 if __name__ == "__main__":

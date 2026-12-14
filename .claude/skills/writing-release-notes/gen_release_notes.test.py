@@ -21,8 +21,11 @@ reproduction (UAMS-Web/wordpress-importer-archive#527): Windows sizes stdout to 
 console code page, and `PYTHONIOENCODING=cp1252` puts any interpreter in
 exactly that state. Against the unfixed script, any case carrying a codepoint
 outside `cp1252` dies with `UnicodeEncodeError: 'charmap' codec can't encode`.
+The cases for what the script reads (UAMS-Web/uams-claude-skills#1149) stand in for
+the Windows code page the same way, at `subprocess.run()`.
 """
 import importlib.util
+import io
 import json
 import os
 import re
@@ -31,6 +34,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 # No bytecode cache beside the imported module, so a run leaves the tree as it found it
 # (UAMS-Web/wordpress-importer-archive#1207): an untracked `__pycache__/` is staged by a broad
@@ -738,9 +742,25 @@ class GitHubReaderTest(unittest.TestCase):
         self.assertEqual(sum(1 for args in calls if "repos/UAMS-Web/example/pulls/12" in args), 1)
 
     def test_the_rest_reader_returns_none_for_a_number_that_is_not_a_pull_request(self):
-        reader = GEN.RestGitHub(REPO, lambda args: (1, '{"message":"Not Found"}'))
+        def runner(args):
+            if f"repos/{REPO}" in args:
+                return 0, REPO
+            return 1, '{"message":"Not Found","status":"404"}'
 
-        self.assertIsNone(reader.pull(99))
+        self.assertIsNone(GEN.RestGitHub(REPO, runner).pull(99))
+
+    def test_the_rest_reader_raises_when_the_repository_cannot_be_read(self):
+        reader = GEN.RestGitHub(REPO, lambda args: (1, '{"message":"Not Found","status":"404"}'))
+
+        with self.assertRaisesRegex(GEN.ReadError, "cannot be read"):
+            reader.pull(99)
+
+    def test_the_rest_reader_raises_on_a_failed_or_unreadable_response(self):
+        for answer in ((1, '{"message":"API rate limit exceeded","status":"403"}'), (1, ""), (0, ""),
+                       (0, "not json"), (0, '{"title": null}')):
+            with self.subTest(answer=answer):
+                with self.assertRaises(GEN.ReadError):
+                    GEN.RestGitHub(REPO, lambda args: answer).pull(12)
 
     def test_a_null_issue_type_is_none(self):
         reader = GEN.RestGitHub(REPO, lambda args: (0, json.dumps({"type": None, "labels": []})))
@@ -784,10 +804,13 @@ class GitHubReaderTest(unittest.TestCase):
         self.assertIsNone(reader.pull(13))
         self.assertEqual(len(calls), 1, "primed numbers are not queried again")
 
-    def test_the_graphql_reader_survives_a_response_that_is_not_json(self):
-        reader = GEN.GraphqlGitHub(REPO, lambda args: (1, "gh: GraphQL: API rate limit already exceeded"))
-
-        self.assertIsNone(reader.pull(12))
+    def test_the_graphql_reader_raises_on_a_response_that_holds_no_data(self):
+        for out in ("", "gh: GraphQL: API rate limit already exceeded", '{"errors":[{"type":"RATE_LIMITED"}]}',
+                    '{"data":{"repository":null},"errors":[{"type":"NOT_FOUND"}]}',
+                    '{"data":{"repository":{"p12":null}},"errors":[{"type":"FORBIDDEN"}]}'):
+            with self.subTest(out=out):
+                with self.assertRaises(GEN.ReadError):
+                    GEN.GraphqlGitHub(REPO, lambda args: (1, out)).pull(12)
 
 
 class DiffSignalsTest(unittest.TestCase):
@@ -855,6 +878,141 @@ class DiffSignalsTest(unittest.TestCase):
 
         self.assertEqual([s for _sha, s in log], ["Serve a thing (#12)", "Merge branch 'feature'"])
         self.assertEqual(len(GEN.read_log("-", self.plain_sha)), 3)
+
+
+REAL_RUN = subprocess.run
+
+
+def run_under_cp1252(args, **kwargs):
+    """`subprocess.run()` as Windows runs it: text read with no encoding named is `cp1252`.
+
+    Applied here rather than through the locale, so the cases below fail against the unfixed
+    script on every platform. A locale would not do: macOS, Linux and, from 3.15, Python on
+    Windows all read text as UTF-8 by default.
+    """
+    if kwargs.get("text") and not kwargs.get("encoding"):
+        kwargs["encoding"] = "cp1252"
+    return REAL_RUN(args, **kwargs)
+
+
+def emit_utf8(text):
+    """A command that writes `text` to stdout as UTF-8 bytes, whatever the platform."""
+    return [sys.executable, "-c", "import sys; sys.stdout.buffer.write(bytes.fromhex(sys.argv[1]))",
+            text.encode("utf-8").hex()]
+
+
+class Utf8InputTest(unittest.TestCase):
+    """`git` and `gh` write UTF-8, and are read as UTF-8 (UAMS-Web/uams-claude-skills#1149).
+
+    Read with the Windows code page, the three bytes of U+2019 come back as three characters,
+    and the pull request title reaches the notes garbled, with exit 0.
+    """
+
+    TITLE = "Keep a tool\u2019s own exit status"
+    GARBLED = TITLE.encode("utf-8").decode("cp1252")
+
+    def setUp(self):
+        self.gh_output = ""
+
+        def fake_run(args, **kwargs):
+            return run_under_cp1252(emit_utf8(self.gh_output) if args[0] == "gh" else args, **kwargs)
+
+        patcher = mock.patch.object(GEN.subprocess, "run", fake_run)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def body(self, log, github):
+        return GEN.render(log, opts(), github, no_signals)
+
+    def test_the_stand_in_garbles_a_read_that_names_no_encoding(self):
+        """The control: a stand-in that changed nothing would pass every case below."""
+        out = subprocess.run(emit_utf8(self.TITLE), capture_output=True, text=True).stdout
+
+        self.assertEqual(out, self.GARBLED)
+        self.assertNotEqual(out, self.TITLE)
+
+    def test_a_title_from_the_rest_reader_is_unchanged_in_the_notes(self):
+        self.gh_output = json.dumps({"title": self.TITLE, "body": "", "labels": []}, ensure_ascii=False)
+
+        body = self.body([("a" * 40, "Unused (#12)")], GEN.RestGitHub(REPO))
+
+        self.assertIn(f"- {self.TITLE} [#12]", body)
+
+    def test_a_title_from_the_graphql_reader_is_unchanged_in_the_notes(self):
+        self.gh_output = json.dumps({"data": {"repository": {"p12": {"title": self.TITLE}}}}, ensure_ascii=False)
+
+        body = self.body([("a" * 40, "Unused (#12)")], GEN.GraphqlGitHub(REPO))
+
+        self.assertIn(f"- {self.TITLE} [#12]", body)
+
+    def test_a_subject_and_a_path_from_git_are_unchanged(self):
+        path = "docs/tool\u2019s.md"
+        with tempfile.TemporaryDirectory() as tmp:
+            def git(*args):
+                result = REAL_RUN(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                                  cwd=tmp, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+
+            root = pathlib.Path(tmp)
+            git("init", "-q", "-b", "main")
+            # By default git escapes a path outside ASCII; with this off it prints the UTF-8 bytes.
+            git("config", "core.quotePath", "false")
+            (root / "docs").mkdir()
+            (root / path).write_bytes(b"x\n")
+            git("add", "-A")
+            # From a file, so the subject reaches git as UTF-8 bytes and not through `argv`.
+            message = root / ".git" / "message"
+            message.write_bytes(self.TITLE.encode("utf-8"))
+            git("commit", "-q", "-F", str(message))
+
+            cwd = os.getcwd()
+            os.chdir(tmp)
+            try:
+                log = GEN.read_log("-", "HEAD")
+                paths, _test_lines, _other_lines = GEN.diff_signals("HEAD")
+            finally:
+                os.chdir(cwd)
+
+        self.assertIn(f"- {self.TITLE} [`", self.body(log, FakeGitHub()))
+        self.assertEqual(paths, [path])
+
+
+class FailedReadTest(unittest.TestCase):
+    """A read that fails ends the run instead of becoming notes (UAMS-Web/uams-claude-skills#1150)."""
+
+    def test_a_command_that_fails_raises(self):
+        with self.assertRaisesRegex(GEN.ReadError, "exited 3"):
+            GEN.sh([sys.executable, "-c", "raise SystemExit(3)"])
+
+    def test_output_that_is_not_utf8_raises(self):
+        with self.assertRaises(GEN.ReadError):
+            GEN.sh([sys.executable, "-c", "import sys; sys.stdout.buffer.write(bytes([0x90]))"])
+
+    def test_a_command_that_is_not_there_raises(self):
+        with self.assertRaises(GEN.ReadError):
+            GEN.sh(["gen-release-notes-no-such-command"])
+
+    def test_bytes_the_windows_code_page_cannot_map_are_read(self):
+        """U+2190 ends in the byte 0x90, which `cp1252` has no character for."""
+        text = "Point \u2190 back"
+        with self.assertRaises(UnicodeDecodeError):
+            text.encode("utf-8").decode("cp1252")
+
+        with mock.patch.object(GEN.subprocess, "run", run_under_cp1252):
+            self.assertEqual(GEN.sh(emit_utf8(text)), text)
+
+    def test_main_exits_non_zero_and_writes_no_notes_when_a_read_fails(self):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(GEN, "read_log", return_value=[("a" * 40, "Serve (#12)")]), \
+                mock.patch.object(GEN, "diff_signals", no_signals), \
+                mock.patch.dict(GEN.READERS, {"rest": lambda repo: GEN.RestGitHub(repo, lambda args: (1, ""))}), \
+                mock.patch.object(GEN.sys, "stdout", out), mock.patch.object(GEN.sys, "stderr", err):
+            with self.assertRaises(SystemExit) as raised:
+                GEN.main(["-", "HEAD", "--repo", REPO])
+
+        self.assertEqual(raised.exception.code, 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("gen_release_notes:", err.getvalue())
 
 
 class CollapseTest(unittest.TestCase):

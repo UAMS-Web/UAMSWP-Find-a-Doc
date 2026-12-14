@@ -7,7 +7,8 @@
  * decides what it leaves out. This script runs the same `git archive` on `HEAD`, with
  * `--worktree-attributes` so the keep-list in the working tree is the one read, lists the
  * archive, and exits 1 naming every path that is synced agent configuration, documentation,
- * tests, scripts, a lock file or tool configuration. See the `keep-the-download-to-what-runs`
+ * tests, scripts, a lock file or tool configuration, at the top level or directly inside a
+ * top-level folder (a plugin kept in a subfolder). See the `keep-the-download-to-what-runs`
  * rule. The archive is read in this process (a tar header parser), so the check needs `git`
  * and nothing else, on macOS, Linux and Windows alike.
  *
@@ -31,7 +32,20 @@ export const OFFENDING_DIRECTORIES = [
     'docs', 'tests', 'test', 'scripts', 'node_modules',
 ]
 
-/** Top-level files a download never needs. A name ending in `*` is a prefix. */
+/**
+ * Folders a download never needs when they sit directly inside a top-level folder, as a plugin
+ * kept in a subfolder carries them. `docs` and `scripts` are left out: a plugin's own
+ * `includes/docs/` or `assets/scripts/` is runtime.
+ */
+export const NESTED_OFFENDING_DIRECTORIES = OFFENDING_DIRECTORIES.filter((name) => !['docs', 'scripts'].includes(name))
+
+/**
+ * Top-level folders whose contents are not checked by name: a shipped Composer `vendor/` holds
+ * other packages, each with its own tests and configuration.
+ */
+export const UNCHECKED_DIRECTORIES = ['vendor']
+
+/** Files a download never needs, at the top level or directly inside a top-level folder. A name ending in `*` is a prefix. */
 export const OFFENDING_FILES = [
     'AGENTS.md', 'CLAUDE.md', 'composer.lock', 'package.json', 'package-lock.json', 'yarn.lock',
     'pnpm-lock.yaml', 'phpunit.xml', 'phpunit.xml.dist', 'pint.json', 'rector.php', 'phpstan.neon',
@@ -93,13 +107,20 @@ export function offendingPaths(paths, allow = []) {
     const allowed = allow.map((entry) => entry.replace(/^\.?\//, '').replace(/\/$/, ''))
     const isAllowed = (path) => allowed.some((entry) => path === entry || path.startsWith(`${entry}/`))
 
+    const isOffendingFile = (name) => OFFENDING_FILES.some((entry) => (entry.endsWith('*') ? name.startsWith(entry.slice(0, -1)) : name === entry))
+
     return paths.filter((path) => {
         if (isAllowed(path)) return false
-        const [top] = path.split('/')
-        if (path.includes('/') && OFFENDING_DIRECTORIES.includes(top)) return true
-        if (path.includes('/')) return false
+        const parts = path.split('/')
+        if (parts.length === 1) return isOffendingFile(parts[0])
+        if (OFFENDING_DIRECTORIES.includes(parts[0])) return true
+        if (UNCHECKED_DIRECTORIES.includes(parts[0])) return false
 
-        return OFFENDING_FILES.some((name) => (name.endsWith('*') ? path.startsWith(name.slice(0, -1)) : path === name))
+        // A top-level folder in the archive is one the keep-list puts back. Where it is a plugin
+        // in its own right, its tool configuration and tests sit at its top, so check that level
+        // as well; deeper paths are the plugin's own and are never flagged on their name alone.
+        if (parts.length === 2) return isOffendingFile(parts[1])
+        return NESTED_OFFENDING_DIRECTORIES.includes(parts[1])
     })
 }
 

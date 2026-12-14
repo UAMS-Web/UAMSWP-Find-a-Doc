@@ -491,17 +491,19 @@ Order findings severity-first (critical → info). Return via the schema.`
 // ---------------------------------------------------------------------------
 // Verdict consensus across the two lenses
 // ---------------------------------------------------------------------------
-function consensus(verdicts) {
+function consensus(verdicts, severity) {
   const v = verdicts.filter(Boolean)
-  if (!v.length) return { status: 'uncertain', adjustedSeverity: 'low', confidence: 'low' }
+  // Neither verifier answered: keep the finder's severity, so a critical candidate is not buried.
+  if (!v.length) return { status: 'uncertain', adjustedSeverity: severity, confidence: 'low' }
   // A confident refutation from either lens kills the finding.
   const hardRefute = v.find((x) => x.status === 'refuted' && x.confidence !== 'low')
   if (hardRefute) return hardRefute
-  // Otherwise prefer a confirmation; pick the highest-severity confirming verdict.
-  const confirmed = v.filter((x) => x.status === 'confirmed')
-  if (confirmed.length) {
-    return confirmed.sort((a, b) => SEVERITY.indexOf(a.adjustedSeverity) - SEVERITY.indexOf(b.adjustedSeverity))[0]
-  }
+  // Otherwise prefer a confirmation. The reach lens weighs who controls the input, so where it
+  // confirms, its severity stands; LENSES order makes it the second verdict.
+  const reach = verdicts[1]
+  if (reach && reach.status === 'confirmed') return reach
+  const confirmed = v.find((x) => x.status === 'confirmed')
+  if (confirmed) return confirmed
   // No confirm, no hard refute → uncertain (surface for manual review, don't drop).
   const softRefute = v.find((x) => x.status === 'refuted')
   return softRefute ? { ...softRefute, status: 'uncertain' } : v[0]
@@ -532,11 +534,18 @@ function slim(f) {
 // ---------------------------------------------------------------------------
 log(`Security audit: mode=${mode}, ${DOMAINS.length} domains, 2-lens adversarial verification${STATAMIC ? '' : ', generic trust model'}${STATAMIC_ARG === null ? ` (Statamic ${STATAMIC ? 'detected' : 'not detected'} in composer.json)` : ''}`)
 
+const missed = []
+
 const perDomain = await pipeline(
   DOMAINS,
   (d) => agent(findPrompt(d), { label: `find:${d.key}`, phase: 'Find', schema: FINDINGS_SCHEMA }),
   (review, d) => {
-    const findings = review && review.findings ? review.findings : []
+    // A finder that died is not a clean domain.
+    if (!review || !review.findings) {
+      missed.push(d.key)
+      return []
+    }
+    const findings = review.findings
     if (!findings.length) return []
     log(`${d.key}: ${findings.length} candidate(s) → verifying`)
     return parallel(
@@ -545,11 +554,16 @@ const perDomain = await pipeline(
           LENSES.map((lens) => () =>
             agent(verifyPrompt(f, d, lens), { label: `verify:${d.key}:${i}:${lens.key}`, phase: 'Verify', schema: VERDICT_SCHEMA }),
           ),
-        ).then((verdicts) => ({ ...f, domain: d.key, verdict: consensus(verdicts) })),
+        ).then((verdicts) => ({ ...f, domain: d.key, verdict: consensus(verdicts, f.severity) })),
       ),
     )
   },
 )
+
+// A stage that throws leaves its domain's slot empty: that domain was not audited either.
+DOMAINS.forEach((d, i) => {
+  if (!perDomain[i]) missed.push(d.key)
+})
 
 const all = perDomain.flat().filter(Boolean)
 const confirmed = all.filter((f) => f.verdict.status === 'confirmed')
@@ -561,12 +575,16 @@ log(`Verified: ${confirmed.length} confirmed, ${uncertain.length} uncertain, ${r
 const reviewed = [...confirmed, ...uncertain].map(slim)
 const counts = { candidates: all.length, confirmed: confirmed.length, uncertain: uncertain.length, refuted: refutedCount }
 
+const missedGaps = missed.map((key) => `NOT AUDITED: the ${key} finder failed; run the audit again for that domain.`)
+
 // Nothing survived verification: return a clean bill without spending a triage agent.
 if (!reviewed.length) {
   return {
-    summary: 'No findings survived adversarial verification across the audited scope.',
+    summary: missed.length
+      ? `Incomplete audit: no findings survived, but these domains were not searched: ${missed.join(', ')}.`
+      : 'No findings survived adversarial verification across the audited scope.',
     findings: [],
-    gaps: ['Static-only pass; dynamic testing of auth flows and file uploads is recommended as a follow-up.'],
+    gaps: [...missedGaps, 'Static-only pass; dynamic testing of auth flows and file uploads is recommended as a follow-up.'],
     counts,
     mode,
   }
@@ -580,13 +598,13 @@ if (!report) {
   return {
     summary: 'Triage agent unavailable; returning verified findings without synthesis.',
     findings: reviewed.map((f) => ({ ...f, status: f.status === 'uncertain' ? 'uncertain' : 'confirmed' })),
-    gaps: ['Triage/dedup pass did not run: review findings for duplicates manually.'],
+    gaps: [...missedGaps, 'Triage/dedup pass did not run: review findings for duplicates manually.'],
     counts,
     mode,
   }
 }
 
-return { ...report, counts, mode }
+return { ...report, gaps: [...missedGaps, ...report.gaps], counts, mode }
 
 // cspell:ignore Browsershot bypassable creds debugbar dedup DTDLOAD escapeshellarg exploitability Fieldtype fieldtype Fieldtypes
 // cspell:ignore fieldtypes fopen hotspots htmlspecialchars IDOR kses maatwebsite massassign NOENT noparse PARSEHUGE pdfparser

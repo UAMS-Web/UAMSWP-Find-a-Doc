@@ -8,7 +8,8 @@ description: >-
   (`## Why` / `## Background`, `## Current state` / `## Current behavior` / `## The bug` /
   `## Root cause` / `## Reproduction`, `## What we're building` / `## Scope` / `## Approach` /
   `## Proposed fix`, mandatory `## Acceptance criteria` GitHub task-list of observable
-  outcomes ending in a test item, `## Out of scope`, `## References`, `## Notes`); archetypes
+  outcomes, with a wiki-update criterion (or a one-line "no wiki change") before the closing
+  test item, `## Out of scope`, `## References`, `## Notes`); archetypes
   for bug / feature / research-spike / content / blueprint-normalization / endpoint /
   follow-up-cleanup issues; dependencies expressed ONLY as native GitHub dependency edges and
   never restated in the body; cross-repo `org/repo#N` refs; linked absolute-branch file paths;
@@ -204,7 +205,8 @@ criteria**.
    current-state sections below.
 3. **Desired outcome / plan**: `## What we're building`, `## Scope`, `## Approach`,
    `## Proposed fix`.
-4. **`## Acceptance criteria`**: mandatory. A GitHub task-list of observable outcomes.
+4. **`## Acceptance criteria`**: mandatory. A GitHub task-list of observable outcomes, with
+   the wiki criterion (or its one-line "no wiki change" form) before the closing test item.
 5. **`## Out of scope`**: explicit non-goals, each pointing at its tracking issue.
 6. **`## References`**: links, file paths, sibling/companion tickets.
 7. **No relationship line.** Dependencies live in GitHub's native dependency edges
@@ -263,6 +265,31 @@ This is the section that makes an issue actionable. Conventions:
 - **End with a test/coverage item.** Nearly every issue closes its AC list with a regression or
   feature-test requirement ("A test covers the id-reassignment case and the orphan-pruning
   case").
+- **Carry the wiki with the change.** Where the change adds, alters or removes behavior a
+  reader of the wiki relies on (a setting, a command, a route, a block, a field, an error, a
+  requirement), the list includes a criterion that the wiki is updated in the same pull
+  request. Name the pages, or the area they cover, and, where the repository carries the
+  `github-wiki` skill's `check-wiki-current.mjs`, state that it still passes. In a repository
+  that carries `docs/wiki/`, the pages are edited there, as the
+  [`github-wiki`](../github-wiki/SKILL.md) skill describes. "Documentation is updated" is not a
+  criterion: nobody can tell from it which page was meant.
+
+  ```markdown
+  - [ ] The wiki's `Settings` and `Troubleshooting` pages in `docs/wiki/` describe the new `cache_ttl` setting and its error when the value is not a whole number, and `check-wiki-current.mjs` still passes.
+  ```
+
+- **Say so when the wiki does not change.** Where nothing the wiki documents changes (or the
+  repository has no wiki), keep one line rather than dropping the criterion, so a reader can
+  tell "no wiki change needed" from "nobody asked":
+
+  ```markdown
+  - [ ] No wiki change: nothing the wiki documents changes.
+  ```
+
+  The wiki criterion sits before the closing test item and never replaces it. On a research
+  spike or a `decision-fork` ticket, whose criteria are decisions, the criterion becomes a
+  requirement on the follow-ups: "Each follow-up names the wiki pages it must update, or says
+  it needs no wiki change."
 - For research spikes, the AC are **decisions documented**, not code ("a PCI-compliant
   integration pattern is chosen and documented", "a clear go / no-go recommendation is
   recorded").
@@ -854,6 +881,7 @@ return $origin instanceof Localization ? $origin->locale() : '';
 - [ ] `{{ global_origin handle="…" }}` on an origin-less / root global set renders to `''` without throwing.
 - [ ] `{{ global_origin handle="…" }}` still returns the origin site handle when an origin exists.
 - [ ] Recursive mode is unchanged (`[]` for root, ancestor array otherwise).
+- [ ] No wiki change: the fix restores the documented "empty string if no origin" behavior.
 - [ ] A regression test covers the origin-less non-recursive case.
 
 ## References
@@ -865,6 +893,7 @@ return $origin instanceof Localization ? $origin->locale() : '';
 
 (Lede opens with discovery provenance and leads with the user-visible crash. `## Root cause`
 quotes the offending code; `## Proposed fix` shows the one-line change. Acceptance criteria are
-observable outcomes that bound both the fixed and the unaffected behavior and close with a
-regression test. No AI-triage disclaimer. File path links to the absolute branch URL.)
+observable outcomes that bound both the fixed and the unaffected behavior, say in one line
+that the wiki needs no change, and close with a regression test. No AI-triage disclaimer. File
+path links to the absolute branch URL.)
 

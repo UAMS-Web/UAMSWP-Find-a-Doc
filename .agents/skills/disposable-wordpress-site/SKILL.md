@@ -40,6 +40,13 @@ provisioned, answered with HTTP 200 and removed; `1` the site did not come up, t
 not activate or the request failed; `2` bad usage; `3` the port was still listening after the
 stop.
 
+The plugin is mounted under the checkout's folder name without any leading dot, so a dot-prefixed
+worktree slot such as `.my-plugin-a` is mounted as `my-plugin-a` and needs no link or copy.
+WordPress skips a plugin folder whose name starts with a dot, and activation failed there with
+"The plugin does not have a valid header" (UAMS-Web/uams-claude-skills#1192). Measured on
+Windows 11 with Node 22.22.3 and a one-file probe plugin in a dot-prefixed folder: it activated
+and answered HTTP 200, and the script without this change failed with that error.
+
 The script waits up to 420 seconds for the site to come up, and `--startup-timeout <seconds>`
 changes that limit. A start on a Windows 11 machine with Node 22.22.3 took 207 seconds
 (UAMS-Web/uams-claude-skills#1037), so the default is about twice that one measurement; other
