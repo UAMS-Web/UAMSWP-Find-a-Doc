@@ -64,7 +64,8 @@ name: CI chain
 # stand the environment up with the same composite action the `mutate` job uses under `mutate-wordpress`.
 #
 # Two more optional jobs serve any repository (UAMS-Web/uams-claude-skills#620), each off until its boolean input is `true` and
-# Linux only: `guard` (input `guard-patterns`, extra patterns added to the built-in ones) fails when a tracked file looks like a
+# Linux only: `guard` (input `guard-patterns`, extra patterns added to the built-in ones, and input `guard-exclude`, exact
+# paths to skip) fails when a tracked file looks like a
 # secret or personal data, and `dev-lint` (input `dev-lint-exclude`, paths to skip) runs `php -l` on every PHP file under the
 # development PHP.
 #
@@ -77,6 +78,12 @@ name: CI chain
 #
 # The `mutate-ignore` job scans whichever of `app`, `src` and `tests` exist unless the caller names paths in
 # `mutate-ignore-paths` (UAMS-Web/uams-claude-skills#534), for a source tree elsewhere such as a plugin's `includes`.
+#
+# The `mutate-ignore-breadth` job runs whenever `mutate` does (UAMS-Web/uams-ci-workflows#173). It runs the `pest-testing`
+# skill's check-mutate-ignore-breadth.php, which counts the mutants each annotation removes with the installed plugin and
+# fails on one that removes none or too many, outside the caller's `tests/mutate-ignore-breadth.baseline.json`. It reads
+# the same `mutate-ignore-paths`, takes `mutate-ignore-breadth-timeout-minutes` (default 60), and passes with a notice
+# for a caller that does not have the script.
 #
 # What the `mutate` job mutates depends on the caller's event (UAMS-Web/uams-claude-skills#532). A pull request and
 # a push mutate only the PHP files under `mutate-paths` that the commit adds, changes or renames, so a run costs what
@@ -92,8 +99,8 @@ name: CI chain
 # `success` for `result` and for the call job, which a caller's aggregate job and ruleset then see as green. A shard
 # that runs out of time counts as a failing shard: the run step is held to a limit short of the job's
 # `timeout-minutes`, so it fails, and the job with it, rather than being cancelled, which `continue-on-error` does not
-# cover (UAMS-Web/uams-ci-workflows#151). A shard cancelled by hand, or a `mutate-plan` or `mutate-coverage` that fails
-# or is cancelled, still fails `result`. The `mutate-plan`
+# cover (UAMS-Web/uams-ci-workflows#151). A shard cancelled by hand, or a `mutate-plan`, `mutate-coverage`, `mutate-ignore` or
+# `mutate-ignore-breadth` that fails or is cancelled, still fails `result`. The `mutate-plan`
 # job (in mutate.yml) still gates: it fails on a setup error (a `mutate-shards` value that is not a count, no tracked PHP file under
 # `mutate-paths`, a path the shard list cannot carry), not on a score. `mutate-submodules` names the caller's
 # submodules the `mutate` job checks out, by path, and `mutate-submodules-recursive` adds the ones nested in them. A
@@ -205,8 +212,12 @@ on:
         description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a plan clamped to one job still mutates only the files under mutate-paths; a value that is not a whole number of 1 or more fails the run. The default 1 runs one job that mutates every PHP file under mutate-paths, not everything composer mutate covers (UAMS-Web/uams-ci-workflows#134); a pull request or a push mutates only the changed files in one job whatever this is.
         type: number
         default: 1
+      mutate-ignore-breadth-timeout-minutes:
+        description: The timeout, in minutes, of the mutate-ignore-breadth job, which measures how many mutants each `@pest-mutate-ignore` annotation removes (UAMS-Web/uams-ci-workflows#173), clamped to GitHub's 360-minute maximum. The `pre-push-check` rule records a run of over 15 minutes on one large repository.
+        type: number
+        default: 60
       mutate-ignore-paths:
-        description: Space-separated paths the mutate-ignore job scans for `@pest-mutate-ignore` annotations (UAMS-Web/uams-claude-skills#534). Empty keeps the script's own default, whichever of app, src and tests exist. A WordPress plugin names its source directory, such as includes.
+        description: Space-separated paths the mutate-ignore and mutate-ignore-breadth jobs scan for `@pest-mutate-ignore` annotations (UAMS-Web/uams-claude-skills#534). Empty keeps each script's own default, whichever of app, src and tests exist, and includes as well for mutate-ignore-breadth. A WordPress plugin names its source directory, such as includes.
         type: string
         default: ''
       mutate-paths:
@@ -370,7 +381,11 @@ on:
         type: boolean
         default: false
       guard-patterns:
-        description: Extra patterns for the guard job, extended regular expressions separated by spaces or newlines, matched against each tracked path. They add to the built-in ones (wp-config.php, .sql, .csv, .tsv, .xlsx, .env, .pem, .key) and never replace them. A tracked .env.example is the one name the built-in .env pattern lets through.
+        description: Extra patterns for the guard job, extended regular expressions separated by spaces or newlines, matched against each tracked path without regard to letter case, like the built-in ones. They add to the built-in ones (wp-config.php, .sql, .csv, .tsv, .xlsx, .env, .pem, .key) and never replace them. A tracked .env.example is the one name the built-in .env pattern lets through.
+        type: string
+        default: ''
+      guard-exclude:
+        description: Tracked paths the guard job skips, each an exact path relative to the repository root (no leading ./, no pattern), separated by spaces or newlines, with no spaces inside a path. Only the named file is skipped, so a file added beside it still fails, and the log names each path skipped. A named path that is not tracked fails the job, so an exemption cannot outlive its file (UAMS-Web/uams-claude-skills#1207).
         type: string
         default: ''
       dev-lint:
@@ -382,7 +397,7 @@ on:
         type: string
         default: ''
       changed-tests:
-        description: Run the changed-tests job, which runs a pull request's changed test files against the base branch's source and reports each file (UAMS-Web/uams-claude-skills#876, decided on #865). It reports and never gates, so only a comparison that could not run fails it. On by default (UAMS-Web/uams-claude-skills#1090); pass `false` to turn it off, as a suite whose unit tests need a database or host application must. Needs the `pest-testing` skill's changed-tests-against-base.mjs.
+        description: Run the changed-tests job, which runs a pull request's changed test files against the base branch's source and reports each file (UAMS-Web/uams-claude-skills#876, decided on #865). It reports and never gates, so only a comparison that could not run fails it. On an event other than a pull request it passes without checking out or installing anything (UAMS-Web/uams-ci-workflows#174). On by default (UAMS-Web/uams-claude-skills#1090); pass `false` to turn it off, as a suite whose unit tests need a database or host application must. Needs the `pest-testing` skill's changed-tests-against-base.mjs.
         type: boolean
         default: true
       changed-tests-paths:
@@ -684,6 +699,7 @@ jobs:
       mutate-coverage-timeout-minutes: ${{ inputs.mutate-coverage-timeout-minutes }}
       mutate-full-timeout-minutes: ${{ inputs.mutate-full-timeout-minutes }}
       mutate-ignore: ${{ inputs.mutate-ignore }}
+      mutate-ignore-breadth-timeout-minutes: ${{ inputs.mutate-ignore-breadth-timeout-minutes }}
       mutate-ignore-paths: ${{ inputs.mutate-ignore-paths }}
       mutate-parallel: ${{ inputs.mutate-parallel }}
       mutate-paths: ${{ inputs.mutate-paths }}
@@ -1182,24 +1198,49 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Fails, naming each path, when a tracked file matches a built-in pattern or one of guard-patterns. An empty file list is a failure, never a pass over nothing, and so is a pattern grep cannot read (status 2).
+      # Fails, naming each path, when a tracked file matches a built-in pattern or one of guard-patterns, in any letter case, as the local pre-commit guard reads them (UAMS-Web/uams-claude-skills#1225), and is not named in guard-exclude. An empty file list is a failure, never a pass over nothing, and so is a pattern grep cannot read (status 2) and a guard-exclude path that is not tracked.
       - name: Fail on a tracked secret or personal-data file
         env:
           EXTRA: ${{ inputs.guard-patterns }}
+          EXCLUDE: ${{ inputs.guard-exclude }}
         run: |
           builtin='wp-config\.php$ \.sql(\.gz)?$ \.(csv|tsv|xlsx?)$ \.env(\.|$) \.pem$ \.key$'
           pattern=$(printf '%s %s' "$builtin" "$EXTRA" | tr -s ' \t\n\r' '\n' | sed '/^$/d' | paste -sd '|' -)
-          files=$(git ls-files)
+          # -z prints each path as stored: without it git C-quotes a path holding a non-ASCII or control character ("tests/caf\303\251.csv"), and the closing quote kept every pattern from matching it (UAMS-Web/uams-claude-skills#1207).
+          files=$(git ls-files -z | tr '\0' '\n')
           if [ -z "$files" ]; then echo "::error::git ls-files listed no tracked files, so the guard checked nothing"; exit 1; fi
+          # Each guard-exclude path is an exact tracked path, compared whole (grep -x -F), so a name never acts as a pattern and a file beside it is still checked. One that is not tracked fails, so a stale exemption is removed rather than kept (UAMS-Web/uams-claude-skills#1207).
+          exempt=$(printf '%s' "$EXCLUDE" | tr -s ' \t\n\r' '\n' | sed '/^$/d')
+          untracked=""
+          while IFS= read -r path; do
+            if [ -n "$path" ] && ! grep -qxF -- "$path" <<< "$files"; then untracked+="$path"$'\n'; fi
+          done <<< "$exempt"
+          if [ -n "$untracked" ]; then
+            echo "::error::guard-exclude names path(s) that are not tracked; remove them from the input:"
+            printf '%s' "$untracked"
+            exit 1
+          fi
           echo "Checking $(printf '%s\n' "$files" | wc -l | tr -d ' ') tracked paths against: $pattern"
           status=0
-          matched=$(printf '%s\n' "$files" | grep -E -- "$pattern") || status=$?
+          matched=$(printf '%s\n' "$files" | grep -Ei -- "$pattern") || status=$?
           if [ "$status" -gt 1 ]; then echo "::error::grep could not run the guard pattern (status $status): $pattern"; exit 1; fi
           # A tracked .env.example is a template with no values, so it is not a secret; every other name the pattern matches still fails (UAMS-Web/uams-claude-skills#1006).
-          bad=$(printf '%s\n' "$matched" | grep -v -E -- '(^|/)\.env\.example$' || true)
+          candidates=$(printf '%s\n' "$matched" | grep -v -E -- '(^|/)\.env\.example$' || true)
+          bad=""
+          while IFS= read -r path; do
+            if [ -z "$path" ]; then continue; fi
+            if [ -n "$exempt" ] && grep -qxF -- "$path" <<< "$exempt"; then
+              echo "Skipped (named in guard-exclude): $path"
+            else
+              bad+="$path"$'\n'
+            fi
+          done <<< "$candidates"
+          while IFS= read -r path; do
+            if [ -n "$path" ] && ! grep -qxF -- "$path" <<< "$candidates"; then echo "::notice::guard-exclude names $path, which matches no guard pattern or is already exempt"; fi
+          done <<< "$exempt"
           if [ -n "$bad" ]; then
             echo "::error::Tracked secret or personal-data file(s) detected:"
-            echo "$bad"
+            printf '%s' "$bad"
             exit 1
           fi
           echo "No tracked path matches."
@@ -1292,8 +1333,24 @@ jobs:
       run:
         shell: bash
     steps:
+      # Only a pull request has a base to compare against (UAMS-Web/uams-ci-workflows#174). On a push, a schedule or a
+      # manual dispatch the job checks out nothing and installs nothing, and passes, so `result` and a caller's `needs:`
+      # read `success` as before. The test matches the script's own: an event whose name starts with `pull_request`.
+      - name: Find a pull request to compare
+        id: event
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" == pull_request* ]]; then
+            echo "compare=true" >> "$GITHUB_OUTPUT"
+            echo "$EVENT run: comparing the changed tests against the base branch."
+          else
+            echo "compare=false" >> "$GITHUB_OUTPUT"
+            echo "$EVENT is not a pull request, so there is nothing to compare; the job checks out and installs nothing."
+          fi
       # `fetch-depth: 0` is what makes the base branch present; without it the script fails and names that cause.
-      - uses: actions/checkout@v7
+      - if: steps.event.outputs.compare == 'true'
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Read the PHP pin
@@ -1314,10 +1371,12 @@ jobs:
             echo "minor=$minor" >> "$GITHUB_OUTPUT"
             echo "config.platform.php is $pin; installing PHP $minor."
           fi
-      - uses: ./.github/actions/setup
+      - if: steps.event.outputs.compare == 'true'
+        uses: ./.github/actions/setup
         with:
           php-version: ${{ steps.php.outputs.minor }}
       - name: Report pinned and installed PHP
+        if: steps.event.outputs.compare == 'true'
         shell: bash
         env:
           PINNED: ${{ steps.php.outputs.pinned }}
@@ -1329,6 +1388,7 @@ jobs:
       # The base branch reaches the script through the environment (GITHUB_BASE_REF), and the paths through TEST_PATHS,
       # so no expression sits in `run:`. An empty path list is a configuration error and fails, never a silent pass.
       - name: Changed tests against base
+        if: steps.event.outputs.compare == 'true'
         env:
           TEST_PATHS: ${{ inputs.changed-tests-paths }}
         run: |

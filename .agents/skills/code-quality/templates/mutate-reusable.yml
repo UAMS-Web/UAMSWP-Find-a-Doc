@@ -1,8 +1,8 @@
 name: Mutation chain
 # cspell:ignore DOMX fnmatch getconf ksort mapfile NPROCESSORS ONLN
 
-# The mutation jobs of the shared chain (UAMS-Web/uams-ci-workflows#100): `mutate-ignore`, `mutate-plan`,
-# `mutate-coverage` and `mutate`. `ci.yml` calls this workflow as its `mutation` job, after `rector` and `phpstan`, with
+# The mutation jobs of the shared chain (UAMS-Web/uams-ci-workflows#100): `mutate-ignore`, `mutate-ignore-breadth`,
+# `mutate-plan`, `mutate-coverage` and `mutate`. `ci.yml` calls this workflow as its `mutation` job, after `rector` and `phpstan`, with
 # the same inputs, so one definition serves both entry points. A repository that wants only a mutation run, with none of
 # the lint and unit jobs, calls it directly from a workflow of its own (the wiki page "Running the full mutation pass"
 # shows one). The inputs, their defaults and the secret are those of `ci.yml`, and a test fails when the two disagree.
@@ -57,8 +57,12 @@ on:
         description: Run the mutate-ignore job even when mutate is false, which audits the `@pest-mutate-ignore` annotations without running a mutation pass (UAMS-Web/uams-ci-workflows#40). The job runs whenever mutate is true, so this input only matters with mutate false. Needs the `pest-testing` skill's check-mutate-ignore.php, so a caller without that skill leaves it false.
         type: boolean
         default: false
+      mutate-ignore-breadth-timeout-minutes:
+        description: The timeout, in minutes, of the mutate-ignore-breadth job, which measures how many mutants each `@pest-mutate-ignore` annotation removes (UAMS-Web/uams-ci-workflows#173), clamped to GitHub's 360-minute maximum. The `pre-push-check` rule records a run of over 15 minutes on one large repository.
+        type: number
+        default: 60
       mutate-ignore-paths:
-        description: Space-separated paths the mutate-ignore job scans for `@pest-mutate-ignore` annotations (UAMS-Web/uams-claude-skills#534). Empty keeps the script's own default, whichever of app, src and tests exist. A WordPress plugin names its source directory, such as includes.
+        description: Space-separated paths the mutate-ignore and mutate-ignore-breadth jobs scan for `@pest-mutate-ignore` annotations (UAMS-Web/uams-claude-skills#534). Empty keeps each script's own default, whichever of app, src and tests exist, and includes as well for mutate-ignore-breadth. A WordPress plugin names its source directory, such as includes.
         type: string
         default: ''
       mutate-paths:
@@ -178,6 +182,83 @@ jobs:
         env:
           MUTATE_IGNORE_PATHS: ${{ inputs.mutate-ignore-paths }}
         run: php .claude/skills/pest-testing/scripts/check-mutate-ignore.php $MUTATE_IGNORE_PATHS
+
+  # Measures how many mutants each `@pest-mutate-ignore` annotation removes (UAMS-Web/uams-ci-workflows#173). The
+  # `mutate-ignore` job above reads the marker's text; this one runs the `pest-testing` skill's
+  # check-mutate-ignore-breadth.php, which counts each annotation's mutants with the installed plugin, so it finds a
+  # marker that removes none, or more than one of a named mutator, which the text check cannot see. Findings listed in
+  # the caller's `tests/mutate-ignore-breadth.baseline.json` pass; a new one fails the job, and so does a baseline entry
+  # that no longer occurs. It runs whenever `mutate` does, since it needs the mutation plugin installed; a caller
+  # without the script gets a passing job that says so and installs nothing.
+  mutate-ignore-breadth:
+    name: Mutation annotations (breadth) (${{ matrix.os }})
+    if: inputs.mutate
+    # Legs: Linux only. It parses PHP with the installed plugin and counts mutants without running a suite, so it reads the same tree on any platform.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' mutate-ignore-breadth ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' mutate-ignore-breadth ') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: ${{ inputs.mutate-ignore-breadth-timeout-minutes > 360 && 360 || inputs.mutate-ignore-breadth-timeout-minutes }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # A caller that does not receive the `pest-testing` skill has no script to run: the job passes and says so,
+      # before it spends a PHP setup on nothing.
+      - name: Find the breadth check
+        id: script
+        shell: bash
+        run: |
+          script=.claude/skills/pest-testing/scripts/check-mutate-ignore-breadth.php
+          if [ -f "$script" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "Found $script; measuring each annotation's breadth."
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No $script in this repository, so there is no breadth check to run. It arrives with the pest-testing skill."
+          fi
+      - name: Read the PHP pin
+        id: php
+        shell: bash
+        run: |
+          pin=""
+          if [ -f composer.json ]; then pin=$(jq -r '.config.platform.php // empty' composer.json); fi
+          if [ -z "$pin" ]; then
+            echo "pinned=none" >> "$GITHUB_OUTPUT"
+            echo "minor=8.4" >> "$GITHUB_OUTPUT"
+            echo "No config.platform.php in composer.json; installing the default PHP 8.4."
+          else
+            # The whole value must be a version: a prefix match let `8.4.x` through, and a newline in the pin wrote extra lines to GITHUB_OUTPUT.
+            if ! [[ "$pin" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)*$ ]]; then echo "::error::config.platform.php is '$pin', which is not a version of the form major.minor or major.minor.patch"; exit 1; fi
+            minor=$(printf '%s' "$pin" | grep -oE '^[0-9]+\.[0-9]+')
+            echo "pinned=$pin" >> "$GITHUB_OUTPUT"
+            echo "minor=$minor" >> "$GITHUB_OUTPUT"
+            echo "config.platform.php is $pin; installing PHP $minor."
+          fi
+      - if: steps.script.outputs.present == 'true'
+        uses: ./.github/actions/setup
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+      - name: Report pinned and installed PHP
+        if: steps.script.outputs.present == 'true'
+        shell: bash
+        env:
+          PINNED: ${{ steps.php.outputs.pinned }}
+        run: |
+          installed=$(php -r 'echo PHP_VERSION;')
+          echo "PHP pinned: $PINNED, installed: $installed"
+          case "$PINNED" in none|"$installed") ;; *) echo "::warning::config.platform.php pins $PINNED but the runner installed $installed; setup-php installs the newest patch of a minor" ;; esac
+
+      # Exit 1 is a finding outside the baseline or a stale baseline entry; exit 2 is a run that could not measure
+      # (the plugin missing, a control that failed, a file that does not parse). Both fail the job. The paths are left
+      # unquoted on purpose, as in the mutate-ignore job; an empty input passes none, and the script then reads
+      # whichever of app, src, includes and tests exist.
+      - name: Measure the annotations
+        if: steps.script.outputs.present == 'true'
+        shell: bash
+        env:
+          MUTATE_IGNORE_PATHS: ${{ inputs.mutate-ignore-paths }}
+        run: php .claude/skills/pest-testing/scripts/check-mutate-ignore-breadth.php $MUTATE_IGNORE_PATHS
 
   # Splits a scheduled or dispatched full mutation pass into `mutate-shards` lists of files, one per `mutate` leg
   # (UAMS-Web/uams-ci-workflows#62). It runs whenever `mutate` does and emits a one-leg matrix with an empty list in

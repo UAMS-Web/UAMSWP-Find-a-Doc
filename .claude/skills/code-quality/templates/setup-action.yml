@@ -15,6 +15,10 @@ inputs:
     description: The coverage driver to install, as shivammathur/setup-php names it. `none` for every job except the one that runs mutation testing, which passes `pcov`.
     required: false
     default: none
+  extensions:
+    description: The PHP extensions to enable, as shivammathur/setup-php names them, separated by commas. The default is the set a Windows leg is missing and a locked package requires (`fileinfo`, `gd`, `zip`); a Linux or macOS runner already has them. Add one a package needs by listing it after these, as in `fileinfo, gd, zip, intl`.
+    required: false
+    default: fileinfo, gd, zip
 
 runs:
   using: composite
@@ -24,6 +28,7 @@ runs:
       with:
         php-version: ${{ inputs.php-version }}
         coverage: ${{ inputs.coverage }}
+        extensions: ${{ inputs.extensions }}
         tools: composer:v2
 
     - name: Determine Composer cache directory
