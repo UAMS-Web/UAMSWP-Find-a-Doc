@@ -83,12 +83,14 @@
         {
             "name": "patches-pest-plugin-mutate",
             "type": "vcs",
-            "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git"
+            "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git",
+            "no-api": true
         },
         {
             "name": "patches-patchwork",
             "type": "vcs",
-            "url": "https://github.com/UAMS-Web/patches-patchwork.git"
+            "url": "https://github.com/UAMS-Web/patches-patchwork.git",
+            "no-api": true
         }
     ]
 }
