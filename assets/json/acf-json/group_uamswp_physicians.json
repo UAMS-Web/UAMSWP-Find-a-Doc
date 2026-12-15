@@ -725,6 +725,25 @@
 			"ui_off_text": ""
 		},
 		{
+			"key": "field_physician_profile_disable",
+			"label": "Did the provider ask not to have a clinical provider profile?",
+			"name": "physician_profile_disable",
+			"type": "true_false",
+			"instructions": "Turn this on only when the provider asked not to have a clinical provider profile. A provider with this on does not get one.",
+			"required": 0,
+			"conditional_logic": 0,
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"message": "",
+			"default_value": 0,
+			"ui": 1,
+			"ui_on_text": "",
+			"ui_off_text": ""
+		},
+		{
 			"key": "field_physician_primary_care",
 			"label": "Is the Provider a Primary Care Provider?",
 			"name": "physician_primary_care",
