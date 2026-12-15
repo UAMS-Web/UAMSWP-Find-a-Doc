@@ -266,11 +266,11 @@
 			]
 		},
 		{
-			"key": "field_location_press_ganey_id",
-			"label": "Press Ganey Location ID",
-			"name": "location_press_ganey_id",
-			"type": "text",
-			"instructions": "The numeric ID Press Ganey gives this location. It is used to match this location to its Press Ganey record. Leave this empty if Press Ganey has no record for this location.",
+			"key": "field_location_press_ganey_ids",
+			"label": "Press Ganey Location IDs",
+			"name": "location_press_ganey_ids",
+			"type": "repeater",
+			"instructions": "The numeric IDs Press Ganey gives this location. They are used to match this location to its Press Ganey records. Leave this empty if Press Ganey has no record for this location.",
 			"required": 0,
 			"conditional_logic": 0,
 			"wrapper": {
@@ -278,11 +278,32 @@
 				"class": "",
 				"id": ""
 			},
-			"default_value": "",
-			"placeholder": "",
-			"prepend": "",
-			"append": "",
-			"maxlength": ""
+			"collapsed": "field_location_press_ganey_id_item",
+			"min": 0,
+			"max": 0,
+			"layout": "block",
+			"button_label": "Add Press Ganey Location ID",
+			"sub_fields": [
+				{
+					"key": "field_location_press_ganey_id_item",
+					"label": "Individual Press Ganey Location ID",
+					"name": "location_press_ganey_id_item",
+					"type": "text",
+					"instructions": "",
+					"required": 1,
+					"conditional_logic": 0,
+					"wrapper": {
+						"width": "",
+						"class": "",
+						"id": ""
+					},
+					"default_value": "",
+					"placeholder": "",
+					"prepend": "",
+					"append": "",
+					"maxlength": ""
+				}
+			]
 		},
 		{
 			"key": "field_location_brand_tab",
