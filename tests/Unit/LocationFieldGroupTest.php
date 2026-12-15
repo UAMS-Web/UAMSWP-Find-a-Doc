@@ -28,6 +28,8 @@ final class LocationFieldGroupTest extends TestCase
             'state' => ['location_state', 'field_location_state', 'select'],
             'ZIP code' => ['location_zip', 'field_location_zip', 'maskfield'],
             'NPI' => ['location_npi_item', 'field_location_npi_item', 'number'],
+            'Press Ganey Location IDs' => ['location_press_ganey_ids', 'field_location_press_ganey_ids', 'repeater'],
+            'Press Ganey Location ID' => ['location_press_ganey_id_item', 'field_location_press_ganey_id_item', 'text'],
         ];
     }
 
@@ -61,6 +63,33 @@ final class LocationFieldGroupTest extends TestCase
         $this->assertCount(1, $found, 'field location_appointments_query appears once in the group');
         $this->assertArrayHasKey('default_value', $found[0]);
         $this->assertSame('', $found[0]['default_value']);
+    }
+
+    /**
+     * The Press Ganey location IDs are an optional list an editor fills in beside the Epic department IDs (#1637), a
+     * repeater like them because a location may hold one Press Ganey ID or several: the list itself is not required,
+     * it is not tied to any condition that would hide it, and each row holds one required text value.
+     */
+    public function test_the_press_ganey_location_ids_are_an_optional_repeater_after_the_epic_department_ids(): void
+    {
+        $found = $this->findAll('location_press_ganey_ids');
+
+        $this->assertCount(1, $found, 'field location_press_ganey_ids appears once in the group');
+        $this->assertSame('Press Ganey Location IDs', $found[0]['label']);
+        $this->assertSame(0, $found[0]['required']);
+        $this->assertSame(0, $found[0]['conditional_logic']);
+        $this->assertStringContainsString('Press Ganey', $found[0]['instructions']);
+
+        $this->assertCount(1, $found[0]['sub_fields']);
+        $this->assertSame('field_location_press_ganey_id_item', $found[0]['sub_fields'][0]['key']);
+        $this->assertSame('Individual Press Ganey Location ID', $found[0]['sub_fields'][0]['label']);
+        $this->assertSame(1, $found[0]['sub_fields'][0]['required']);
+        $this->assertSame('field_location_press_ganey_id_item', $found[0]['collapsed']);
+
+        $keys = array_column($this->group()['fields'], 'key');
+        $epic = array_search('field_location_epic_dep_ids', $keys, true);
+        $this->assertIsInt($epic);
+        $this->assertSame('field_location_press_ganey_ids', $keys[$epic + 1], 'the field follows the Epic department IDs');
     }
 
     /**
