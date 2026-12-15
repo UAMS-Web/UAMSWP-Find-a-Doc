@@ -266,6 +266,25 @@
 			]
 		},
 		{
+			"key": "field_location_press_ganey_id",
+			"label": "Press Ganey location ID",
+			"name": "location_press_ganey_id",
+			"type": "text",
+			"instructions": "The numeric ID Press Ganey gives this location. It is used to match this location to its Press Ganey record. Leave this empty if Press Ganey has no record for this location.",
+			"required": 0,
+			"conditional_logic": 0,
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"default_value": "",
+			"placeholder": "",
+			"prepend": "",
+			"append": "",
+			"maxlength": ""
+		},
+		{
 			"key": "field_location_brand_tab",
 			"label": "<i class=\"dashicons-networking dashicons\"><\/i> Brand",
 			"name": "",

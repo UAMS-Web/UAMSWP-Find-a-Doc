@@ -28,6 +28,7 @@ final class LocationFieldGroupTest extends TestCase
             'state' => ['location_state', 'field_location_state', 'select'],
             'ZIP code' => ['location_zip', 'field_location_zip', 'maskfield'],
             'NPI' => ['location_npi_item', 'field_location_npi_item', 'number'],
+            'Press Ganey location ID' => ['location_press_ganey_id', 'field_location_press_ganey_id', 'text'],
         ];
     }
 
@@ -61,6 +62,28 @@ final class LocationFieldGroupTest extends TestCase
         $this->assertCount(1, $found, 'field location_appointments_query appears once in the group');
         $this->assertArrayHasKey('default_value', $found[0]);
         $this->assertSame('', $found[0]['default_value']);
+    }
+
+    /**
+     * The Press Ganey location ID is an optional identifier an editor fills in beside the Epic department IDs (#1637):
+     * labeled for the editor, empty by default so a location with no Press Ganey record saves nothing, and not tied to
+     * any condition that would hide it.
+     */
+    public function test_the_press_ganey_location_id_is_an_optional_text_field_after_the_epic_department_ids(): void
+    {
+        $found = $this->findAll('location_press_ganey_id');
+
+        $this->assertCount(1, $found, 'field location_press_ganey_id appears once in the group');
+        $this->assertSame('Press Ganey location ID', $found[0]['label']);
+        $this->assertSame(0, $found[0]['required']);
+        $this->assertSame(0, $found[0]['conditional_logic']);
+        $this->assertSame('', $found[0]['default_value']);
+        $this->assertStringContainsString('Press Ganey', $found[0]['instructions']);
+
+        $keys = array_column($this->group()['fields'], 'key');
+        $epic = array_search('field_location_epic_dep_ids', $keys, true);
+        $this->assertIsInt($epic);
+        $this->assertSame('field_location_press_ganey_id', $keys[$epic + 1], 'the field follows the Epic department IDs');
     }
 
     /**

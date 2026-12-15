@@ -575,6 +575,7 @@ return [
     'location_prescription_pharm_system' => 'string|false|null',
     'location_prescription_query' => 'string|false|null',
     'location_prescription_type' => 'string|false|null',
+    'location_press_ganey_id' => 'string|false|null',
     'location_region' => 'int|string|false|null',
     'location_reopen_date' => 'string|false|null',
     'location_reopen_known' => 'string|false|null',
