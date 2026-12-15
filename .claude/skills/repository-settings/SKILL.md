@@ -88,6 +88,12 @@ One row per setting the checker reads, in the order it reads them. *Public* and 
 
 **What the checker does not read:** labels, topics, the description and homepage, webhooks, deploy keys, collaborators and teams, environments, Pages, autolink references, GitHub App installations, tag rules, and the merge-commit title and message defaults, which matter only where merge commits are allowed. The going-public checklist below covers the ones a move has to recreate.
 
+## CodeQL in a sync target
+
+**A sync target keeps CodeQL default setup with the languages GitHub detects, and does not exclude the synced `.claude/` and `.agents/` folders** (`UAMS-Web/uams-claude-skills#1220`, decided by the repository owner). The scripts in those folders are written in `UAMS-Web/uams-claude-skills`, which is private and has no code scanning, so the targets are the only place CodeQL analyzes them. The repeated analysis costs runner time that is free on a public repository, and it has raised no alert in those folders.
+
+An exclusion is for vendored third-party code only, and it goes through the shared CodeQL workflow (`UAMS-Web/uams-ci-workflows#130`), never through a path that holds synced scripts. A language is not dropped from a target's default setup because the synced folders are its only code in that language.
+
 ## The ruleset family property
 
 The two default-branch organization rulesets target repositories through one single-select organization custom property, `ruleset_family`, instead of a list of repository ids (`UAMS-Web/uams-claude-skills#415`; switched by the owner on 2026-11-02). A new repository gets its rules by being given a value; no ruleset is edited.

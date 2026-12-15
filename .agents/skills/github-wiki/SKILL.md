@@ -128,7 +128,7 @@ These patterns come from the example wikis that read well (NullAway, Sniffnet) a
 It reads every other `.md` page except those whose names start with `_` (the sidebar), and fails when a page:
 
 - carries a `Written against` line of its own, in any form (a pre-release, italic or quoted copy counts), naming the footer and saying to remove the line from the page (UAMS-Web/uams-claude-skills#1105), so the duplicate cannot come back;
-- holds the template's placeholder text (`Replace this ...`, or the template's name).
+- holds the template's placeholder text (`Replace this ...`, or the template's name). The one exception is `UAMS-Web/wordpress-plugin-template`, whose `Replace this ...` instruction is written for the repositories created from it, so the check accepts it there; it reads which repository it is in from the `origin` remote (UAMS-Web/uams-claude-skills#1203).
 
 The sidebar fails the first of those too, since it also shows on every page.
 

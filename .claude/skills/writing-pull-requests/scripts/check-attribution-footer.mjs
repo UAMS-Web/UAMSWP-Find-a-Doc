@@ -30,12 +30,18 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// The no-emoji rule's GLYPH class: U+1F000-1FAFF, U+2600-27BF, U+2B00-2BFF and U+FE0F.
+// The no-emoji rule's GLYPH class: U+1F000-1FAFF, U+2600-27BF, U+2B00-2BFF, U+FE0F, and the
+// single code points U+203C, U+2049, U+2139 and U+3030. A test in the source repository fails
+// when this differs from the rule.
 export const isGlyph = (codePoint) =>
     (codePoint >= 0x1f000 && codePoint <= 0x1faff)
     || (codePoint >= 0x2600 && codePoint <= 0x27bf)
     || (codePoint >= 0x2b00 && codePoint <= 0x2bff)
     || codePoint === 0xfe0f
+    || codePoint === 0x203c
+    || codePoint === 0x2049
+    || codePoint === 0x2139
+    || codePoint === 0x3030
 
 /**
  * The path shape of a harness session URL, written as two halves so this file does not

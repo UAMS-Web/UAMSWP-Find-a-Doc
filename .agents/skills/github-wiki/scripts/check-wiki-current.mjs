@@ -13,6 +13,9 @@
 //   4. carries a "Written against" line of its own, which the footer already states (in any form: a pre-release,
 //      italic or quoted copy counts);
 //   5. holds the template's placeholder text.
+// `UAMS-Web/wordpress-plugin-template` keeps its "Replace this paragraph" instruction for the repositories created
+// from it, so rule 5 accepts that instruction there and nowhere else (UAMS-Web/uams-claude-skills#1203). The
+// repository is the one the wiki folder's `origin` remote names; when no remote can be read, the text is flagged.
 // The sidebar, and any other `_` file but the footer, fails rule 4 too, since it also shows on every page.
 // The footer may instead say `Written against the unreleased `main` branch.`, which passes rules 2 and 3 by design:
 // it asserts that the wiki describes unreleased work, so it is the author's claim and the check cannot test it.
@@ -43,6 +46,25 @@ export const WRITTEN_AGAINST = /^Written against (?:v?(\d+)\.(\d+)\.(\d+)(?:\.(\
  * (`statamic-addon-template` in a URL is a reference, not a skeleton).
  */
 export const PLACEHOLDERS = [/replace\s+this\s+(?:paragraph|sentence|section|text|page|line)\b/i, /(?<![\w/-])addon[-_ ]?template/i]
+
+/** The instruction among them, which the template repository itself keeps for the repositories made from it. */
+const INSTRUCTION = PLACEHOLDERS[0]
+
+/** A remote URL of the template repository: HTTPS (with or without credentials) or SSH, on github.com only. */
+const TEMPLATE_REMOTE = /(?:\/\/|@)github\.com[:/]UAMS-Web\/wordpress-plugin-template(?:\.git)?\/?$/i
+
+export function isTemplateRemote(url) {
+    return TEMPLATE_REMOTE.test(String(url).trim())
+}
+
+/** Whether the repository holding `wiki` is the template. A folder with no readable remote is not. */
+function inTemplateRepository(wiki) {
+    try {
+        return isTemplateRemote(execFileSync('git', ['-C', wiki, 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
+    } catch {
+        return false
+    }
+}
 
 const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:[-+][\w.+-]+)?$/
 
@@ -120,14 +142,16 @@ export function footerFindings(text, release, tags) {
 /**
  * The findings for one file other than the footer. A page (`placeholders` true) is also read for template text;
  * the sidebar and any other `_` file are read only for a copy of the line, since they show on every page too.
+ * `template` marks a page of the template repository, which may hold the instruction.
  */
-export function pageFindings(name, text, { placeholders = true } = {}) {
+export function pageFindings(name, text, { placeholders = true, template = false } = {}) {
     const findings = []
     text = text.replace(FENCE, '')
     if (ANY_WRITTEN_AGAINST.test(text)) {
         findings.push(`${name}: carries its own "Written against" line; the wiki's one line lives in ${FOOTER}, which shows on every page, so remove it from this page`)
     }
     for (const pattern of placeholders ? PLACEHOLDERS : []) {
+        if (template && pattern === INSTRUCTION) continue
         const hit = pattern.exec(text)
         if (hit !== null) findings.push(`${name}: holds template text (${JSON.stringify(hit[0])})`)
     }
@@ -136,12 +160,12 @@ export function pageFindings(name, text, { placeholders = true } = {}) {
 
 /**
  * The findings for a whole wiki: `pages` is [name, text] pairs, `footer` the footer's text or undefined, and
- * `others` the [name, text] pairs of the other `_` files (the sidebar).
+ * `others` the [name, text] pairs of the other `_` files (the sidebar). `template` marks the template repository.
  */
-export function wikiFindings(pages, footer, release, tags, others = []) {
+export function wikiFindings(pages, footer, release, tags, others = [], { template = false } = {}) {
     const findings = footerFindings(footer, release, tags)
     for (const [name, text] of others) findings.push(...pageFindings(name, text, { placeholders: false }))
-    for (const [name, text] of pages) findings.push(...pageFindings(name, text))
+    for (const [name, text] of pages) findings.push(...pageFindings(name, text, { template }))
     return findings
 }
 
@@ -167,6 +191,9 @@ export function controlFailures() {
     if (count([['Home.md', '_Written against v1.2.0-rc1._\n']], footer) !== 1) failed.push('a page repeating the line in another form was not flagged once')
     if (count(page, footer, release, tags, [['_Sidebar.md', 'Written against v1.3.0.\n\nReplace this paragraph.\n']]) !== 1) failed.push('a sidebar repeating the line was not flagged once, or was read for template text')
     if (count([['Home.md', 'Replace this paragraph.\n']], footer) !== 1) failed.push('template text was not flagged once')
+    const own = wikiFindings([['Home.md', 'Replace this paragraph.\n\nThe addon template.\n']], footer, release, tags, [], { template: true })
+    if (own.length !== 1 || !own[0].includes('addon template')) failed.push('the template repository was not allowed its instruction alone')
+    if (!isTemplateRemote('git@github.com:UAMS-Web/wordpress-plugin-template.git') || isTemplateRemote('https://github.com/UAMS-Web/wordpress-plugin-template-copy.git')) failed.push('the template remote was read wrongly')
     if (parseVersion('v1.2.3')?.join('.') !== '1.2.3' || parseVersion('v1.7.30.1')?.join('.') !== '1.7.30.1' || parseVersion('main') !== undefined) failed.push('a version was read wrongly')
     if (count(page, 'Written against v1.7.30.1.\n', [1, 7, 30, 1], new Set(['1.7.30.1'])) !== 0) failed.push('a footer naming a four-segment release was flagged')
     return failed
@@ -272,7 +299,9 @@ export function main(args, { out = console.log } = {}) {
         return 2
     }
     const read = (file) => [file, readFileSync(join(wiki, file), 'utf8')]
-    const findings = wikiFindings(pages.map(read), footer, release, tags, others.map(read))
+    const template = inTemplateRepository(wiki)
+    if (template) out('check-wiki-current: the plugin template repository, so its own "Replace this ..." instruction is accepted')
+    const findings = wikiFindings(pages.map(read), footer, release, tags, others.map(read), { template })
     for (const finding of findings) out(`FAIL: ${finding}`)
     if (findings.length === 0) out(`check-wiki-current: clean (${pages.length} page(s) and ${FOOTER} current)`)
     return findings.length === 0 ? 0 : 1
