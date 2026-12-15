@@ -773,6 +773,7 @@ return [
     'provider_fpage_title_location' => 'string|false|null',
     'provider_mainline' => 'bool|null',
     'provider_plural_name' => 'string|false|null',
+    'provider_qualification' => 'string|false|null',
     'provider_single_name' => 'string|false|null',
     'pubmed_id_pmid' => 'string|false|null',
     'pubmed_information' => 'string|false|null',
