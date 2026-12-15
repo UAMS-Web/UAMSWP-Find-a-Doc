@@ -3645,7 +3645,7 @@ unset($uamswp_workday_id_key);
 // same stored values as trainee_type on the Statamic person blueprint: none,
 // resident, fellow, intern or student. physician_resident predates it and stays
 // the field that records a resident: it drives the resident profile and the
-// conditional logic on about fifteen other provider fields, so the select is
+// 14 conditional-logic rules in the provider field group, so the select is
 // shown only while that toggle is off, and the hooks below keep the two in
 // agreement in both directions:
 //
