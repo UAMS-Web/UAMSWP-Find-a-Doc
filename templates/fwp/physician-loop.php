@@ -39,7 +39,7 @@
 
 	        // Get resident values
 
-	        $physician_resident = get_field('physician_resident');
+	        $physician_resident = uamswp_provider_is_resident();
 	        $physician_resident_title_name = 'Resident Physician';
 	        $physician_service_line = get_field('physician_service_line');
 

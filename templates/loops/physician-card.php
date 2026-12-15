@@ -43,7 +43,7 @@ $full_name_attr = html_entity_decode($full_name_attr); // Convert HTML entities 
 
 // Get resident values
 
-$physician_resident = get_field('physician_resident', $id);
+$physician_resident = uamswp_provider_is_resident($id);
 $physician_resident_title_name = 'Resident Physician';
 
 // Get clinical specialty and occupation title values

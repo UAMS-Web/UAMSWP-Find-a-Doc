@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Pins the trainee type on the provider profile (#1622): the select field, the five stored values it shares with
+ * Pins the trainee type on the provider profile (#1622): the required radio field, the five stored values it shares with
  * the Statamic person blueprint, and the three hooks that keep it in agreement with physician_resident.
  */
 
@@ -45,7 +45,7 @@ function uamswp_test_trainee_resident_meta(mixed $stored): void
     });
 }
 
-test('the provider group has the trainee type select right after the resident toggle', function (): void {
+test('the provider group has the trainee type radio right after the resident toggle', function (): void {
     $group = uamswp_test_trainee_group();
     $keys = array_column($group['fields'], 'key');
     $index = array_search('field_physician_trainee_type', $keys, true);
@@ -57,11 +57,12 @@ test('the provider group has the trainee type select right after the resident to
     $field = $group['fields'][$index];
 
     expect($field['name'])->toBe('physician_trainee_type')
-        ->and($field['type'])->toBe('select')
+        ->and($field['type'])->toBe('radio')
         ->and($field['choices'])->toBe(['none' => 'Not a trainee', 'resident' => 'Resident', 'fellow' => 'Fellow', 'intern' => 'Intern', 'student' => 'Student'])
-        ->and($field['default_value'])->toBe('none')
-        ->and($field['allow_null'])->toBe(0)
-        ->and($field['multiple'])->toBe(0)
+        ->and($field['default_value'])->toBe('')
+        ->and($field['allow_null'])->toBe(1)
+        ->and($field['required'])->toBe(1)
+        ->and($field['other_choice'])->toBe(0)
         ->and($field['return_format'])->toBe('value')
         ->and($field['conditional_logic'])->toBe([[['field' => 'field_physician_resident', 'operator' => '==', 'value' => '0']]]);
 });
@@ -107,30 +108,16 @@ test('the load filter leaves a value alone for an object that is not a post', fu
         ->and(uamswp_trainee_type_load('fellow', 'term_7', []))->toBe('fellow');
 });
 
-test('validation accepts every value other than resident while the toggle is off', function (string $value): void {
-    uamswp_test_acf_functions();
-    $_POST = ['acf' => ['field_physician_resident' => '0']];
-
-    expect(uamswp_trainee_type_validate(true, $value, [], 'acf[field_physician_trainee_type]'))->toBeTrue();
-})->with(['none', 'fellow', 'intern', 'student']);
-
-test('validation rejects resident unless the toggle is posted on', function (array $acf): void {
+test('validation accepts every one of the five values, resident included, whatever the toggle holds', function (string $value, array $acf): void {
     uamswp_test_acf_functions();
     $_POST = ['acf' => $acf];
 
-    expect(uamswp_trainee_type_validate(true, 'resident', [], 'acf[field_physician_trainee_type]'))
-        ->toBe('Choose the kind of trainee the provider is now. To keep them a resident, turn "Is the Provider a Resident?" back on.');
-})->with([
+    expect(uamswp_trainee_type_validate(true, $value, [], 'acf[field_physician_trainee_type]'))->toBeTrue();
+})->with(UAMSWP_TEST_TRAINEE_TYPES)->with([
     'toggle off' => [['field_physician_resident' => '0']],
+    'toggle on' => [['field_physician_resident' => '1']],
     'toggle not posted' => [[]],
 ]);
-
-test('validation accepts resident when the toggle is posted on', function (): void {
-    uamswp_test_acf_functions();
-    $_POST = ['acf' => ['field_physician_resident' => '1']];
-
-    expect(uamswp_trainee_type_validate(true, 'resident', [], 'acf[field_physician_trainee_type]'))->toBeTrue();
-});
 
 test('validation rejects a value that is not one of the five', function (mixed $value): void {
     uamswp_test_acf_functions();
@@ -151,6 +138,7 @@ test('validation passes an earlier failure through unchanged', function (): void
     $_POST = ['acf' => ['field_physician_resident' => '0']];
 
     expect(uamswp_trainee_type_validate('Earlier message', 'chief', [], 'acf[field_physician_trainee_type]'))->toBe('Earlier message')
+        ->and(uamswp_trainee_type_validate('The field is required', '', [], 'acf[field_physician_trainee_type]'))->toBe('The field is required')
         ->and(uamswp_trainee_type_validate(false, 'resident', [], 'acf[field_physician_trainee_type]'))->toBeFalse();
 });
 
@@ -194,7 +182,7 @@ test('the save hook changes nothing for a post that is not a provider, or with n
     'provider with nothing posted' => ['provider', []],
 ]);
 
-test('each value chosen in the select is validated, saved and read back unchanged', function (string $value): void {
+test('each value chosen in the radio is validated, saved and read back unchanged', function (string $value): void {
     uamswp_test_acf_functions();
     when('get_post_type')->justReturn('provider');
     $_POST = ['acf' => ['field_physician_resident' => '0', 'field_physician_trainee_type' => $value]];
@@ -207,9 +195,9 @@ test('each value chosen in the select is validated, saved and read back unchange
 
     expect($stored)->toBe($value)
         ->and(uamswp_trainee_type_load($stored, 42, []))->toBe($value);
-})->with(['none', 'fellow', 'intern', 'student']);
+})->with(UAMSWP_TEST_TRAINEE_TYPES);
 
-test('a resident saved with the select hidden is stored as resident and read back as resident', function (): void {
+test('a resident saved with the radio hidden is stored as resident and read back as resident', function (): void {
     uamswp_test_acf_functions();
     when('get_post_type')->justReturn('provider');
     // ACF submits no value for a field its conditional logic hides, so only the toggle is posted.
@@ -222,3 +210,84 @@ test('a resident saved with the select hidden is stored as resident and read bac
     expect($stored)->toBe('resident')
         ->and(uamswp_trainee_type_load($stored, 42, []))->toBe('resident');
 });
+
+test('the resident toggle says it is being deprecated and points to the trainee type', function (): void {
+    $fields = array_column(uamswp_test_trainee_group()['fields'], null, 'key');
+
+    expect($fields['field_physician_resident']['instructions'])->toContain('being deprecated')
+        ->and($fields['field_physician_resident']['instructions'])->toContain('Is the Provider a Trainee?');
+});
+
+test('every rule that hides a field while the toggle is on also hides it for a Resident trainee', function (): void {
+    $hidden = [];
+    $shown = [];
+    $walk = static function (mixed $node) use (&$walk, &$hidden, &$shown): void {
+        if (! is_array($node)) {
+            return;
+        }
+
+        foreach (is_array($node['conditional_logic'] ?? null) ? $node['conditional_logic'] : [] as $group) {
+            $keys = array_column($group, null, 'field');
+            $toggle = $keys['field_physician_resident'] ?? null;
+
+            if ($toggle === null) {
+                continue;
+            }
+
+            $trainee = $keys['field_physician_trainee_type'] ?? null;
+            $name = (string) ($node['key'] ?? '');
+
+            if ($toggle['value'] === '0') {
+                $hidden[$name] = $trainee;
+            } else {
+                $shown[$name][] = $group;
+            }
+        }
+
+        foreach ($node as $child) {
+            $walk($child);
+        }
+    };
+    $walk(uamswp_test_trainee_group()['fields']);
+
+    // The trainee radio is itself hidden while the toggle is on and cannot depend on its own value.
+    $own = $hidden['field_physician_trainee_type'];
+    unset($hidden['field_physician_trainee_type']);
+
+    expect($own)->toBeNull()
+        ->and($hidden)->toHaveCount(13);
+
+    foreach ($hidden as $key => $trainee) {
+        expect($trainee)->toBe(['field' => 'field_physician_trainee_type', 'operator' => '!=', 'value' => 'resident'], $key);
+    }
+
+    // The Resident Role Details tab shows for the toggle or for a Resident trainee.
+    $tab = array_column(uamswp_test_trainee_group()['fields'], null, 'key')['field_physician_resident_profile_tab'];
+
+    expect($tab['conditional_logic'])->toBe([
+        [['field' => 'field_physician_resident', 'operator' => '==', 'value' => '1']],
+        [['field' => 'field_physician_trainee_type', 'operator' => '==', 'value' => 'resident']],
+    ]);
+});
+
+test('a provider is a resident when the toggle is on or the trainee type is Resident', function (mixed $toggle, mixed $type, bool $expected): void {
+    when('get_field')->alias(static fn (string $field, mixed $id = null): mixed => match ($field) {
+        'physician_resident' => $toggle,
+        'physician_trainee_type' => $type,
+        default => null,
+    });
+
+    expect(uamswp_provider_is_resident(42))->toBe($expected)
+        ->and(uamswp_provider_is_resident())->toBe($expected);
+})->with([
+    'toggle on, trainee type none' => ['1', 'none', true],
+    'toggle on, nothing saved' => [true, null, true],
+    'toggle off, Resident trainee' => ['0', 'resident', true],
+    'toggle never saved, Resident trainee' => ['', 'resident', true],
+    'toggle off, fellow' => ['0', 'fellow', false],
+    'toggle off, intern' => [false, 'intern', false],
+    'toggle off, student' => [false, 'student', false],
+    'toggle off, not a trainee' => ['0', 'none', false],
+    'nothing saved' => ['', '', false],
+    'nothing saved, null' => [null, null, false],
+]);

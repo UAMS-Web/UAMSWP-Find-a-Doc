@@ -1111,7 +1111,7 @@ function uamswp_provider_ajax_filter_shortcode($atts): string|false
 
             // Get resident values
 
-            $provider_resident = get_field('physician_resident', $provider);
+            $provider_resident = uamswp_provider_is_resident($provider);
             $provider_resident_title_name = 'Resident Physician';
 
             // Get clinical specialty and occupation title values
@@ -1439,7 +1439,7 @@ function uamswp_provider_title_ajax_filter_shortcode($atts): string|false
 
             // Get resident values
 
-            $provider_resident = get_field('physician_resident', $provider);
+            $provider_resident = uamswp_provider_is_resident($provider);
             $provider_resident_title_name = 'Resident Physician';
 
             // Get clinical specialty and occupation title values

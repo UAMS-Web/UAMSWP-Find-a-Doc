@@ -763,7 +763,7 @@ function uamswp_fad_gmb_provider_table($post_ids = []): array
             $prefix = uamswp_provider_names($post_id)['prefix'];
             $full_name = uamswp_fad_str(get_field('physician_first_name', $post_id)).' '.(uamswp_fad_str(get_field('physician_middle_name', $post_id)) ? uamswp_fad_str(get_field('physician_middle_name', $post_id)).' ' : '').uamswp_fad_str(get_field('physician_last_name', $post_id)).(uamswp_fad_str(get_field('physician_pedigree', $post_id)) ? '&nbsp;'.uamswp_fad_str(get_field('physician_pedigree', $post_id)) : '').($degree_list ? ', '.$degree_list : '');
             $medium_name = ($prefix ? uamswp_fad_str($prefix).' ' : '').uamswp_fad_str(get_field('physician_first_name', $post_id)).' '.(uamswp_fad_str(get_field('physician_middle_name', $post_id)) ? uamswp_fad_str(get_field('physician_middle_name', $post_id)).' ' : '').uamswp_fad_str(get_field('physician_last_name', $post_id));
-            $resident = get_field('physician_resident', $post_id);
+            $resident = uamswp_provider_is_resident($post_id);
             $phys_title = get_field('physician_title', $post_id);
             $phys_title_name = (get_term(uamswp_fad_int($phys_title), 'clinical_title')->name ?? '');
             $vowels = ['a', 'e', 'i', 'o', 'u'];
@@ -1913,7 +1913,7 @@ function mychart_csv_export(): false
             // @pest-mutate-ignore: RemoveIntegerCast
             $provider_mychart_photo = wp_get_attachment_image_url((int) get_post_thumbnail_id($post_id), 'thumbnail'); // 150x150
 
-            $resident = get_field('physician_resident', $post_id);
+            $resident = uamswp_provider_is_resident($post_id);
 
             // Create the table: a resident adds no row
             if (! $resident) {

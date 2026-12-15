@@ -547,6 +547,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -598,7 +603,7 @@
 			"label": "Is the Provider a Resident?",
 			"name": "physician_resident",
 			"type": "true_false",
-			"instructions": "",
+			"instructions": "This field is being deprecated. Use \"Is the Provider a Trainee?\" below instead and choose Resident there.",
 			"required": 0,
 			"conditional_logic": 0,
 			"wrapper": {
@@ -616,9 +621,9 @@
 			"key": "field_physician_trainee_type",
 			"label": "Is the Provider a Trainee?",
 			"name": "physician_trainee_type",
-			"type": "select",
-			"instructions": "Choose the kind of trainee the provider is, if any. A resident is recorded with \"Is the Provider a Resident?\" above, which sets this to Resident when the provider is saved.",
-			"required": 0,
+			"type": "radio",
+			"instructions": "Choose the kind of trainee the provider is. Choose \"Not a trainee\" if the provider is not a trainee.",
+			"required": 1,
 			"conditional_logic": [
 				[
 					{
@@ -640,13 +645,12 @@
 				"intern": "Intern",
 				"student": "Student"
 			},
-			"default_value": "none",
-			"allow_null": 0,
-			"multiple": 0,
-			"ui": 0,
-			"ajax": 0,
+			"default_value": "",
+			"allow_null": 1,
+			"other_choice": 0,
+			"layout": "vertical",
 			"return_format": "value",
-			"placeholder": ""
+			"save_other_choice": 0
 		},
 		{
 			"key": "field_physician_eligible_appointments",
@@ -661,6 +665,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -840,6 +849,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -873,6 +887,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -1009,6 +1028,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -1150,6 +1174,13 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "1"
+					}
+				],
+				[
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "==",
+						"value": "resident"
 					}
 				]
 			],
@@ -1472,6 +1503,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -1768,6 +1804,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -2131,6 +2172,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -2197,6 +2243,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -2359,6 +2410,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -2533,6 +2589,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -3019,6 +3080,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
@@ -3098,6 +3164,11 @@
 						"field": "field_physician_resident",
 						"operator": "==",
 						"value": "0"
+					},
+					{
+						"field": "field_physician_trainee_type",
+						"operator": "!=",
+						"value": "resident"
 					}
 				]
 			],
