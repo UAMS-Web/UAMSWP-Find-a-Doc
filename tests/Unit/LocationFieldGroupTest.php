@@ -28,7 +28,7 @@ final class LocationFieldGroupTest extends TestCase
             'state' => ['location_state', 'field_location_state', 'select'],
             'ZIP code' => ['location_zip', 'field_location_zip', 'maskfield'],
             'NPI' => ['location_npi_item', 'field_location_npi_item', 'number'],
-            'Press Ganey location ID' => ['location_press_ganey_id', 'field_location_press_ganey_id', 'text'],
+            'Press Ganey Location ID' => ['location_press_ganey_id', 'field_location_press_ganey_id', 'text'],
         ];
     }
 
@@ -74,7 +74,7 @@ final class LocationFieldGroupTest extends TestCase
         $found = $this->findAll('location_press_ganey_id');
 
         $this->assertCount(1, $found, 'field location_press_ganey_id appears once in the group');
-        $this->assertSame('Press Ganey location ID', $found[0]['label']);
+        $this->assertSame('Press Ganey Location ID', $found[0]['label']);
         $this->assertSame(0, $found[0]['required']);
         $this->assertSame(0, $found[0]['conditional_logic']);
         $this->assertSame('', $found[0]['default_value']);

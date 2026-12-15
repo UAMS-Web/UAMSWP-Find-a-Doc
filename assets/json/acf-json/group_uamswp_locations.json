@@ -267,7 +267,7 @@
 		},
 		{
 			"key": "field_location_press_ganey_id",
-			"label": "Press Ganey location ID",
+			"label": "Press Ganey Location ID",
 			"name": "location_press_ganey_id",
 			"type": "text",
 			"instructions": "The numeric ID Press Ganey gives this location. It is used to match this location to its Press Ganey record. Leave this empty if Press Ganey has no record for this location.",
