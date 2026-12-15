@@ -679,6 +679,38 @@
 			"return_format": "value"
 		},
 		{
+			"key": "field_physician_treatment_team",
+			"label": "Is this provider part of a treatment team?",
+			"name": "physician_treatment_team",
+			"type": "true_false",
+			"instructions": "Not specific to one clinic, program or location.",
+			"required": 0,
+			"conditional_logic": [
+				[
+					{
+						"field": "field_physician_resident",
+						"operator": "==",
+						"value": "0"
+					},
+					{
+						"field": "field_physician_eligible_appointments",
+						"operator": "!=",
+						"value": "1"
+					}
+				]
+			],
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"message": "",
+			"default_value": 0,
+			"ui": 1,
+			"ui_on_text": "",
+			"ui_off_text": ""
+		},
+		{
 			"key": "field_physician_primary_care",
 			"label": "Is the Provider a Primary Care Provider?",
 			"name": "physician_primary_care",
