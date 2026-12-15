@@ -3649,11 +3649,15 @@ unset($uamswp_workday_id_key);
 // shown only while that toggle is off, and the hooks below keep the two in
 // agreement in both directions:
 //
-// - A provider with physician_resident on reads as resident, whether or not a
-//   trainee type was ever saved, so no existing resident loses the designation.
+// - A provider with physician_resident on reads as resident through ACF
+//   (get_field() and the migration API's ACF view), whether or not a trainee
+//   type was ever saved, so no existing resident loses the designation. Raw
+//   post meta holds no trainee type row until the provider is saved again.
 // - Saving a provider with physician_resident on stores resident.
-// - Choosing Resident in the select while the toggle is off is rejected with a
-//   message pointing at the toggle, rather than silently turning it on.
+// - Resident in the select while the toggle is off is rejected, rather than
+//   silently turning the toggle on. That happens when an editor chooses it, and
+//   when an editor turns the toggle off on an existing resident, which reveals
+//   the select still reading Resident.
 
 /**
  * The trainee types a provider can hold, stored value to label.
@@ -3732,7 +3736,7 @@ function uamswp_trainee_type_validate($valid, $value, $field, $input_name)
 
     if ($value === 'resident' && uamswp_fad_str(uamswp_fad_posted('field_physician_resident')) !== '1') {
 
-        return 'To record a resident, turn on "Is the Provider a Resident?" above.';
+        return 'Choose the kind of trainee the provider is now. To keep them a resident, turn "Is the Provider a Resident?" back on.';
 
     }
 

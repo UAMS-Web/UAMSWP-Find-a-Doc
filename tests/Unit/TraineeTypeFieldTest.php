@@ -36,8 +36,10 @@ function uamswp_test_trainee_group(): array
  */
 function uamswp_test_trainee_resident_meta(mixed $stored): void
 {
-    when('get_post_meta')->alias(static function (int $post_id, string $key, bool $single) use ($stored): mixed {
-        expect($single)->toBeTrue();
+    when('get_post_meta')->alias(static function (mixed $post_id, string $key, bool $single) use ($stored): mixed {
+        // A numeric string post ID arrives cast to an integer.
+        expect($post_id)->toBeInt()
+            ->and($single)->toBeTrue();
 
         return $post_id === 42 && $key === 'physician_resident' ? $stored : '';
     });
@@ -117,7 +119,7 @@ test('validation rejects resident unless the toggle is posted on', function (arr
     $_POST = ['acf' => $acf];
 
     expect(uamswp_trainee_type_validate(true, 'resident', [], 'acf[field_physician_trainee_type]'))
-        ->toBe('To record a resident, turn on "Is the Provider a Resident?" above.');
+        ->toBe('Choose the kind of trainee the provider is now. To keep them a resident, turn "Is the Provider a Resident?" back on.');
 })->with([
     'toggle off' => [['field_physician_resident' => '0']],
     'toggle not posted' => [[]],
@@ -192,22 +194,31 @@ test('the save hook changes nothing for a post that is not a provider, or with n
     'provider with nothing posted' => ['provider', []],
 ]);
 
-test('each value saved through the hooks reads back as saved', function (string $resident, string $value): void {
+test('each value chosen in the select is validated, saved and read back unchanged', function (string $value): void {
     uamswp_test_acf_functions();
     when('get_post_type')->justReturn('provider');
-    $_POST = ['acf' => ['field_physician_resident' => $resident, 'field_physician_trainee_type' => $value]];
+    $_POST = ['acf' => ['field_physician_resident' => '0', 'field_physician_trainee_type' => $value]];
 
-    // Validate, run the save hook, then store what ACF would store and read it back through the load filter.
+    // Validate, run the save hook, then read what ACF would store back through the load filter.
     expect(uamswp_trainee_type_validate(true, $value, [], 'acf[field_physician_trainee_type]'))->toBeTrue();
     uamswp_trainee_type_save(42);
     $stored = $_POST['acf']['field_physician_trainee_type'];
-    uamswp_test_trainee_resident_meta($resident);
+    uamswp_test_trainee_resident_meta('0');
 
-    expect(uamswp_trainee_type_load($stored, 42, []))->toBe($value);
-})->with([
-    'none' => ['0', 'none'],
-    'resident' => ['1', 'resident'],
-    'fellow' => ['0', 'fellow'],
-    'intern' => ['0', 'intern'],
-    'student' => ['0', 'student'],
-]);
+    expect($stored)->toBe($value)
+        ->and(uamswp_trainee_type_load($stored, 42, []))->toBe($value);
+})->with(['none', 'fellow', 'intern', 'student']);
+
+test('a resident saved with the select hidden is stored as resident and read back as resident', function (): void {
+    uamswp_test_acf_functions();
+    when('get_post_type')->justReturn('provider');
+    // ACF submits no value for a field its conditional logic hides, so only the toggle is posted.
+    $_POST = ['acf' => ['field_physician_resident' => '1']];
+
+    uamswp_trainee_type_save(42);
+    $stored = $_POST['acf']['field_physician_trainee_type'] ?? null;
+    uamswp_test_trainee_resident_meta('1');
+
+    expect($stored)->toBe('resident')
+        ->and(uamswp_trainee_type_load($stored, 42, []))->toBe('resident');
+});
