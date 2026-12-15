@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7f4179673f28cfbb98d451fbab91d1f8",
+    "content-hash": "11a028c6ccf19de78284c3db504fb079",
     "packages": [
         {
             "name": "antecedent/patchwork",
