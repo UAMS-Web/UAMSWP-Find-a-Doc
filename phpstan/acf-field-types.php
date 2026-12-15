@@ -722,6 +722,7 @@ return [
     'physician_service_line' => 'int|string|false|null',
     'physician_short_clinical_bio' => 'string|false|null',
     'physician_title' => 'int|string|false|null',
+    'physician_trainee_type' => 'string|false|null',
     'physician_treatments_cpt' => 'array<int, int|string>|false|null',
     'physician_workday_contingent_worker_id' => 'string|false|null',
     'physician_workday_employee_id' => 'string|false|null',

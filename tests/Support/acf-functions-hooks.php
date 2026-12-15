@@ -67,4 +67,7 @@ return [
     ['filter', 'acf/update_value/key=field_physician_workday_employee_id', 'uamswp_workday_id_trim', 10, 3],
     ['filter', 'acf/update_value/key=field_physician_workday_contingent_worker_id', 'uamswp_workday_id_trim', 10, 3],
     ['filter', 'acf/update_value/key=field_physician_workday_student_id', 'uamswp_workday_id_trim', 10, 3],
+    ['filter', 'acf/load_value/key=field_physician_trainee_type', 'uamswp_trainee_type_load', 10, 3],
+    ['filter', 'acf/validate_value/key=field_physician_trainee_type', 'uamswp_trainee_type_validate', 10, 4],
+    ['action', 'acf/save_post', 'uamswp_trainee_type_save', 5, 1],
 ];
