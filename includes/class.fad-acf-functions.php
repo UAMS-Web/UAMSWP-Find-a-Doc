@@ -3638,3 +3638,131 @@ foreach (array_keys(uamswp_workday_id_validation_rules()) as $uamswp_workday_id_
 
 }
 unset($uamswp_workday_id_key);
+
+// Trainee type on the provider profile
+//
+// physician_trainee_type records what kind of trainee a provider is, with the
+// same stored values as trainee_type on the Statamic person blueprint: none,
+// resident, fellow, intern or student. physician_resident predates it and stays
+// the field that records a resident: it drives the resident profile and the
+// conditional logic on about fifteen other provider fields, so the select is
+// shown only while that toggle is off, and the hooks below keep the two in
+// agreement in both directions:
+//
+// - A provider with physician_resident on reads as resident, whether or not a
+//   trainee type was ever saved, so no existing resident loses the designation.
+// - Saving a provider with physician_resident on stores resident.
+// - Choosing Resident in the select while the toggle is off is rejected with a
+//   message pointing at the toggle, rather than silently turning it on.
+
+/**
+ * The trainee types a provider can hold, stored value to label.
+ *
+ * @return array<string, string>
+ */
+function uamswp_trainee_type_choices(): array
+{
+
+    return [
+        'none' => 'Not a trainee',
+        'resident' => 'Resident',
+        'fellow' => 'Fellow',
+        'intern' => 'Intern',
+        'student' => 'Student',
+    ];
+
+}
+
+/**
+ * Whether a provider has physician_resident turned on.
+ */
+function uamswp_provider_is_resident(mixed $post_id): bool
+{
+
+    if (! is_numeric($post_id)) {
+
+        return false;
+
+    }
+
+    // ACF stores a true_false field as the string "1" or "0".
+    return uamswp_fad_str(get_post_meta((int) $post_id, 'physician_resident', true)) === '1';
+
+}
+
+add_filter('acf/load_value/key=field_physician_trainee_type', 'uamswp_trainee_type_load', 10, 3);
+
+/**
+ * @param  mixed  $value
+ * @param  mixed  $post_id
+ * @param  array<string, mixed>  $field
+ * @return mixed
+ */
+function uamswp_trainee_type_load($value, $post_id, $field)
+{
+
+    return uamswp_provider_is_resident($post_id) ? 'resident' : $value;
+
+}
+
+add_filter('acf/validate_value/key=field_physician_trainee_type', 'uamswp_trainee_type_validate', 10, 4);
+
+/**
+ * @param  mixed  $valid
+ * @param  mixed  $value
+ * @param  array<string, mixed>  $field
+ * @param  string  $input_name
+ * @return mixed
+ */
+function uamswp_trainee_type_validate($valid, $value, $field, $input_name)
+{
+
+    if ($valid !== true) {
+
+        return $valid;
+
+    }
+
+    // ACF's select does not check a submitted value against its choices.
+    if (! is_string($value) || ! array_key_exists($value, uamswp_trainee_type_choices())) {
+
+        return 'Choose a trainee type from the list.';
+
+    }
+
+    if ($value === 'resident' && uamswp_fad_str(uamswp_fad_posted('field_physician_resident')) !== '1') {
+
+        return 'To record a resident, turn on "Is the Provider a Resident?" above.';
+
+    }
+
+    return $valid;
+
+}
+
+// Before ACF saves (priority 10), so the value is stored with the rest of the
+// submission. The select is hidden while the toggle is on, so ACF submits no
+// value for it then; this supplies one.
+add_action('acf/save_post', 'uamswp_trainee_type_save', 5);
+
+/**
+ * @param  mixed  $post_id
+ */
+function uamswp_trainee_type_save($post_id): void
+{
+
+    if (uamswp_fad_post_type_of($post_id) !== 'provider') {
+
+        return;
+
+    }
+
+    if (uamswp_fad_str(uamswp_fad_posted('field_physician_resident')) !== '1') {
+
+        return;
+
+    }
+
+    uamswp_fad_post_set('field_physician_trainee_type', 'resident');
+
+}

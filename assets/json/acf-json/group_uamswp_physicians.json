@@ -613,6 +613,42 @@
 			"ui_off_text": ""
 		},
 		{
+			"key": "field_physician_trainee_type",
+			"label": "Is the Provider a Trainee?",
+			"name": "physician_trainee_type",
+			"type": "select",
+			"instructions": "Choose the kind of trainee the provider is, if any. A resident is recorded with \"Is the Provider a Resident?\" above, which sets this to Resident when the provider is saved.",
+			"required": 0,
+			"conditional_logic": [
+				[
+					{
+						"field": "field_physician_resident",
+						"operator": "==",
+						"value": "0"
+					}
+				]
+			],
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"choices": {
+				"none": "Not a trainee",
+				"resident": "Resident",
+				"fellow": "Fellow",
+				"intern": "Intern",
+				"student": "Student"
+			},
+			"default_value": "none",
+			"allow_null": 0,
+			"multiple": 0,
+			"ui": 0,
+			"ajax": 0,
+			"return_format": "value",
+			"placeholder": ""
+		},
+		{
 			"key": "field_physician_eligible_appointments",
 			"label": "Does the Provider See Patients Via Appointments?",
 			"name": "physician_eligible_appointments",
