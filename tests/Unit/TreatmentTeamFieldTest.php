@@ -114,20 +114,24 @@ test('the stored name is used by no other field or sub-field in the group', func
     expect(array_count_values($names)['physician_treatment_team'])->toBe(1);
 });
 
-test('the switch is asked only of a provider who is not a resident and is not appointed to as an individual', function (string $resident, string $appointments, bool $shown): void {
+test('the switch is asked only of a provider who is not a resident and is not appointed to as an individual', function (string $resident, string $type, string $appointments, bool $shown): void {
     $logic = uamswp_test_treatment_team_field()['conditional_logic'];
 
     expect(uamswp_test_treatment_team_shown($logic, [
         'field_physician_resident' => $resident,
+        'field_physician_trainee_type' => $type,
         'field_physician_eligible_appointments' => $appointments,
     ]))->toBe($shown);
 })->with([
-    'not a resident, appointments not yet answered' => ['0', '', true],
-    'not a resident, not appointed to as an individual' => ['0', '0', true],
-    'not a resident, appointed to as an individual' => ['0', '1', false],
-    'resident, appointments not yet answered' => ['1', '', false],
-    'resident, not appointed to as an individual' => ['1', '0', false],
-    'resident, appointed to as an individual' => ['1', '1', false],
+    'not a resident, no trainee type chosen, appointments not yet answered' => ['0', '', '', true],
+    'not a resident, not a trainee, not appointed to as an individual' => ['0', 'none', '0', true],
+    'not a resident, a fellow, not appointed to as an individual' => ['0', 'fellow', '0', true],
+    'not a resident, not a trainee, appointed to as an individual' => ['0', 'none', '1', false],
+    'resident toggle, appointments not yet answered' => ['1', 'resident', '', false],
+    'resident toggle, not appointed to as an individual' => ['1', 'resident', '0', false],
+    'Resident trainee, toggle off, appointments not yet answered' => ['0', 'resident', '', false],
+    'Resident trainee, toggle off, not appointed to as an individual' => ['0', 'resident', '0', false],
+    'Resident trainee, toggle off, appointed to as an individual' => ['0', 'resident', '1', false],
 ]);
 
 test('PHPStan reads the switch as a boolean', function (): void {

@@ -3643,21 +3643,20 @@ unset($uamswp_workday_id_key);
 //
 // physician_trainee_type records what kind of trainee a provider is, with the
 // same stored values as trainee_type on the Statamic person blueprint: none,
-// resident, fellow, intern or student. physician_resident predates it and stays
-// the field that records a resident: it drives the resident profile and the
-// other fields' conditional logic in the provider field group, so the select is
-// shown only while that toggle is off, and the hooks below keep the two in
-// agreement in both directions:
+// resident, fellow, intern or student. It is a required radio with no default,
+// so an editor must choose. physician_resident predates it and is being
+// deprecated: a provider counts as a resident when either field says so
+// (uamswp_provider_is_resident()), the resident profile and the hide rules in
+// the provider field group follow either field, and the hooks below keep the
+// two in agreement:
 //
 // - A provider with physician_resident on reads as resident through ACF
 //   (get_field() and the migration API's ACF view), whether or not a trainee
 //   type was ever saved, so no existing resident loses the designation. Raw
 //   post meta holds no trainee type row until the provider is saved again.
 // - Saving a provider with physician_resident on stores resident.
-// - Resident in the select while the toggle is off is rejected, rather than
-//   silently turning the toggle on. That happens when an editor chooses it, and
-//   when an editor turns the toggle off on an existing resident, which reveals
-//   the select still reading Resident.
+// - Resident with the toggle off is valid: the trainee type alone makes a
+//   provider a resident.
 
 /**
  * The trainee types a provider can hold, stored value to label.
@@ -3680,7 +3679,7 @@ function uamswp_trainee_type_choices(): array
 /**
  * Whether a provider has physician_resident turned on.
  */
-function uamswp_provider_is_resident(mixed $post_id): bool
+function uamswp_provider_resident_toggle_is_on(mixed $post_id): bool
 {
 
     if (! is_numeric($post_id)) {
@@ -3705,7 +3704,7 @@ add_filter('acf/load_value/key=field_physician_trainee_type', 'uamswp_trainee_ty
 function uamswp_trainee_type_load($value, $post_id, $field)
 {
 
-    return uamswp_provider_is_resident($post_id) ? 'resident' : $value;
+    return uamswp_provider_resident_toggle_is_on($post_id) ? 'resident' : $value;
 
 }
 
@@ -3727,16 +3726,10 @@ function uamswp_trainee_type_validate($valid, $value, $field, $input_name)
 
     }
 
-    // ACF's select does not check a submitted value against its choices.
+    // ACF's radio does not check a submitted value against its choices.
     if (! is_string($value) || ! array_key_exists($value, uamswp_trainee_type_choices())) {
 
         return 'Choose a trainee type from the list.';
-
-    }
-
-    if ($value === 'resident' && uamswp_fad_str(uamswp_fad_posted('field_physician_resident')) !== '1') {
-
-        return 'Choose the kind of trainee the provider is now. To keep them a resident, turn "Is the Provider a Resident?" back on.';
 
     }
 
