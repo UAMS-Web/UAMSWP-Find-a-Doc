@@ -43,7 +43,7 @@ The sync never writes `package.json`, `scripts/` or `.github/`, so three things 
 | (a `package.json` line) | `package.json` | Add `"spell": "node scripts/spell.mjs"` under `scripts` and `cspell` under `devDependencies`, then `npm install`. |
 | `spell-job.yml` | `.github/workflows/ci.yml`, under `jobs:` | A snippet, not a workflow. Needs no PHP, so it stands outside the `needs:` chain. |
 
-The local CI runner's `spell` job (`local-ci.app-jobs.json`) runs the same `npm run spell`, so the local gate and the Actions job agree.
+In a repository that carries the local CI runner, the runner's `spell` job (`local-ci.app-jobs.json`) runs the same `npm run spell`, so the local gate and the Actions job agree. A repository without the runner has only the Actions job.
 
 `npm run spell` exits 0 when cspell passed over at least `MINIMUM_FILES` files, 1 when it reported a word, and 2 when it cannot be trusted: cspell is not installed, it printed no count, or it checked too few files. A glob that stops matching makes cspell report `Files checked: 0`, which on some versions and flags exits 0; the script reads the count itself instead of trusting the exit status.
 

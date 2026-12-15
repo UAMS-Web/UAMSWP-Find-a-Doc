@@ -3,8 +3,8 @@
  * Run cspell over the repository and refuse a run that checked no file.
  *
  * Shipped by the shared `spell-check` skill (UAMS-Web/uams-claude-skills#173). Copy it to
- * `scripts/spell.mjs` and add `"spell": "node scripts/spell.mjs"` to package.json. The local CI runner's
- * `spell` job and the `spell` job in `.github/workflows/ci.yml` both run `npm run spell`.
+ * `scripts/spell.mjs` and add `"spell": "node scripts/spell.mjs"` to package.json. The `spell` job in
+ * `.github/workflows/ci.yml` runs `npm run spell`.
  *
  * A glob that stops matching makes cspell report "Files checked: 0" and, depending on its version and
  * flags, exit 0. The check then passes over nothing, and a misspelling reaches `main` with nothing red.

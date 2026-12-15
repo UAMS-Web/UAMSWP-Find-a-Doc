@@ -14,9 +14,10 @@
 // touched. Every change the pull request makes outside the test directories is reverted there to
 // the base branch's version (a modified file restored, an added file deleted, a deleted file put
 // back, a rename undone), so the tree is the base branch with the pull request's test side laid
-// over it. The test side is everything under the test directories (`tests/` by default): the
-// changed test files and the support files beside them (`tests/Pest.php`, fixtures, helpers),
-// because those are part of what the tests say, and a helper a new test calls is not a behavior
+// over it. The test side is everything under the test directories (`tests/` by default) and the
+// root support files (`tests/Pest.php`, `tests/bootstrap.php`, `tests/*TestCase.php`) whichever
+// directories are named: the changed test files and the support files beside them (fixtures,
+// helpers), because those are part of what the tests say, and a helper a new test calls is not a behavior
 // of the source. The report lists every support file laid over, and every source file left at
 // base. Dependencies are installed in the scratch tree (`composer install` by default), never
 // linked from the checkout, since a linked `vendor/` makes Pest load the donor tree's bootstrap.
@@ -67,9 +68,12 @@ import { fileURLToPath } from 'node:url'
 
 export const DEFAULT_TEST_DIRS = ['tests/']
 const TEST_FILE = /Test\.php$/
+// The files at the root of `tests/` that every directory below it loads. A caller naming only those directories
+// would otherwise run a changed test against the base's copy of them (UAMS-Web/uams-claude-skills#1215).
+const ROOT_SUPPORT = /^tests\/(?:Pest|bootstrap|[^/]*TestCase)\.php$/
 
 /** Failure messages that mean the base lacks something the test calls, not that behavior differs. */
-export const NEEDS_SOURCE = /Call to undefined (?:method|function)\b|(?:Class|Interface|Trait|Enum) "[^"]+" not found|Undefined constant\b|No class, trait or method named \[[^\]]+\] has been found/
+export const NEEDS_SOURCE = /Call to undefined (?:method|function)\b|(?:[Cc]lass|Interface|Trait|Enum) "[^"]+" not found|Undefined constant\b|No class, trait or method named \[[^\]]+\] has been found/
 
 /**
  * `git diff --name-status -M -z` output as entries: {status, path, from}. `from` is set for a
@@ -97,16 +101,18 @@ const underAny = (path, dirs) => dirs.some((dir) => path.startsWith(dir.endsWith
 /**
  * Sort the diff into what the comparison needs:
  *   run          test files to run (added, modified, renamed to, copied to)
- *   support      other changed files under a test directory, laid over the base tree as changed
+ *   support      other changed files under a test directory, and the root support files, laid over
+ *                the base tree as changed
  *   deleted      test files the pull request deletes; nothing to run
  *   renamed      test files the pull request moves, as {from, to}
- *   source       entries outside the test directories, each reverted to the base in the tree
+ *   source       entries outside the test side, each reverted to the base in the tree
  */
 export function selectChanges(entries, testDirs = DEFAULT_TEST_DIRS) {
     const out = { run: [], support: [], deleted: [], renamed: [], source: [] }
+    const onTestSide = (path) => underAny(path, testDirs) || ROOT_SUPPORT.test(path)
     for (const entry of entries) {
-        const testSide = underAny(entry.path, testDirs)
-        const fromTestSide = entry.from !== null && underAny(entry.from, testDirs)
+        const testSide = onTestSide(entry.path)
+        const fromTestSide = entry.from !== null && onTestSide(entry.from)
         if (!testSide && !fromTestSide) {
             out.source.push(entry)
             continue
@@ -213,7 +219,8 @@ export function missingSymbol(message) {
     if (m) return { kind: 'function', name: m[1] }
     m = message.match(/Call to undefined function (?:[\w\\]*\\)?(\w+)\(\)/)
     if (m) return { kind: 'function', name: m[1] }
-    m = message.match(/(?:Class|Interface|Trait|Enum) "(?:[\w\\]*\\)?(\w+)" not found/)
+    // A callable TypeError writes `class` in lowercase.
+    m = message.match(/(?:[Cc]lass|Interface|Trait|Enum) "(?:[\w\\]*\\)?(\w+)" not found/)
     if (m) return { kind: 'type', name: m[1] }
     // Pest's covers() rejects a name the autoloader cannot resolve, before any case runs.
     m = message.match(/No class, trait or method named \[(?:[\w\\]*\\)?(\w+)\] has been found/)

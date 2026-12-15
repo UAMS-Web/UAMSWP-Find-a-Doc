@@ -16,8 +16,10 @@ name: CI
 #
 # - The pinned reference: `uses:` names a release tag of UAMS-Web/uams-ci-workflows, never a
 #   branch, so a change to the shared chain reaches this repository only when the tag here moves.
-#   Dependabot does not move it. scripts/check-templates.mjs in UAMS-Web/uams-claude-skills fails
-#   this template when the reference is not a tag or a full commit hash.
+#   Where `.github/dependabot.yml` has the `github-actions` entry, Dependabot offers that move as a
+#   pull request; the pin in `pr-body-checks.yml` is the one it is told to ignore, since that one
+#   moves with the sync. scripts/check-templates.mjs in UAMS-Web/uams-claude-skills fails this
+#   template when the reference is not a tag or a full commit hash.
 # - Inputs: `with:` sets the legs and the optional jobs. Every job runs on `ubuntu-latest` alone unless
 #   the call says otherwise: `all-platform-jobs` is a space-separated list of job ids raised to all three
 #   runners, `windows-jobs` raises ids to Linux and Windows, and `linux-only: false` restores each job's
@@ -81,7 +83,7 @@ permissions:
 jobs:
   # The shared chain. Its checks report as `checks / <job name> (<operating system>)`.
   checks:
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.28.1
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.29.1
     # with:
     #   all-platform-jobs: 'pint'
     #   mutate-paths: src
@@ -90,7 +92,9 @@ jobs:
     #
     # A WordPress plugin (UAMS-Web/uams-claude-skills#607):
     #   mutate: false
-    #   mutate-ignore-paths: includes
+    #   mutate-ignore: true   # checks the annotations although `mutate` is off
+    #   mutate-ignore-paths: includes   # folders or files; add a top-level PHP file that holds a marker
+    #   # A plugin without the pest-testing skill leaves both mutate-ignore lines out.
     #   floor-lint: true
     #   floor-lint-php: '8.2'
     #   download-archive: true
@@ -101,6 +105,7 @@ jobs:
     # Optional repository checks (UAMS-Web/uams-claude-skills#620), for any repository that wants them:
     #   guard: true
     #   guard-patterns: 'sentinel-key\.php$'   # extra ERE patterns, space or newline separated
+    #   guard-exclude: tests/Fixtures/Imports/spreadsheet-import.csv   # exact tracked paths to skip (#1207)
     #   dev-lint: true
     #   dev-lint-exclude: tests-legacy tests/Integration/vendor
 

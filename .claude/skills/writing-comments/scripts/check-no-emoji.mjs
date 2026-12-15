@@ -6,7 +6,10 @@
 // Scope is the path classes the rule names, from the repository root:
 //     .claude/   every file under it, except .claude/worktrees/ (ephemeral checkouts)
 //     docs/      every file under it
+//     .github/   every file under it: issue and pull-request templates, workflow files
 //     README.md, AGENTS.md, and CLAUDE.md where the repository has one
+// The list must match the rule's scope. check-no-emoji.test.mjs reads the rule's `find` line
+// and fails when the two differ.
 // A path that is absent is announced and skipped. Third-party and fixture directories
 // (node_modules, vendor, .git) are never read, as the rule's "What this does not cover" says.
 //
@@ -45,7 +48,7 @@ import { fileURLToPath } from 'node:url'
 
 import { buildPattern, codePointName, DEFAULT_RULE_PATH, extractGlyphClass, parseCodePointClass, runControlArms, scanText } from './glyphs.mjs'
 
-export const DIRECTORIES = ['.claude', 'docs']
+export const DIRECTORIES = ['.claude', 'docs', '.github']
 export const FILES = ['README.md', 'AGENTS.md', 'CLAUDE.md']
 
 const SKIP_DIRECTORIES = new Set(['.git', 'node_modules', 'vendor'])

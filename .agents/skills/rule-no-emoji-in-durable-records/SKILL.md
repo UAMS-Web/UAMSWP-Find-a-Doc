@@ -11,7 +11,7 @@ disable-model-invocation: true
 <!-- cspell:ignore charmap -->
 # Rule — no emoji in durable records
 
-**Emoji do not appear in anything this repo keeps, and neither do pictographic glyphs used as punctuation.** That covers issue and pull-request titles, bodies and comments; commit messages; release notes; every file under `.claude/` and `docs/`; `README.md` and `AGENTS.md`; and `CLAUDE.md` in a repository that still has one.
+**Emoji do not appear in anything this repo keeps, and neither do pictographic glyphs used as punctuation.** That covers issue and pull-request titles, bodies and comments; commit messages; release notes; every file under `.claude/`, `docs/` and `.github/` (the issue and pull-request templates and the workflow files); `README.md` and `AGENTS.md`; and `CLAUDE.md` in a repository that still has one.
 
 ## Why this is a standing order
 
@@ -42,7 +42,7 @@ Nothing here is about tone. Emphasis is welcome; **bold** carries it without a c
 2. **Audit with a two-sided control, or do not trust the answer.** An empty result from a probe that cannot match is identical to an empty result from clean prose:
 
    ```bash
-   GLYPH='[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}]'
+   GLYPH='[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}\x{203C}\x{2049}\x{2139}\x{3030}]'
    count() { perl -CSD -ne '$n++ if /'"$GLYPH"'/; END{print $n+0, "\n"}'; }
 
    # BOTH arms, every time. Neither alone is worth anything.
@@ -50,7 +50,7 @@ Nothing here is about tone. Emphasis is welcome; **bold** carries it without a c
    printf 'plain text\n'       | count    # must print 0
 
    (
-     find .claude docs README.md AGENTS.md -type f -print0
+     find .claude docs .github README.md AGENTS.md -type f -print0
      find . -maxdepth 1 -name CLAUDE.md -print0
    ) |
      xargs -0 perl -CSD -ne 'printf "%s:%d: %s\n", $ARGV, $., join " ",
@@ -58,9 +58,11 @@ Nothing here is about tone. Emphasis is welcome; **bold** carries it without a c
        close ARGV if eof;'
    ```
 
-   The first `find` lists its paths literally and on one line: a repository's own glyph check may read its scope from that line, so keep it that shape, and keep `-type f` off the second `find`, since that check counts every `find … -type f` line and refuses to run on two. Where a repository has no `docs/` or no `README.md`, `find` says so on stderr and sweeps the rest; that line means the path was skipped, nothing more. `CLAUDE.md` is looked up by name instead of listed, because the sync removes it from most repositories, and where it is absent the second `find` prints nothing.
+   The first `find` lists its paths literally and on one line: a repository's own glyph check may read its scope from that line, so keep it that shape, and keep `-type f` off the second `find`, since that check counts every `find … -type f` line and refuses to run on two. Where a repository has no `docs/`, no `.github/` or no `README.md`, `find` says so on stderr and sweeps the rest; that line means the path was skipped, nothing more. `CLAUDE.md` is looked up by name instead of listed, because the sync removes it from most repositories, and where it is absent the second `find` prints nothing.
 
    `U+FE0F` is in that class deliberately. Omit it and a body that renders clean still fails a byte comparison.
+
+   The four single code points after it, `U+203C`, `U+2049`, `U+2139` and `U+3030`, are emoji that sit outside the three blocks (UAMS-Web/uams-claude-skills#1217). The class is still not Unicode's whole emoji set: the arrows (`U+2190` to `U+21FF`) are outside it, and the rules here use `U+2192` as notation.
 
    The positive arm proves the expression matches. The negative arm proves it is not matching everything. **Neither proves the inputs were the ones you meant**: check that the files you swept are non-empty and are the files you intended, because a sweep over nothing reports clean. A zero from a sweep of prose is not a result until something known-present has been found: count a character the corpus certainly contains, an em dash or a backtick, and confirm it is non-zero before trusting the count you actually care about. A detector that cannot see is indistinguishable from a document that is clean, and the second is what a zero will be read as.
 
@@ -98,7 +100,7 @@ Nothing here is about tone. Emphasis is welcome; **bold** carries it without a c
 
 4. **Existing prose is not yours to sweep.** Rules, skills and docs written before this rule use emoji as their own formatting. Removing them is a separate, deliberate change with its own ticket, not something a passing edit does, and not something to do file-by-file as you touch them, which produces a corpus that is half-converted and consistent nowhere.
 
-**A repository sweeps its tree with the shared script rather than assembling this block.** `.claude/skills/writing-comments/scripts/check-no-emoji.mjs` reads the expression out of the `GLYPH` assignment above, so this block stays the one place the class is defined, and it sweeps the path classes named at the top of this rule: `.claude/`, `docs/`, `README.md`, `AGENTS.md` and `CLAUDE.md` where present. It runs the controls itself on every invocation (every bound of the class matches, clean prose does not, and known UTF-8 bytes come back as the right code points on the right lines), prints the file count before it scans, reports code points, and exits 2 rather than 0 when it cannot see. The `no-emoji` job in the `code-quality` CI template runs it. **Keep exactly one `GLYPH='...'` line in this file**, because the script refuses to run on zero or two.
+**A repository sweeps its tree with the shared script rather than assembling this block.** `.claude/skills/writing-comments/scripts/check-no-emoji.mjs` reads the expression out of the `GLYPH` assignment above, so this block stays the one place the class is defined, and it sweeps the path classes named at the top of this rule: `.claude/`, `docs/`, `.github/`, `README.md`, `AGENTS.md` and `CLAUDE.md` where present. It runs the controls itself on every invocation (every bound of the class matches, clean prose does not, and known UTF-8 bytes come back as the right code points on the right lines), prints the file count before it scans, reports code points, and exits 2 rather than 0 when it cannot see. The `no-emoji` job in the `code-quality` CI template runs it. **Keep exactly one `GLYPH='...'` line in this file**, because the script refuses to run on zero or two.
 
 ## What this does not cover
 
