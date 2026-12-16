@@ -143,7 +143,7 @@ function uamswp_provider_ajax_filter_shortcode($atts): string|false
                     <select name="provider_title" id="provider_title" class="form-control">
                         <option value="">Any Clinical Title</option>
 						<?php foreach ($provider_titles_list as $key => $title) { ?>
-							<option value="<?php echo esc_attr((string) $key); ?>"<?php echo (! empty($provider_title) && $key == $provider_title) ? ' selected' : ''; ?>><?php echo esc_html(uamswp_fad_str($title)); ?></option>
+							<option value="<?php echo esc_attr(uamswp_fad_str($key)); ?>"<?php echo (! empty($provider_title) && $key == $provider_title) ? ' selected' : ''; ?>><?php echo esc_html(uamswp_fad_str($title)); ?></option>
 						<?php } ?>
                     </select>
                 </div>
@@ -456,7 +456,7 @@ function uamswp_provider_title_ajax_filter_shortcode($atts): string|false
                     <select name="provider_title" id="provider_title" class="form-control">
                         <option value="">Any Clinical Title</option>
 						<?php foreach ($provider_titles_list as $key => $title) { ?>
-							<option value="<?php echo esc_attr((string) $key); ?>"<?php echo (! empty($provider_title) && $key == $provider_title) ? ' selected' : ''; ?>><?php echo esc_html(uamswp_fad_str($title)); ?></option>
+							<option value="<?php echo esc_attr(uamswp_fad_str($key)); ?>"<?php echo (! empty($provider_title) && $key == $provider_title) ? ' selected' : ''; ?>><?php echo esc_html(uamswp_fad_str($title)); ?></option>
 						<?php } ?>
                     </select>
                 </div>
