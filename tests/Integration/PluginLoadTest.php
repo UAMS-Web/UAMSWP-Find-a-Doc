@@ -54,7 +54,10 @@ final class PluginLoadTest extends IntegrationTestCase
     public static function includes(): array
     {
         $files = [
-            'class.fad-physicians.php', 'class.fad-custom-post.php', 'class.fad-helper-functions.php', 'class.fad-location-address.php',
+            'class.fad-physicians.php', 'class.fad-custom-post.php', 'class.fad-helper-functions.php',
+            'class.fad-post-types.php', 'class.fad-taxonomies-clinical.php', 'class.fad-taxonomies-academic.php', 'class.fad-taxonomies-directory.php',
+            'class.fad-roles-admin.php', 'class.fad-rest-provider.php', 'class.fad-rest-location.php', 'class.fad-rest-content.php', 'class.fad-rest-resource.php',
+            'class.fad-location-address.php',
             'class.fad-settings.php', 'class.fad-templates.php', 'class.fad-acf-functions.php',
             'class.fad-alpha-version-notice.php', 'class.fad-delete-cleanup.php',
             'class.fad-dead-link-cleanup.php', 'class.fad-fwp-functions.php', 'class.fad-functions.php', 'class.fad-settings-pages.php',
