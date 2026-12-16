@@ -183,7 +183,7 @@ final class DownloadArchiveTest extends TestCase
         $this->assertSame('uamswp-find-a-doc.php', $required['required-plugins.php']);
         $this->assertSame('includes/find-a-doc.php', $required['includes/class.fad-functions.php']);
         $this->assertSame('required-plugins.php', $required['tgm/class-tgm-plugin-activation.php']);
-        $this->assertSame('includes/class.fad-functions.php', $required['templates/loops/location-card.php']);
+        $this->assertSame('includes/class.fad-ajax-location-filters.php', $required['templates/loops/location-card.php']);
         $this->assertGreaterThan(15, count($required));
     }
 
