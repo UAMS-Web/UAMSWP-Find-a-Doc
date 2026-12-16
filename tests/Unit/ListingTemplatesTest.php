@@ -568,3 +568,33 @@ test('a floor that is not among the choices adds nothing to the office address 2
 
     expect(listing_body_rows($case['html']))->toBe(doximity_row(['address_2' => 'Tower A']));
 });
+
+test('markup in a MyChart list value prints as text', function (): void {
+    uamswp_test_template('mychart-list-provider');
+    $id = gmb_next_id();
+    $html = '';
+
+    uamswp_test_capture_warnings(function () use (&$html, $id): void {
+        $html = mychart_html([$id => ['pid' => '<b>44</b>', 'title' => 'Lee, <i>Ann</i>', 'slug' => 'ann"lee']]);
+    });
+
+    expect(listing_body_rows($html))->toStartWith('<tr><td class="no-break">&lt;b&gt;44&lt;/b&gt;</td><td class="no-break">Lee, &lt;i&gt;Ann&lt;/i&gt;</td>')
+        ->toEndWith('&utm_content=ann&quot;lee</td></tr>');
+});
+
+test('markup in a Doximity list value prints as text, and the line breaks of office address 2 stay', function (): void {
+    uamswp_test_template('doximity-list');
+
+    $case = doximity_case(
+        ['physician_first_name' => 'A<b>nn</b>', 'physician_last_name' => 'L"ee'],
+        ['location_building' => 704, 'location_suite' => 'Suite <5>', 'location_city' => 'Little <i>Rock</i>'],
+        terms: ['building:704' => 'Tower & Annex'],
+    );
+
+    expect(listing_body_rows($case['html']))->toBe(doximity_row([
+        'first' => 'A&lt;b&gt;nn&lt;/b&gt;',
+        'last' => 'L&quot;ee',
+        'address_2' => 'Tower &amp; Annex<br />Suite &lt;5&gt;',
+        'city' => 'Little &lt;i&gt;Rock&lt;/i&gt;',
+    ]));
+});

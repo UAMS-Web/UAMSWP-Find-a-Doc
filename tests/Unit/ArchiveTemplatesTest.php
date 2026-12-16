@@ -14,6 +14,7 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 use UamswpFindADoc\Tests\Support\ExitCalled;
 use UamswpFindADoc\Tests\Support\RequestFunctions;
 
@@ -24,6 +25,7 @@ require_once __DIR__.'/../../includes/class.fad-template-helpers.php';
 
 beforeEach(function (): void {
     RequestFunctions::stub();
+    EscapeFunctions::stub();
 });
 
 /**

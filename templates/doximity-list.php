@@ -158,19 +158,19 @@ function display_provider_image_doximity_list(): void
                         // NPI Number field
                         // $npi = get_field('physician_npi',$post_id); // Added above
                         echo '<td class="no-break">';
-                        echo uamswp_fad_str($npi); // only display value if value is not empty or zero
+                        echo esc_html(uamswp_fad_str($npi)); // only display value if value is not empty or zero
                         echo '</td>';
 
                         // First Name field
                         $first_name = get_field('physician_first_name', $post_id);
-                        echo '<td class="no-break">'.uamswp_fad_str($first_name).'</td>';
+                        echo '<td class="no-break">'.esc_html(uamswp_fad_str($first_name)).'</td>';
 
                         // Last Name field
                         $last_name = get_field('physician_last_name', $post_id);
-                        echo '<td class="no-break">'.uamswp_fad_str($last_name).'</td>';
+                        echo '<td class="no-break">'.esc_html(uamswp_fad_str($last_name)).'</td>';
 
                         // Credentials (MD or DO) field
-                        echo '<td class="no-break">'.$degree_valid.'</td>';
+                        echo '<td class="no-break">'.esc_html($degree_valid).'</td>';
 
                         // Email Address field
                         $e = 1;
@@ -185,7 +185,7 @@ function display_provider_image_doximity_list(): void
                                 // The ACF select sub-field returns a string, so loose and strict equality agree.
                                 // @pest-mutate-ignore: EqualToIdentical
                                 if ($contact_type == 'email' && $e < 2) { // Only display the first instance of an email row
-                                    echo uamswp_fad_str($contact_info);
+                                    echo esc_html(uamswp_fad_str($contact_info));
                                     $e++;
                                 }
                             }
@@ -197,14 +197,14 @@ function display_provider_image_doximity_list(): void
                         $i = 1;
                         // A row needs an affiliation, so the list is never empty.
                         foreach (uamswp_fad_arr($affiliations) as $affiliation) {
-                            $affiliation_list .= '<span class="no-break">'.uamswp_fad_term_name($affiliation, 'affiliation').'</span>';
+                            $affiliation_list .= '<span class="no-break">'.esc_html(uamswp_fad_term_name($affiliation, 'affiliation')).'</span>';
                             if (count(uamswp_fad_arr($affiliations)) > $i) {
                                 $affiliation_list .= ', ';
                             }
                             $i++;
                         }
                         echo '<td>';
-                        echo $affiliation_list;
+                        echo $affiliation_list; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The list is built from escaped parts above.
                         echo '</td>';
 
                         // Office Address 1 field
@@ -256,7 +256,7 @@ function display_provider_image_doximity_list(): void
                                         $building = get_term(uamswp_fad_int($primary_appointment_building), 'building');
                                         if (is_object($building) && ! is_wp_error($building) && $building->slug !== '_none') {
                                             $has_building = true;
-                                            $building_name = uamswp_fad_str($building->name);
+                                            $building_name = esc_html(uamswp_fad_str($building->name));
                                         }
                                     }
                                     /** @var array<string, mixed>|false $primary_appointment_floor */
@@ -269,13 +269,13 @@ function display_provider_image_doximity_list(): void
                                     $primary_appointment_floor_label = '';
                                     if ($primary_appointment_floor) {
                                         $primary_appointment_floor_value = uamswp_fad_str($primary_appointment_floor['value'] ?? null);
-                                        $primary_appointment_floor_label = uamswp_fad_str(uamswp_fad_assoc($primary_appointment_floor['choices'] ?? null)[$primary_appointment_floor_value] ?? null);
+                                        $primary_appointment_floor_label = esc_html(uamswp_fad_str(uamswp_fad_assoc($primary_appointment_floor['choices'] ?? null)[$primary_appointment_floor_value] ?? null));
                                     }
-                                    $primary_appointment_suite = uamswp_fad_str(get_field('location_suite', $location_source_ids['unit'])) ?: false;
+                                    $primary_appointment_suite = esc_html(uamswp_fad_str(get_field('location_suite', $location_source_ids['unit']))) ?: false;
                                     // The building name is read only when a building exists, which sets it.
                                     // @pest-mutate-ignore: EmptyStringToNotEmpty
                                     $primary_appointment_address_2 = uamswp_location_address_2($has_building, $building_name ?? '', $primary_appointment_floor, $primary_appointment_floor_value, $primary_appointment_floor_label, $primary_appointment_suite, '<br />', '<br />');
-                                    $primary_appointment_address_2_deprecated = uamswp_fad_str(get_field('location_address_2', $location_source_ids['street']));
+                                    $primary_appointment_address_2_deprecated = esc_html(uamswp_fad_str(get_field('location_address_2', $location_source_ids['street'])));
                                     if (! $primary_appointment_address_2) {
                                         $primary_appointment_address_2 = $primary_appointment_address_2_deprecated;
                                     }
@@ -289,37 +289,37 @@ function display_provider_image_doximity_list(): void
                             }
                         } // endforeach
                         echo '<td class="no-break">';
-                        echo $primary_appointment_address_1 ?: '';
+                        echo esc_html($primary_appointment_address_1 ?: '');
                         echo '</td>';
 
                         // Office Address 2 field
                         echo '<td class="no-break">';
-                        echo $primary_appointment_address_2 ?: '';
+                        echo $primary_appointment_address_2 ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part of the address is escaped where it is read above.
                         echo '</td>';
 
                         // Office City field
                         echo '<td class="no-break">';
-                        echo $primary_appointment_city ?: '';
+                        echo esc_html($primary_appointment_city ?: '');
                         echo '</td>';
 
                         // Office State field
                         echo '<td class="no-break">';
-                        echo $primary_appointment_state ?: '';
+                        echo esc_html($primary_appointment_state ?: '');
                         echo '</td>';
 
                         // Office Zip field
                         echo '<td class="no-break">';
-                        echo $primary_appointment_zip ?: '';
+                        echo esc_html($primary_appointment_zip ?: '');
                         echo '</td>';
 
                         // Phone field
                         echo '<td class="no-break">';
-                        echo $primary_appointment_phone ?: '';
+                        echo esc_html($primary_appointment_phone ?: '');
                         echo '</td>';
 
                         // Fax field
                         echo '<td class="no-break">';
-                        echo $primary_appointment_fax ?: '';
+                        echo esc_html($primary_appointment_fax ?: '');
                         echo '</td>';
 
                         // Specialty field

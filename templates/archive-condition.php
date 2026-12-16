@@ -17,9 +17,9 @@ get_header(); ?>
     <main id="genesis-content">
         <section class="archive-description">
             <header class="entry-header">
-                <h1 class="entry-title" itemprop="headline"><?php echo $condition_title; ?></h1>
+                <h1 class="entry-title" itemprop="headline"><?php echo esc_html(uamswp_fad_str($condition_title)); ?></h1>
             </header>
-            <?php echo $condition_text ? '<div class="entry-content clearfix" itemprop="text">'.$condition_text.'</div>' : ''; ?>
+            <?php echo $condition_text ? '<div class="entry-content clearfix" itemprop="text">'.uamswp_fad_rich_text($condition_text).'</div>' : ''; ?>
         </section>
         <section class="uams-module conditions-treatments">
             <div class="container-fluid">
@@ -79,7 +79,7 @@ if ($the_query->have_posts()) {
 
     while ($the_query->have_posts()) {
         $the_query->the_post();
-        echo '<li>'.'<a href="'.esc_attr(uamswp_fad_str(get_the_permalink())).'" aria-label="'.sprintf(__('Learn about %s'), get_the_title()).'" '.' class="btn btn-outline-primary">'.get_the_title().'</a></li>';
+        echo '<li>'.'<a href="'.esc_attr(uamswp_fad_str(get_the_permalink())).'" aria-label="'.esc_attr(sprintf(__('Learn about %s'), get_the_title())).'" '.' class="btn btn-outline-primary">'.esc_html(get_the_title()).'</a></li>';
     }
 
     echo '</ul>';
@@ -101,7 +101,7 @@ if (! isset($_GET['showall'])) { // phpcs:ignore WordPress.Security.NonceVerific
 } else {
     // showall is set, show link to get back to paged mode
 
-    echo '<div class="show-paged"><p><a href="'.$condition_link.'">Show paged</a></p></div>';
+    echo '<div class="show-paged"><p><a href="'.esc_url($condition_link).'">Show paged</a></p></div>';
 
 }
 ?>

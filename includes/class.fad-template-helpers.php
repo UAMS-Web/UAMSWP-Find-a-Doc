@@ -166,6 +166,7 @@ function uamswp_fad_region_redirect_url(string $parameter, array $cookies, array
  * The A to Z filter above the condition and treatment lists: an All link, a # link and one link per letter.
  *
  * The link of the character the list is filtered by is marked selected, or the All link when it is not filtered.
+ * The address and the noun are escaped here, so `phpcs.xml.dist` lists this function as returning safe markup.
  *
  * @param  string  $base_url  The address of the list, which each link adds `?alpha=` to.
  * @param  string  $selected  The character the list is filtered by, or an empty string.
@@ -173,11 +174,11 @@ function uamswp_fad_region_redirect_url(string $parameter, array $cookies, array
  */
 function uamswp_fad_archive_alpha_links(string $base_url, string $selected, string $noun): string
 {
-    $html = '<div class="custom-control"><a class="az-filter-label" href="'.$base_url.'" aria-selected="'.($selected === '' ? 'true' : 'false').'" aria-label="Remove any filter"><span aria-hidden="true">All</span></a></div>';
-    $html .= '<div class="custom-control"><a class="az-filter-label" href="'.$base_url.'?alpha=0" aria-selected="'.($selected === '0' ? 'true' : 'false').'" aria-label="Show only the '.$noun.' that begin with a number"><span aria-hidden="true">#</span></a></div>';
+    $html = '<div class="custom-control"><a class="az-filter-label" href="'.esc_url($base_url).'" aria-selected="'.($selected === '' ? 'true' : 'false').'" aria-label="Remove any filter"><span aria-hidden="true">All</span></a></div>';
+    $html .= '<div class="custom-control"><a class="az-filter-label" href="'.esc_url($base_url.'?alpha=0').'" aria-selected="'.($selected === '0' ? 'true' : 'false').'" aria-label="Show only the '.esc_attr($noun).' that begin with a number"><span aria-hidden="true">#</span></a></div>';
 
     foreach (range('a', 'z') as $letter) {
-        $html .= '<div class="custom-control"><a class="az-filter-label" href="'.$base_url.'?alpha='.$letter.'" aria-selected="'.($selected === $letter ? 'true' : 'false').'" aria-label="Show only the '.$noun.' that begin with the letter '.strtoupper($letter).'">'.strtoupper($letter).'</a></div>';
+        $html .= '<div class="custom-control"><a class="az-filter-label" href="'.esc_url($base_url.'?alpha='.$letter).'" aria-selected="'.($selected === $letter ? 'true' : 'false').'" aria-label="Show only the '.esc_attr($noun).' that begin with the letter '.strtoupper($letter).'">'.strtoupper($letter).'</a></div>';
     }
 
     return $html;
@@ -187,7 +188,8 @@ function uamswp_fad_archive_alpha_links(string $base_url, string $selected, stri
  * The page links under the condition and treatment lists, and the link that shows every item on one page.
  *
  * The current page and one page on each side of it are linked, with links to the first, previous, next and last
- * pages once there are more than three pages; with three pages or fewer every page is linked.
+ * pages once there are more than three pages; with three pages or fewer every page is linked. The addresses and the
+ * label are escaped here, so `phpcs.xml.dist` lists this function as returning safe markup.
  *
  * @param  string  $base_url  The address of the list, which each page link adds `page/<n>/` to.
  * @param  int  $paged  The page being shown, from 1.
@@ -204,9 +206,9 @@ function uamswp_fad_archive_page_links(string $base_url, int $paged, int $pages,
 
     $range = 1; // Pages linked on each side of the current one
     $show_items = ($range * 2) + 1;
-    $page_link = static fn (int $page): string => $base_url.'page/'.$page.'/'.$query;
+    $page_link = static fn (int $page): string => esc_url($base_url.'page/'.$page.'/'.$query);
 
-    $html = '<div class="list-pagination"><nav aria-label="'.$label.'"><ul class="pagination">';
+    $html = '<div class="list-pagination"><nav aria-label="'.esc_attr($label).'"><ul class="pagination">';
 
     if ($paged > $range + 1 && $show_items < $pages) {
         $html .= '<li class="page-item"><a class="page-link" aria-label="First" href="'.$page_link(1).'"><span aria-hidden="true">&laquo;</span></a></li>';
@@ -279,4 +281,18 @@ function sp_change_title_from_provider_crumb($crumbs) // SEOPress
     $crumbs[] = $provider_name;
 
     return $crumbs;
+}
+
+/**
+ * FacetWP's markup for a facet, a listing template, or the counts, selections, sort or pager of a listing.
+ *
+ * FacetWP builds this markup and escapes the values in it, so it is printed as it is; `phpcs.xml.dist` lists this
+ * function as returning safe markup for that reason.
+ *
+ * @param  string  $type  What to display: `facet`, `template`, `counts`, `selections`, `sort` or `pager`.
+ * @param  string  $name  The facet or template name, or an empty string for a type that takes none.
+ */
+function uamswp_fad_facetwp_display(string $type, string $name = ''): string
+{
+    return uamswp_fad_str($name === '' ? facetwp_display($type) : facetwp_display($type, $name));
 }

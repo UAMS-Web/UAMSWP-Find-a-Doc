@@ -10,6 +10,7 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 use UamswpFindADoc\Tests\Support\RequestFunctions;
 
 use function Brain\Monkey\Functions\when;
@@ -19,6 +20,7 @@ require_once __DIR__.'/../../includes/class.fad-template-helpers.php';
 
 beforeEach(function (): void {
     RequestFunctions::stub();
+    EscapeFunctions::stub();
 });
 
 /**
