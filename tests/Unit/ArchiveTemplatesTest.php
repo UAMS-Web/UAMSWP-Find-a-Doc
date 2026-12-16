@@ -15,11 +15,16 @@
 declare(strict_types=1);
 
 use UamswpFindADoc\Tests\Support\ExitCalled;
+use UamswpFindADoc\Tests\Support\RequestFunctions;
 
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
 require_once __DIR__.'/../../includes/class.fad-template-helpers.php';
+
+beforeEach(function (): void {
+    RequestFunctions::stub();
+});
 
 /**
  * Stub what the archives call, and render one.
@@ -226,6 +231,11 @@ test('the region redirect adds the saved region to the address', function (strin
     'an empty query string' => ['/providers/?', '/providers/??_provider_region=central'],
     'an empty address' => ['', '?_provider_region=central'],
 ]);
+
+test('the region redirect strips markup and slashes from the saved region and encodes it', function (): void {
+    expect(uamswp_fad_region_redirect_url('_provider_region', ['wp_filter_region' => '<b>north\\\'s</b> & west'], [], ['REQUEST_URI' => '/providers/']))
+        ->toBe('/providers/?_provider_region=north%27s%20%26%20west');
+});
 
 test('the region redirect reads an address that is missing or not a string as empty', function (array $server): void {
     expect(uamswp_fad_region_redirect_url('_provider_region', ['wp_filter_region' => 'central'], [], $server))->toBe('?_provider_region=central');

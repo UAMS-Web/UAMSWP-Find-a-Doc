@@ -3,7 +3,7 @@
 // add_filter('seopress_titles_title', 'uamswp_fad_title_archive_physicians', 15, 2);
 
 // Region Cookie
-$region_redirect = uamswp_fad_region_redirect_url('_provider_region', $_COOKIE, $_GET, $_SERVER);
+$region_redirect = uamswp_fad_region_redirect_url('_provider_region', $_COOKIE, $_GET, $_SERVER); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the visitor's saved region to redirect to it, and writes nothing.
 if ($region_redirect !== null) {
     header('Location: '.$region_redirect);
     uamswp_fad_exit();

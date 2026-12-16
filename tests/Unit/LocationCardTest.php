@@ -7,11 +7,17 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
 require_once __DIR__.'/../Support/main-loop-guard.php';
 require_once __DIR__.'/../Support/acf-blocks.php';
+
+beforeEach(function (): void {
+    EscapeFunctions::stub();
+});
 
 /**
  * The next location id. The source ids of a location are cached for the process, so each render gets its own.

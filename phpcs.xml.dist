@@ -101,38 +101,6 @@
         <exclude-pattern>*/templates/single-physicians/research-info.php</exclude-pattern>
         <exclude-pattern>*/templates/single-treatment.php</exclude-pattern>
     </rule>
-    <!-- Output printed without late escaping: ACF values and WordPress functions are echoed as they are. Clearing each file is tracked in #1650. -->
-    <rule ref="WordPress.Security.EscapeOutput.UnsafePrintingFunction">
-        <exclude-pattern>*/templates/fwp/_physician-loop-mb.php</exclude-pattern>
-        <exclude-pattern>*/templates/fwp/clinical-resource-loop.php</exclude-pattern>
-        <exclude-pattern>*/templates/fwp/expertise-loop.php</exclude-pattern>
-        <exclude-pattern>*/templates/fwp/location-list.php</exclude-pattern>
-        <exclude-pattern>*/templates/fwp/location-loop.php</exclude-pattern>
-        <exclude-pattern>*/templates/fwp/physician-loop.php</exclude-pattern>
-    </rule>
-    <!-- Request input read without a nonce check, in front-end filters and admin handlers. Tracked in #1650. -->
-    <rule ref="WordPress.Security.NonceVerification.Recommended">
-        <exclude-pattern>*/templates/archive-condition.php</exclude-pattern>
-        <exclude-pattern>*/templates/archive-locations.php</exclude-pattern>
-        <exclude-pattern>*/templates/archive-physicians.php</exclude-pattern>
-        <exclude-pattern>*/templates/archive-treatments.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-condition.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-treatment.php</exclude-pattern>
-    </rule>
-    <!-- Request input read without sanitizing, unslashing or an isset check. Tracked in #1650. -->
-    <rule ref="WordPress.Security.ValidatedSanitizedInput.InputNotSanitized">
-        <exclude-pattern>*/templates/archive-condition.php</exclude-pattern>
-        <exclude-pattern>*/templates/archive-treatments.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-condition.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-treatment.php</exclude-pattern>
-    </rule>
-    <!-- Request input read without sanitizing, unslashing or an isset check. Tracked in #1650. -->
-    <rule ref="WordPress.Security.ValidatedSanitizedInput.MissingUnslash">
-        <exclude-pattern>*/templates/archive-condition.php</exclude-pattern>
-        <exclude-pattern>*/templates/archive-treatments.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-condition.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-treatment.php</exclude-pattern>
-    </rule>
 
     <!-- Optional: capability checks name real capabilities. Keep when the
          repository already runs it; list its custom capabilities here, as
