@@ -143,3 +143,13 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Removing only the four items #1069 named: the acceptance criterion that no runtime reference to the tables remains would be unmet, and the delete cleanup and Dead Link Cleanup read their sources from one map, so neither can drop the table entries alone. Keeping an earlier-format run usable by skipping its row items: its link undo is the overwrite described above.
 
 **Companion.** [UAMS-Web/UAMSWP-Find-a-Doc#1069](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1069); the cutover checks in [UAMS-Web/UAMSWP-Find-a-Doc#1537](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1537).
+
+## 2026-12-16 Split the provider template into parts that each declare their variables, then pass one typed context (#1667)
+
+**Decision.** `templates/single-physicians.php` keeps the page frame and the loop and includes thirteen parts from `templates/single-physicians/`, each at the position its code held, so hook order and output are unchanged. Each part opens with a `@var` docblock for the variables the including template sets, following the convention in `templates/blocks/` (#1232). A follow-up ([UAMS-Web/UAMSWP-Find-a-Doc#1693](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1693)) replaces the shared variables with one typed context.
+
+**Why.** An included file runs in the including file's scope, so PHPStan at level 10 reports every variable a part reads but does not set. The template has 215 distinct variables, 106 of them used in more than one of ten equal line ranges, so a typed context cannot be designed in the same change that moves the code without turning a behavior-preserving split into a rewrite. The docblock types were read from PHPStan itself (a `dumpType` call before each part in a copy of the original), not written by hand.
+
+**Rejected.** A baseline or a path-scoped ignore: it records the errors instead of declaring the contract and stops catching a mistyped variable in the parts. Converting to a typed context during the split: the 106 shared variables make it a rewrite of every part in one change, with no way to show the output unchanged. Splitting only the code that needs no shared variables: it leaves most of the file in place, and the mutation run over the one large file is the cost this ticket removes.
+
+**Companion.** [UAMS-Web/UAMSWP-Find-a-Doc#1667](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1667) (its `## Decision` section).

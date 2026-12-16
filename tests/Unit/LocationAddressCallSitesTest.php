@@ -11,6 +11,7 @@ namespace UamswpFindADoc\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use UamswpFindADoc\Tests\Support\TemplateSource;
 
 final class LocationAddressCallSitesTest extends TestCase
 {
@@ -74,7 +75,7 @@ final class LocationAddressCallSitesTest extends TestCase
      */
     private function code(string $file): string
     {
-        $source = (string) file_get_contents(\dirname(__DIR__, 2).'/'.$file);
+        $source = TemplateSource::read(\dirname(__DIR__, 2).'/'.$file);
         $lines = preg_split('/\R/', $source) ?: [];
 
         return implode("\n", array_filter($lines, static fn (string $line): bool => ! str_starts_with(ltrim($line), '//')));
