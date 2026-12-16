@@ -37,14 +37,18 @@ function uamswp_fad_gmb_register_export_hooks(): void
     // Add action hook only if action=download_doximity_csv
     // Both sides are strings (or the request value is an array), so a loose and a strict comparison agree.
     // @pest-mutate-ignore: EqualToIdentical
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only chooses which export to register; the export handler verifies its own nonce before it writes the CSV.
     if (isset($_GET['action']) && $_GET['action'] == 'download_doximity_csv') {
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         // Handle CSV Export
         add_action('admin_init', 'doximity_csv_export');
     }
 
     // Add action hook only if action=download_mychart_csv
     // @pest-mutate-ignore: EqualToIdentical
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only chooses which export to register; the export handler verifies its own nonce before it writes the CSV.
     if (isset($_GET['action']) && $_GET['action'] == 'download_mychart_csv') {
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         // Handle CSV Export
         add_action('admin_init', 'mychart_csv_export');
     }

@@ -107,12 +107,16 @@ class pubmed_field_on_change
         // this is the ajax function that gets the related values and returns them
 
         // check for our other required values
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- Only logged-in editors reach this action (wp_ajax_ without nopriv), and it reads PubMed and writes nothing.
         if (! isset($_POST['pmid'])) {
+            // phpcs:enable WordPress.Security.NonceVerification.Missing
             // echo json_encode(false);
             uamswp_fad_exit();
         }
 
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- Only logged-in editors reach this action (wp_ajax_ without nopriv), and it reads PubMed and writes nothing.
         $idstr = intval(uamswp_fad_str($_POST['pmid'])); // '22703441';
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
 
         // make json api call
         $host = 'http://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id={IDS}';

@@ -17,7 +17,9 @@ declare(strict_types=1);
 function uamswp_spotlight_submitted_value($field_key)
 {
 
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
     $acf = function_exists('acf_maybe_get_POST') ? acf_maybe_get_POST('acf') : ($_POST['acf'] ?? null);
+    // phpcs:enable WordPress.Security.NonceVerification.Missing
 
     if (
         is_array($acf)
@@ -53,7 +55,9 @@ function uamswp_spotlight_current_type()
 
     }
 
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
     $post_id = function_exists('acf_maybe_get_POST') ? acf_maybe_get_POST('post_ID') : ($_POST['post_ID'] ?? null);
+    // phpcs:enable WordPress.Security.NonceVerification.Missing
 
     if (! $post_id || ! is_numeric($post_id)) {
 

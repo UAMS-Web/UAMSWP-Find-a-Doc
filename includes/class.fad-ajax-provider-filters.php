@@ -118,8 +118,10 @@ function uamswp_provider_ajax_filter_shortcode($atts): string|false
     // No region has an empty slug, so the starting value never matches one.
     // @pest-mutate-ignore: EmptyStringToNotEmpty
     $provider_region = '';
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
     if (isset($_COOKIE['wp_filter_region']) || isset($_GET['_filter_region'])) {
         $provider_region = $_GET['_filter_region'] ?? $_COOKIE['wp_filter_region'];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
     // PHP 8 finds a whole-number key unequal to text that is not a number, so the starting value never selects an option.
     // @pest-mutate-ignore: EmptyStringToNotEmpty
@@ -190,24 +192,32 @@ function provider_ajax_filter_callback(): void
     $provider_title = '';
     if (isset($_COOKIE['_provider_title'])) {
         $provider_title = $_COOKIE['_provider_title'];
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
     } elseif (isset($_POST['provider_title'])) {
         $provider_title = sanitize_text_field(uamswp_fad_str($_POST['provider_title']));
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     $provider_region = '';
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
     if (isset($_GET['_filter_region'])) {
         // Filter this request by the query-string region as well: setcookie() does not add it to $_COOKIE.
         $provider_region = htmlspecialchars(uamswp_fad_str($_GET['_filter_region']));
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         setcookie('wp_filter_region', $provider_region, ['expires' => 0, 'path' => '/', 'domain' => uamswp_fad_str($_SERVER['HTTP_HOST'] ?? '')]);
     } elseif (isset($_COOKIE['wp_filter_region'])) {
         $provider_region = $_COOKIE['wp_filter_region'];
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
     } elseif (isset($_POST['provider_region'])) {
         $provider_region = sanitize_text_field(uamswp_fad_str($_POST['provider_region']));
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     $providers = [];
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
     if (isset($_POST['providers'])) {
         $providers = sanitize_text_field(uamswp_fad_str($_POST['providers']));
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
         $providers = explode(',', $providers);
     }
 
@@ -476,13 +486,17 @@ function provider_title_ajax_filter_callback(): void
 
     // Get data variables
     $provider_title = '';
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
     if (isset($_POST['provider_title'])) {
         $provider_title = sanitize_text_field(uamswp_fad_str($_POST['provider_title']));
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     $providers = [];
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
     if (isset($_POST['providers'])) {
         $providers = sanitize_text_field(uamswp_fad_str($_POST['providers']));
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
         $providers = explode(',', $providers);
     }
 

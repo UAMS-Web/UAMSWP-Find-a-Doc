@@ -30,7 +30,9 @@ function clinical_title_save_post($post_id): void
 
     // Bail early if no data sent
 
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
     if (empty($_POST['acf'])) {
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
 
         return;
 
@@ -175,7 +177,9 @@ function uamswp_sync_acf_save_post($post_id): void
     // Set up the variables
 
     $post_type = uamswp_fad_post_type_of($post_id);
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
     $values = uamswp_fad_arr($_POST['acf'] ?? null);
+    // phpcs:enable WordPress.Security.NonceVerification.Missing
 
     if ($post_type === 'location') {
 

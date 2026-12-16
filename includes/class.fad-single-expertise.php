@@ -120,9 +120,11 @@ function uamswp_expertise_physicians(): void
         }
 
         // if cookie is set, run modified physician query
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.
         if (isset($_COOKIE['wp_filter_region']) || isset($_GET['_filter_region'])) {
 
             $provider_region = $_GET['_filter_region'] ?? $_COOKIE['wp_filter_region'];
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
             $tax_query = [];
             if (! empty($provider_region)) {
@@ -181,10 +183,10 @@ function uamswp_expertise_physicians(): void
                     </div>
                 </div>
             </div>
-            <?php if (isset($_GET['_filter_region'])) { ?>
+            <?php if (isset($_GET['_filter_region'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.?>
                 <script type="text/javascript">
                     // Set cookie to expire at end of session
-                    document.cookie = "wp_filter_region=<?php echo htmlspecialchars(uamswp_fad_str($_GET['_filter_region'])); ?>; path=/; domain="+window.location.hostname;
+                    document.cookie = "wp_filter_region=<?php echo htmlspecialchars(uamswp_fad_str($_GET['_filter_region'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.?>; path=/; domain="+window.location.hostname;
                 </script>
             <?php } ?>
         </section>
@@ -290,9 +292,11 @@ function uamswp_expertise_locations(): void
         }
 
         // if cookie is set, run modified physician query
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.
         if (isset($_COOKIE['wp_filter_region']) || isset($_GET['_filter_region'])) {
 
             $location_region = $_GET['_filter_region'] ?? $_COOKIE['wp_filter_region'];
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
             $tax_query = [];
             if (! empty($location_region)) {

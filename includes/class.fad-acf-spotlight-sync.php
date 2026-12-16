@@ -34,7 +34,9 @@ function uamswp_spotlight_reconcile_providers($post_id): void
     // Bail early if no data sent or not clinical resource post type
 
     if (
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
         empty($_POST['acf'])
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
         ||
         ! is_numeric($post_id)
         ||
@@ -781,7 +783,9 @@ function uamswp_spotlight_reconcile_ontology($post_id): void
 {
 
     if (
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
         empty($_POST['acf'])
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
         ||
         ! is_numeric($post_id)
         ||
