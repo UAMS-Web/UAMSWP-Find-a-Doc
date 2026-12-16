@@ -60,6 +60,7 @@ final class PluginLoadTest extends IntegrationTestCase
             'class.fad-roles-admin.php', 'class.fad-rest-provider.php', 'class.fad-rest-location.php', 'class.fad-rest-content.php', 'class.fad-rest-resource.php',
             'class.fad-location-address.php',
             'class.fad-settings.php', 'class.fad-templates.php', 'class.fad-acf-functions.php',
+            'class.fad-acf-save-profiles.php', 'class.fad-acf-save-sync.php', 'class.fad-acf-blocks-callbacks.php', 'class.fad-acf-field-ui.php', 'class.fad-acf-spotlight-fields.php', 'class.fad-acf-spotlight-sync.php', 'class.fad-acf-identifiers.php', 'class.fad-acf-trainee-type.php',
             'class.fad-alpha-version-notice.php', 'class.fad-delete-cleanup.php',
             'class.fad-dead-link-cleanup.php', 'class.fad-fwp-functions.php', 'class.fad-functions.php', 'class.fad-press-ganey.php', 'class.fad-ajax-load-posts.php', 'class.fad-medlineplus.php',
             'class.fad-ajax-provider-filters.php', 'class.fad-ajax-location-filters.php', 'class.fad-settings-pages.php',

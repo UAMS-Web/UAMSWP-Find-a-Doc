@@ -35,6 +35,14 @@ function files(): array
         'class.fad-template-helpers.php', // Callbacks several page templates share
         'class.fad-template-titles.php', // Page title filters of the page templates
         'class.fad-acf-functions.php', // ACF specific functions
+        'class.fad-acf-save-profiles.php', // Profile save handlers (loaded by class.fad-acf-functions.php)
+        'class.fad-acf-save-sync.php', // Clinical specialization, bidirectional sync and excerpt on save (loaded by class.fad-acf-functions.php)
+        'class.fad-acf-blocks-callbacks.php', // Custom block registration and FacetWP callbacks (loaded by class.fad-acf-functions.php)
+        'class.fad-acf-field-ui.php', // Field messages, image ratio validation and relationship queries (loaded by class.fad-acf-functions.php)
+        'class.fad-acf-spotlight-fields.php', // Provider Spotlight fields and validation (loaded by class.fad-acf-functions.php)
+        'class.fad-acf-spotlight-sync.php', // Provider Spotlight sync on save (loaded by class.fad-acf-functions.php)
+        'class.fad-acf-identifiers.php', // Epic DEP IDs and Workday ID validation (loaded by class.fad-acf-functions.php)
+        'class.fad-acf-trainee-type.php', // Trainee type on the provider profile (loaded by class.fad-acf-functions.php)
         'class.fad-alpha-version-notice.php', // Admin notice when FacetWP - Alpha for UAMS is missing or older than 1.3.5.2
         'class.fad-delete-cleanup.php', // Remove a deleted provider or location from linked records
         'class.fad-dead-link-cleanup.php', // Admin screen: remove dead links and orphan custom-table rows left by earlier deletes
