@@ -1,4 +1,6 @@
 <?php
+
+declare(strict_types=1);
 /*
  *  Get ACF fields to use for meta data
  *  Add description from provider short description or full description *
