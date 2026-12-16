@@ -700,6 +700,7 @@ return [
     'physician_portal' => 'int|string|false|null',
     'physician_prefix' => 'string|false|null',
     'physician_primary_care' => 'string|false|null',
+    'physician_profile_disable' => 'bool|null',
     'physician_pubmed_author_id' => 'string|false|null',
     'physician_recognitions' => 'array<int, int|string>|false|null',
     'physician_referral_required' => 'string|false|null',
