@@ -57,7 +57,7 @@ final class GbpProviderExportRetiredTest extends UnitTestCase
     public function test_the_other_exports_and_the_shared_table_builder_remain(): void
     {
         $source = implode("\n", array_map(
-            static fn (string $file): string => (string) file_get_contents($this->root().'/includes/class.fad-gmb-'.$file.'.php'),
+            fn (string $file): string => (string) file_get_contents($this->root().'/includes/class.fad-gmb-'.$file.'.php'),
             ['settings-page', 'doximity-export', 'provider-table', 'location-table', 'mychart-export']
         ));
 

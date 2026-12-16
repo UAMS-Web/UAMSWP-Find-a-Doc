@@ -77,7 +77,8 @@ final class GbpLocationFieldsTest extends UnitTestCase
         $source = (string) file_get_contents(dirname(__DIR__, 2).'/includes/class.fad-gmb-location-table.php');
         $start = strpos($source, 'function uamswp_fad_gmb_location_table(');
         $body = substr($source, (int) $start);
-        $body = substr($body, 0, (int) strpos($body, "\nfunction ", 10));
+        $next = strpos($body, "\nfunction ", 10);
+        $body = $next === false ? $body : substr($body, 0, $next);
 
         $this->assertNotFalse($start);
         $this->assertStringContainsString('$row = [];', $body);
