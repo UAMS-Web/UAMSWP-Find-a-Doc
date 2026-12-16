@@ -167,6 +167,8 @@
         <exclude-pattern>*/includes/class.fad-expertise-attributes-meta-box.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gmb-doximity-export.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gmb-mychart-export.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
@@ -189,6 +191,8 @@
         <exclude-pattern>*/includes/class.fad-expertise-attributes-meta-box.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gmb-doximity-export.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gmb-mychart-export.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
