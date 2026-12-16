@@ -17,6 +17,15 @@ function files(): array
         'class.fad-physicians.php',
         'class.fad-custom-post.php',
         'class.fad-helper-functions.php',
+        'class.fad-post-types.php', // Post types (loaded by class.fad-custom-post.php)
+        'class.fad-taxonomies-clinical.php', // Taxonomy hook list and clinical taxonomies (loaded by class.fad-custom-post.php)
+        'class.fad-taxonomies-academic.php', // Academic taxonomies (loaded by class.fad-custom-post.php)
+        'class.fad-taxonomies-directory.php', // Title, region, building and brand taxonomies (loaded by class.fad-custom-post.php)
+        'class.fad-roles-admin.php', // Roles, capabilities and provider admin screen (loaded by class.fad-custom-post.php)
+        'class.fad-rest-provider.php', // REST payload: provider (loaded by class.fad-custom-post.php)
+        'class.fad-rest-location.php', // REST payload: location (loaded by class.fad-custom-post.php)
+        'class.fad-rest-content.php', // REST payload: expertise, condition and treatment (loaded by class.fad-custom-post.php)
+        'class.fad-rest-resource.php', // REST payload: clinical resource and query variables (loaded by class.fad-custom-post.php)
         'class.fad-location-address.php',
         'class.fad-settings.php',
         // 'class.fad-expertise-attributes-meta-box.php', // Not used in 2020

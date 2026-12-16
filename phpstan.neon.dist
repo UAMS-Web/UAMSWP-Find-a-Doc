@@ -174,16 +174,21 @@ parameters:
             identifier: argument.type
             message: '#^Parameter \#1 \$query of method wpdb::prepare\(\) expects literal-string#'
             path: includes
-        # The REST payload builders in class.fad-custom-post.php (`get_provider_meta()` and its
+        # The REST payload builders in the class.fad-rest-*.php files (`get_provider_meta()` and its
         # siblings) assemble a nested array by assignment (`$data['key'][$i]['field'] = ...`) from ACF
         # values, which are `mixed`. The shape is the REST response and is decided by ACF data at run
         # time; a declared shape would only restate each assignment.
         -
             identifier: offsetAccess.nonOffsetAccessible
-            path: includes/class.fad-custom-post.php
+            paths:
+                - includes/class.fad-rest-*.php
         -
             identifier: offsetAccess.invalidOffset
-            path: includes/class.fad-custom-post.php
+            paths:
+                - includes/class.fad-rest-*.php
+                # `add_theme_caps()` reads `$role->capabilities[$cap]` for a key taken from the post
+                # type capability object, which PHPStan types as `mixed`.
+                - includes/class.fad-roles-admin.php
         # WordPress, ACF, FacetWP and WP-CLI call a hook callback with a fixed argument list, so a
         # callback that does not need an argument still declares it, and later arguments keep their
         # position. All 46 reports at level 4 are callbacks of that kind.
