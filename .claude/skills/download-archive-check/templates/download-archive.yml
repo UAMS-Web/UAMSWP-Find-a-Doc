@@ -8,7 +8,10 @@ name: Download archive
 #
 # Template: .claude/skills/download-archive-check/templates/download-archive.yml in
 # UAMS-Web/uams-claude-skills, copied to .github/workflows/download-archive.yml in a public
-# WordPress repository. A private repository runs the same check as the `download-archive`
+# WordPress repository that does NOT call the shared chain. A repository that calls the chain
+# sets `download-archive: true` in its `ci.yml` caller instead, which the `CI` aggregate covers,
+# and carries no copy of this workflow; this job is under no `CI` job's `needs:`, so its failure
+# blocks no merge (UAMS-Web/uams-claude-skills#1221). A private repository runs the same check as the `download-archive`
 # job of the shared local CI runner instead (templates/local-ci.json in the local-ci skill),
 # because it does not run Actions. The copy should match this template in full, header
 # included; the synced-files skill's check-workflow-copies.mjs does not cover this workflow.

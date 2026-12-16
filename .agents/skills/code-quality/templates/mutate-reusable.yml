@@ -66,7 +66,7 @@ on:
         type: string
         default: ''
       mutate-paths:
-        description: Space-separated paths the mutate job selects PHP files from, the paths `composer mutate` passes to --path. A pull request or a push mutates the changed files under them; a scheduled or manually dispatched run mutates every tracked PHP file under them, split across mutate-shards jobs (UAMS-Web/uams-ci-workflows#134).
+        description: Space-separated git pathspecs the mutate job selects PHP files from, the paths `composer mutate` passes to --path. A pull request or a push mutates the changed files under them; a scheduled or manually dispatched run mutates every tracked PHP file under them, split across mutate-shards jobs (UAMS-Web/uams-ci-workflows#134). Git reads them both ways, so `:(exclude)<path>` keeps a path out of every pass. A scheduled or manually dispatched run passes the files it lists as --path and so never applies the --ignore a caller's `composer mutate` script passes, because pest-plugin-mutate matches --ignore only against files it finds by walking a directory; exclude a path here instead (UAMS-Web/uams-ci-workflows#180).
         type: string
         default: src
       mutate-php-ini-values:
@@ -74,7 +74,7 @@ on:
         type: string
         default: ''
       mutate-shards:
-        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a plan clamped to one job still mutates only the files under mutate-paths; a value that is not a whole number of 1 or more fails the run. The default 1 runs one job that mutates every PHP file under mutate-paths, not everything composer mutate covers (UAMS-Web/uams-ci-workflows#134); a pull request or a push mutates only the changed files in one job whatever this is.
+        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across, and a pull request or a push splits its changed files across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a plan clamped to one job still mutates only the files under mutate-paths; a value that is not a whole number of 1 or more fails the run. The default 1 runs one job that mutates every PHP file under mutate-paths, not everything composer mutate covers (UAMS-Web/uams-ci-workflows#134); a pull request or a push splits the PHP files it changes the same way, across at most this many jobs and never more than it changes, each held to mutate-timeout-minutes (UAMS-Web/uams-ci-workflows#189); a pull request that changes fewer than two runs one job as before.
         type: number
         default: 1
       mutate-shared-coverage:
@@ -90,7 +90,7 @@ on:
         type: boolean
         default: false
       mutate-parallel:
-        description: Run the mutants of the mutate job concurrently by passing --parallel to composer mutate in every mode (UAMS-Web/uams-ci-workflows#103), for a caller whose changed file has so many mutants that a serial run does not fit the 360-minute cap. It needs a composer mutate script that runs Pest with --mutate and forwards its arguments, and a pest-plugin-mutate whose parallel runner scores each mutant correctly (the uams-web/patches-pest-plugin-mutate patches). The default, false, passes nothing and runs the command as before.
+        description: Run the mutants of the mutate job concurrently by passing --parallel to composer mutate in every mode (UAMS-Web/uams-ci-workflows#103), for a caller whose changed file has so many mutants that a serial run does not fit the 360-minute cap. It needs a composer mutate script that runs Pest with --mutate and forwards its arguments, and that does not end in fixed test paths, which paratest rejects alongside --parallel ("Too many arguments, expected arguments path") so every mutation job fails before it mutates anything (UAMS-Web/uams-claude-skills#1256); a caller whose script ends in them leaves this off. It also needs a pest-plugin-mutate whose parallel runner scores each mutant correctly (the uams-web/patches-pest-plugin-mutate patches). The default, false, passes nothing and runs the command as before.
         type: boolean
         default: false
       mutate-timeout-minutes:
@@ -175,13 +175,27 @@ jobs:
       # Fails, naming the file and line, on a bare marker, a tail that names no mutator,
       # prose after a mutator list, and (on a CRLF runtime) a trailing marker. Prints the
       # plugin revision its parsing model was measured against.
-      # The paths are left unquoted on purpose, so the shell splits them into one argument each; an empty
-      # input passes none, and the script then reads whichever of app, src and tests exist.
+      # The paths are left unquoted on purpose, so the shell splits them into one argument each. An empty
+      # mutate-ignore-paths reads whichever of app, src and tests exist and each existing entry of mutate-paths, so
+      # a caller whose mutate-paths names a root file has that file's markers read too (UAMS-Web/uams-ci-workflows#176).
+      # An entry that is a pathspec exclusion, or that names nothing in the checkout, is left out with a notice.
       - name: Check the annotations
         shell: bash
         env:
           MUTATE_IGNORE_PATHS: ${{ inputs.mutate-ignore-paths }}
-        run: php .claude/skills/pest-testing/scripts/check-mutate-ignore.php $MUTATE_IGNORE_PATHS
+          MUTATE_PATHS: ${{ inputs.mutate-paths }}
+        run: |
+          paths="$MUTATE_IGNORE_PATHS"
+          if [ -z "$paths" ]; then
+            for p in app src tests $MUTATE_PATHS; do
+              if [ -e "$p" ]; then
+                paths="$paths $p"
+              else
+                case "$p" in app|src|tests) ;; *) echo "::notice::mutate-paths names $p, which is not a path in the checkout, so the annotation check does not read it." ;; esac
+              fi
+            done
+          fi
+          php .claude/skills/pest-testing/scripts/check-mutate-ignore.php $paths
 
   # Measures how many mutants each `@pest-mutate-ignore` annotation removes (UAMS-Web/uams-ci-workflows#173). The
   # `mutate-ignore` job above reads the marker's text; this one runs the `pest-testing` skill's
@@ -251,14 +265,28 @@ jobs:
 
       # Exit 1 is a finding outside the baseline or a stale baseline entry; exit 2 is a run that could not measure
       # (the plugin missing, a control that failed, a file that does not parse). Both fail the job. The paths are left
-      # unquoted on purpose, as in the mutate-ignore job; an empty input passes none, and the script then reads
-      # whichever of app, src, includes and tests exist.
+      # unquoted on purpose, as in the mutate-ignore job. An empty mutate-ignore-paths reads whichever of app, src,
+      # includes and tests exist and each existing entry of mutate-paths, so a caller whose mutate-paths names a root
+      # file has that file's annotations measured too (UAMS-Web/uams-ci-workflows#183). An entry that is a pathspec
+      # exclusion, or that names nothing in the checkout, is left out with a notice.
       - name: Measure the annotations
         if: steps.script.outputs.present == 'true'
         shell: bash
         env:
           MUTATE_IGNORE_PATHS: ${{ inputs.mutate-ignore-paths }}
-        run: php .claude/skills/pest-testing/scripts/check-mutate-ignore-breadth.php $MUTATE_IGNORE_PATHS
+          MUTATE_PATHS: ${{ inputs.mutate-paths }}
+        run: |
+          paths="$MUTATE_IGNORE_PATHS"
+          if [ -z "$paths" ]; then
+            for p in app src includes tests $MUTATE_PATHS; do
+              if [ -e "$p" ]; then
+                paths="$paths $p"
+              else
+                case "$p" in app|src|includes|tests) ;; *) echo "::notice::mutate-paths names $p, which is not a path in the checkout, so the breadth check does not read it." ;; esac
+              fi
+            done
+          fi
+          php .claude/skills/pest-testing/scripts/check-mutate-ignore-breadth.php $paths
 
   # Splits a scheduled or dispatched full mutation pass into `mutate-shards` lists of files, one per `mutate` leg
   # (UAMS-Web/uams-ci-workflows#62). It runs whenever `mutate` does and emits a one-leg matrix with an empty list in
@@ -275,7 +303,11 @@ jobs:
       run:
         shell: bash
     steps:
+      # Depth 2, so a pull request or a push can read its changed files from HEAD against its first parent, as the
+      # `mutate` job's selection does (UAMS-Web/uams-ci-workflows#189).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       # Largest files first, each to the shard with the least total size so far (the file count breaks a tie, so a run
       # of empty files cannot leave a shard with none). Size stands in for the mutant count, which is not known before
       # the run; each leg reports its own count and duration so a caller can re-balance from one run.
@@ -291,17 +323,35 @@ jobs:
             echo "::error::mutate-shards is '$SHARDS', which is not a whole number of 1 or more"
             exit 1
           fi
+          list=$(mktemp)
+          sizes=$(mktemp)
+          what="PHP file(s) under $MUTATE_PATHS"
           case "$EVENT" in
-            schedule|workflow_dispatch) ;;
+            schedule|workflow_dispatch)
+              git ls-files -z -- $MUTATE_PATHS > "$list"
+              ;;
+            pull_request|push)
+              # A pull request or a push shards the files it changes, read as the `mutate` job reads them. One shard, a
+              # commit it cannot read, or fewer than two changed files leaves the one leg that selects its own files.
+              if [ "$SHARDS" -eq 1 ] || ! git rev-parse --verify --quiet HEAD^1 > /dev/null; then
+                echo "shards=$single" >> "$GITHUB_OUTPUT"
+                echo "A $EVENT run mutates the changed files in one job."
+                exit 0
+              fi
+              if [ "$EVENT" = "pull_request" ] && ! git rev-parse --verify --quiet HEAD^2 > /dev/null; then
+                echo "shards=$single" >> "$GITHUB_OUTPUT"
+                echo "HEAD is not a merge commit, so the mutate job reports it."
+                exit 0
+              fi
+              git diff -z --name-only --diff-filter=AMR HEAD^1 HEAD -- $MUTATE_PATHS > "$list"
+              what="changed PHP file(s) under $MUTATE_PATHS"
+              ;;
             *)
               echo "shards=$single" >> "$GITHUB_OUTPUT"
               echo "A $EVENT run mutates the changed files in one job."
               exit 0
               ;;
           esac
-          list=$(mktemp)
-          sizes=$(mktemp)
-          git ls-files -z -- $MUTATE_PATHS > "$list"
           count=0
           while IFS= read -r -d '' f; do
             [[ "$f" == *.php ]] || continue
@@ -314,13 +364,19 @@ jobs:
             printf '%s\t%s\n' "$(wc -c < "$f" | tr -d ' ')" "$f" >> "$sizes"
             count=$((count + 1))
           done < "$list"
-          if [ "$count" -eq 0 ]; then
-            echo "::error::No tracked PHP file under $MUTATE_PATHS, so there is nothing to shard"
-            exit 1
-          fi
           n=$SHARDS
           if [ "$n" -gt 100 ]; then n=100; fi
           if [ "$n" -gt "$count" ]; then n=$count; fi
+          if [ "$EVENT" = "pull_request" ] || [ "$EVENT" = "push" ]; then
+            if [ "$n" -lt 2 ]; then
+              echo "shards=$single" >> "$GITHUB_OUTPUT"
+              echo "$count $what: one job, as there is nothing to split."
+              exit 0
+            fi
+          elif [ "$count" -eq 0 ]; then
+            echo "::error::No tracked PHP file under $MUTATE_PATHS, so there is nothing to shard"
+            exit 1
+          fi
           json=$(LC_ALL=C sort -t "$(printf '\t')" -k1,1nr -k2,2 "$sizes" | awk -F '\t' -v n="$n" '
             BEGIN { for (i = 0; i < n; i++) { load[i] = 0; files[i] = 0; paths[i] = "" } }
             {
@@ -340,7 +396,7 @@ jobs:
               }
               print out "]"
             }')
-          echo "$count PHP file(s) under $MUTATE_PATHS split into $n shard(s) (asked for $SHARDS)."
+          echo "$count $what split into $n shard(s) (asked for $SHARDS)."
           echo "shards=$json" >> "$GITHUB_OUTPUT"
 
   # Produces one PHP coverage report of the whole suite for a scheduled or manually dispatched full pass, and has every
@@ -677,7 +733,8 @@ jobs:
       # On a pull request or a push, mutate only the PHP files under mutate-paths that it adds,
       # changes or renames, read from HEAD against its first parent: the merge commit on a pull
       # request, so a later change on the base branch is not counted, and the pushed commit on a
-      # push (a squash-merged pull request is one commit). A run that changes none passes with the
+      # push (a squash-merged pull request is one commit). With mutate-shards above 1 the plan splits those files
+      # across legs and each leg carries its own (UAMS-Web/uams-ci-workflows#189). A run that changes none passes with the
       # reason printed. A scheduled or manually dispatched run mutates the files its plan lists, which are the
       # tracked PHP files under mutate-paths (UAMS-Web/uams-ci-workflows#134); a push of a commit with no parent
       # mutates everything `composer mutate` covers (UAMS-Web/uams-claude-skills#532).
@@ -698,7 +755,9 @@ jobs:
               echo "::error::Shard $((SHARD_ID + 1)) of $SHARD_OF has no files, so it would mutate everything."
               exit 1
             fi
-            echo "mode=shard" >> "$GITHUB_OUTPUT"
+            # A leg of a pull request or a push stays a changed-files run, so the changed-files coverage and the pass on
+            # a zero-mutant file apply to it (UAMS-Web/uams-ci-workflows#189).
+            case "$EVENT" in pull_request|push) echo "mode=changed" >> "$GITHUB_OUTPUT" ;; *) echo "mode=shard" >> "$GITHUB_OUTPUT" ;; esac
             echo "paths=$SHARD_PATHS" >> "$GITHUB_OUTPUT"
             echo "Mutating shard $((SHARD_ID + 1)) of $SHARD_OF:"
             printf '%s\n' "$SHARD_PATHS" | tr ',' '\n'
@@ -1108,6 +1167,7 @@ jobs:
       # `--path` replaces the one `composer mutate` passes. On changed files and on a shard,
       # zero mutants is left to the check step, so Pest is told not to fail it.
       - name: Run mutation testing
+        id: mutation
         if: steps.select.outputs.mode != 'none'
         timeout-minutes: ${{ fromJSON(steps.limit.outputs.minutes) }}
         env:
@@ -1163,12 +1223,20 @@ jobs:
       # The script lists each untested and uncovered mutant again after its `FAIL` lines. Pest has printed every one of them
       # in the log above, with its diff, so that second list is left out and a count says how many (UAMS-Web/uams-ci-workflows#91);
       # the script's own status is the step's, through pipefail.
+      # When `Run mutation testing` was skipped, an earlier step failed and has already reported why, so a missing
+      # `mutate.log` is that failure's consequence and is named in one line rather than failed again
+      # (UAMS-Web/uams-ci-workflows#175). A run that happened and left no log still fails.
       - name: Check the mutation run
         if: always() && steps.select.outputs.mode != 'none'
         env:
           MODE: ${{ steps.select.outputs.mode }}
           PATHS: ${{ steps.select.outputs.paths }}
+          MUTATION_OUTCOME: ${{ steps.mutation.outcome }}
         run: |
+          if [ ! -f mutate.log ] && [ "$MUTATION_OUTCOME" = "skipped" ]; then
+            echo "Run mutation testing did not run, so there is no mutate.log; the step that failed before it holds the error."
+            exit 0
+          fi
           zero=false
           if grep -Eq '(^|[^0-9])0 Mutations for 0 Files created' <<< "$(sed "s/$(printf '\033')\[[0-9;]*m//g" mutate.log)" \
             && php -r 'exit(extension_loaded("pcov") && ini_get("pcov.enabled") ? 0 : 1);'; then
@@ -1209,7 +1277,12 @@ jobs:
           SHARD_ID: ${{ matrix.shard.id }}
           SHARD_OF: ${{ matrix.shard.of }}
           PATHS: ${{ steps.select.outputs.paths }}
+          MUTATION_OUTCOME: ${{ steps.mutation.outcome }}
         run: |
+          if [ ! -f mutate.log ] && [ "$MUTATION_OUTCOME" = "skipped" ]; then
+            echo "Run mutation testing did not run, so there is no mutate.log to report from."
+            exit 0
+          fi
           files=0
           if [ -n "$PATHS" ]; then files=$(printf '%s\n' "$PATHS" | tr ',' '\n' | grep -c .); fi
           echo "Leg $((SHARD_ID + 1)) of $SHARD_OF ($MODE): $files file(s) named"

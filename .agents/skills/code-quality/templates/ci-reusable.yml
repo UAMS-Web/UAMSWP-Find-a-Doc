@@ -197,7 +197,7 @@ on:
         type: number
         default: 180
       mutate-parallel:
-        description: Run the mutants of the mutate job concurrently by passing --parallel to composer mutate in every mode (UAMS-Web/uams-ci-workflows#103), for a caller whose changed file has so many mutants that a serial run does not fit the 360-minute cap. It needs a composer mutate script that runs Pest with --mutate and forwards its arguments, and a pest-plugin-mutate whose parallel runner scores each mutant correctly (the uams-web/patches-pest-plugin-mutate patches). The default, false, passes nothing and runs the command as before.
+        description: Run the mutants of the mutate job concurrently by passing --parallel to composer mutate in every mode (UAMS-Web/uams-ci-workflows#103), for a caller whose changed file has so many mutants that a serial run does not fit the 360-minute cap. It needs a composer mutate script that runs Pest with --mutate and forwards its arguments, and that does not end in fixed test paths, which paratest rejects alongside --parallel ("Too many arguments, expected arguments path") so every mutation job fails before it mutates anything (UAMS-Web/uams-claude-skills#1256); a caller whose script ends in them leaves this off. It also needs a pest-plugin-mutate whose parallel runner scores each mutant correctly (the uams-web/patches-pest-plugin-mutate patches). The default, false, passes nothing and runs the command as before.
         type: boolean
         default: false
       mutate-timeout-minutes:
@@ -209,7 +209,7 @@ on:
         type: string
         default: ''
       mutate-shards:
-        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a plan clamped to one job still mutates only the files under mutate-paths; a value that is not a whole number of 1 or more fails the run. The default 1 runs one job that mutates every PHP file under mutate-paths, not everything composer mutate covers (UAMS-Web/uams-ci-workflows#134); a pull request or a push mutates only the changed files in one job whatever this is.
+        description: The number of jobs a scheduled or manually dispatched run splits the full mutation pass across, and a pull request or a push splits its changed files across (UAMS-Web/uams-ci-workflows#62). Each job mutates its own share of the PHP files under mutate-paths, balanced by file size, under mutate-full-timeout-minutes. The count is clamped to the number of files and to 100, and a plan clamped to one job still mutates only the files under mutate-paths; a value that is not a whole number of 1 or more fails the run. The default 1 runs one job that mutates every PHP file under mutate-paths, not everything composer mutate covers (UAMS-Web/uams-ci-workflows#134); a pull request or a push splits the PHP files it changes the same way, across at most this many jobs and never more than it changes, each held to mutate-timeout-minutes (UAMS-Web/uams-ci-workflows#189); a pull request that changes fewer than two runs one job as before.
         type: number
         default: 1
       mutate-ignore-breadth-timeout-minutes:
@@ -221,7 +221,7 @@ on:
         type: string
         default: ''
       mutate-paths:
-        description: Space-separated paths the mutate job selects PHP files from, the paths `composer mutate` passes to --path. A pull request or a push mutates the changed files under them; a scheduled or manually dispatched run mutates every tracked PHP file under them, split across mutate-shards jobs (UAMS-Web/uams-ci-workflows#134).
+        description: Space-separated git pathspecs the mutate job selects PHP files from, the paths `composer mutate` passes to --path. A pull request or a push mutates the changed files under them; a scheduled or manually dispatched run mutates every tracked PHP file under them, split across mutate-shards jobs (UAMS-Web/uams-ci-workflows#134). Git reads them both ways, so `:(exclude)<path>` keeps a path out of every pass. A scheduled or manually dispatched run passes the files it lists as --path and so never applies the --ignore a caller's `composer mutate` script passes, because pest-plugin-mutate matches --ignore only against files it finds by walking a directory; exclude a path here instead (UAMS-Web/uams-ci-workflows#180).
         type: string
         default: src
       mutate-advisory:
