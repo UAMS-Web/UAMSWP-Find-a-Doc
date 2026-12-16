@@ -10,12 +10,17 @@
 declare(strict_types=1);
 
 use Brain\Monkey\Functions;
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 
 use function Brain\Monkey\Functions\stubTranslationFunctions;
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/acf-functions.php';
 require_once __DIR__.'/../Support/wp-classes.php';
+
+beforeEach(function (): void {
+    EscapeFunctions::stub();
+});
 
 /**
  * Stub get_field() from a map of option field names.
@@ -581,3 +586,34 @@ test('the FacetWP block hides its heading for any true value ACF stores, and pri
     'false' => [false, ''],
     'the string zero' => ['0', ''],
 ]);
+
+test('a script in the location alert body is dropped, and the rest of its markup is kept', function (): void {
+    uamswp_test_acf_functions();
+    acf_filters_options([
+        'location_alert_heading_system' => 'Closed',
+        'location_alert_body_system' => '<p>Snow day</p><script>alert(1)</script>',
+        'location_alert_color_system' => 'alert-warning',
+    ]);
+
+    ob_start();
+    location_current_alert_message();
+    $html = (string) ob_get_clean();
+
+    expect($html)->toContain('<p>Snow day</p><hr />')
+        ->not->toContain('<script>');
+});
+
+test('markup in a FacetWP block heading or class prints as text', function (): void {
+    uamswp_test_acf_functions();
+    acf_filters_options([
+        'facetwp_heading' => 'Our <b>Clinics</b>',
+        'facetwp_template_name' => 'clinic_cards',
+        'facetwp_background_color' => 'bg-light" onclick="x',
+    ]);
+    when('facetwp_display')->alias(static fn (string $type, string $name): string => "[$type:$name]");
+
+    $html = acf_block_html('fad_facetwp_cards_callback', []);
+
+    expect($html)->toContain('<h2 class="module-title">Our &lt;b&gt;Clinics&lt;/b&gt;</h2>')
+        ->toContain('facetwp-cards bg-light&quot; onclick=&quot;x">');
+});

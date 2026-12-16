@@ -20,6 +20,8 @@ declare(strict_types=1);
 // @pest-mutate-ignore: EmptyStringToNotEmpty
 function uamswp_fad_exit(string $message = ''): void
 {
+    // Each caller passes fixed text of its own, never a value from the request.
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
     exit($message);
 }
 
@@ -430,6 +432,35 @@ function uamswp_fad_request_text(array $source, string $key): string
 function uamswp_fad_request_int(array $source, string $key): int
 {
     return absint(uamswp_fad_request_text($source, $key));
+}
+
+/**
+ * Rich text an editor wrote, kept to the markup a post may hold plus an embedded frame.
+ *
+ * The post allowance drops `iframe`, and a published article embeds a video player in its text, so the frame and
+ * the attributes a video embed uses are allowed here too.
+ *
+ * @param  mixed  $html  The rich text from an ACF field.
+ */
+function uamswp_fad_rich_text(mixed $html): string
+{
+    /** @var array<string, array<string, bool>> $allowed */
+    $allowed = wp_kses_allowed_html('post');
+    $allowed['iframe'] = [
+        'src' => true,
+        'title' => true,
+        'width' => true,
+        'height' => true,
+        'frameborder' => true,
+        'allow' => true,
+        'allowfullscreen' => true,
+        'loading' => true,
+        'referrerpolicy' => true,
+        'class' => true,
+        'style' => true,
+    ];
+
+    return wp_kses(uamswp_fad_str($html), $allowed);
 }
 
 // The functions split out of this file load with it, so every caller of the original still finds them.

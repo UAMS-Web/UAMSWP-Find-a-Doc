@@ -10,6 +10,7 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 use UamswpFindADoc\Tests\Support\RequestFunctions;
 
 use function Brain\Monkey\Functions\when;
@@ -32,6 +33,7 @@ const EXPERTISE_SECTION_GLOBALS = [
 
 beforeEach(function (): void {
     RequestFunctions::stub();
+    EscapeFunctions::stub();
     $this->request = [$_GET, $_COOKIE];
 
     foreach (EXPERTISE_SECTION_GLOBALS as $name) {
@@ -131,8 +133,9 @@ function expertise_section_cards(array $fields = []): ArrayObject
     when('esc_html__')->returnArg();
     when('esc_url')->returnArg();
     when('esc_js')->alias(static fn (mixed $text): string => 'js('.$text.')');
-    when('esc_attr')->alias(static fn (mixed $text): string => htmlspecialchars((string) $text));
-    when('esc_html')->alias(static fn (mixed $text): string => htmlspecialchars((string) $text));
+    // As WordPress' do, an entity already in the text is left alone.
+    when('esc_attr')->alias(static fn (mixed $text): string => htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8', false));
+    when('esc_html')->alias(static fn (mixed $text): string => htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8', false));
     when('sanitize_title_with_dashes')->alias(static fn (string $text): string => strtolower(str_replace(' ', '-', $text)));
     when('format_phone_dash')->justReturn('');
     when('uamswp_fad_relationship_meta_query')->justReturn([]);
@@ -201,7 +204,7 @@ test('a region filter in the query string runs the provider query again for that
     ]])
         ->and(substr_count($output, '<div class="card">'))->toBe(1)
         ->and($output)->toContain('data-postids="22,"')
-        ->toContain('document.cookie = "wp_filter_region=north; path=/; domain="+window.location.hostname;');
+        ->toContain('document.cookie = "wp_filter_region=js(north); path=/; domain="+window.location.hostname;');
 });
 
 test('a region remembered in the cookie runs the provider query for it without setting the cookie again', function (): void {
@@ -216,14 +219,14 @@ test('a region remembered in the cookie runs the provider query for it without s
         ->not->toContain('<script');
 });
 
-test('quotes and ampersands in the region filter are encoded in the cookie script', function (): void {
+test('the region filter in the cookie script goes through esc_js()', function (): void {
     expertise_section_cards(['physician_title:22' => 'MD']);
     $_GET['_filter_region'] = 'north & "south"';
     WP_Query::$queue = [[22]];
 
     $output = expertise_section('uamswp_expertise_physicians', ['show_providers_section' => true, 'physicians_query' => expertise_section_query([21, 22]), 'physicians' => [21, 22], 'provider_ids' => [21, 22]]);
 
-    expect($output)->toContain('document.cookie = "wp_filter_region=north &amp; &quot;south&quot;; path=/; domain="+window.location.hostname;');
+    expect($output)->toContain('document.cookie = "wp_filter_region=js(north & "south"); path=/; domain="+window.location.hostname;');
 });
 
 test('an empty region filter runs the provider query with no region', function (): void {
@@ -234,7 +237,7 @@ test('an empty region filter runs the provider query with no region', function (
     $output = expertise_section('uamswp_expertise_physicians', ['show_providers_section' => true, 'physicians_query' => expertise_section_query([21]), 'physicians' => [21], 'provider_ids' => [21]]);
 
     expect(WP_Query::$queries[0]['tax_query'])->toBe([])
-        ->and($output)->toContain('document.cookie = "wp_filter_region=; path=/;');
+        ->and($output)->toContain('document.cookie = "wp_filter_region=js(); path=/;');
 });
 
 test('the locations section lists a card for each location, and records their ids and regions once each', function (): void {

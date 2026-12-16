@@ -105,12 +105,12 @@ function fad_facetwp_cards_callback(
     $background_color = get_field('facetwp_background_color') ?: 'bg-white';
 
     ?>
-			<section class="uams-module container-fluid p-8 p-sm-10 <?php echo uamswp_fad_str($className); ?> <?php echo uamswp_fad_str($background_color); ?>">
+			<section class="uams-module container-fluid p-8 p-sm-10 <?php echo esc_attr(uamswp_fad_str($className)); ?> <?php echo esc_attr(uamswp_fad_str($background_color)); ?>">
 				<div class="row">
 					<div class="col-12">
-						<h2 class="module-title"><?php echo uamswp_fad_str($heading); ?></h2>
+						<h2 class="module-title"><?php echo esc_html(uamswp_fad_str($heading)); ?></h2>
 						<div class="card-list-container">
-							<?php echo uamswp_fad_str(facetwp_display('template', $template)); ?>
+							<?php echo uamswp_fad_str(facetwp_display('template', $template)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- FacetWP builds this markup and escapes the values in it.?>
 						</div>
 					</div>
 				</div>
@@ -167,27 +167,27 @@ function fad_facetwp_blocks_callback(
     $background_color = get_field('facetwp_block_background_color') ?: 'bg-white';
 
     ?>
-			<section class="uams-module <?php echo uamswp_fad_str($className); ?> <?php echo uamswp_fad_str($background_color); ?>">
+			<section class="uams-module <?php echo esc_attr(uamswp_fad_str($className)); ?> <?php echo esc_attr(uamswp_fad_str($background_color)); ?>">
 				<div class="container-fluid">
 					<div class="row">
 						<div class="col-12">
-							<h2 class="module-title<?php echo $hideheading == '1' ? ' sr-only' : ''; ?>" ><?php echo uamswp_fad_str($heading); ?></h2>
+							<h2 class="module-title<?php echo $hideheading == '1' ? ' sr-only' : ''; ?>" ><?php echo esc_html(uamswp_fad_str($heading)); ?></h2>
 							<div class="">
 								<?php
                         if ($prefacets) {
                             foreach (uamswp_fad_arr($prefacets) as $prefacet) {
-                                echo '<div class="text-'.uamswp_fad_str(uamswp_fad_arr($prefacet)['alignment']).'">'.uamswp_fad_str(facetwp_display('facet', uamswp_fad_arr($prefacet)['facet_name'])).'</div>';
+                                echo '<div class="text-'.esc_attr(uamswp_fad_str(uamswp_fad_arr($prefacet)['alignment'])).'">'.uamswp_fad_str(facetwp_display('facet', uamswp_fad_arr($prefacet)['facet_name'])).'</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- FacetWP builds this markup and escapes the values in it.
                             }
                         }
     ?>
-								<?php echo uamswp_fad_str(facetwp_display('template', $template)); ?>
+								<?php echo uamswp_fad_str(facetwp_display('template', $template)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- FacetWP builds this markup and escapes the values in it.?>
 								<?php
     if ($postfacets) {
         foreach (uamswp_fad_arr($postfacets) as $postfacet) {
-            echo '<div class="text-'.uamswp_fad_str(uamswp_fad_arr($postfacet)['alignment']).'">'.uamswp_fad_str(facetwp_display('facet', uamswp_fad_arr($postfacet)['facet_name'])).'</div>';
+            echo '<div class="text-'.esc_attr(uamswp_fad_str(uamswp_fad_arr($postfacet)['alignment'])).'">'.uamswp_fad_str(facetwp_display('facet', uamswp_fad_arr($postfacet)['facet_name'])).'</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- FacetWP builds this markup and escapes the values in it.
         }
     }
-    echo $pager ? uamswp_fad_str(facetwp_display('pager')) : '';
+    echo $pager ? uamswp_fad_str(facetwp_display('pager')) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- FacetWP builds this markup and escapes the values in it.
     ?>
 							</div>
 						</div>

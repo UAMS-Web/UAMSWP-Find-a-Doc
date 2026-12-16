@@ -56,6 +56,8 @@ function resource_callback_output(string $callback, array $fields = [], array $g
     when('esc_url')->alias(static fn (string $url): string => 'url('.$url.')');
     when('esc_attr')->alias(static fn (string $text): string => 'attr('.$text.')');
     when('esc_html')->alias(static fn (string $text): string => 'html('.$text.')');
+    when('wp_kses_allowed_html')->justReturn([]);
+    when('wp_kses')->alias(static fn (string $text): string => 'kses('.$text.')');
     when('wp_strip_all_tags')->alias(static fn (string $text): string => strip_tags($text));
 
     ob_start();
@@ -101,20 +103,20 @@ test('the title names the archive above the resource title, with any markup in t
     when('get_the_title')->justReturn('Flu <em>Facts</em> &#8217;24');
 
     expect(resource_callback_output('uamswp_resource_post_title', [], ['resource_archive_title' => 'Clinical Resource', 'resource_type_label' => 'Provider Spotlight', 'is_provider_spotlight' => false]))
-        ->toBe('<h1 class="entry-title" itemprop="headline"><span class="supertitle">Clinical Resource</span><span class="sr-only">:</span> Flu Facts &#8217;24</h1>');
+        ->toBe('<h1 class="entry-title" itemprop="headline"><span class="supertitle">html(Clinical Resource)</span><span class="sr-only">:</span> Flu Facts &#8217;24</h1>');
 });
 
 test('the title of a Provider Spotlight names its type above the title', function (): void {
     when('get_the_title')->justReturn('Meet Dr. Smith');
 
     expect(resource_callback_output('uamswp_resource_post_title', [], ['resource_archive_title' => 'Clinical Resource', 'resource_type_label' => 'Provider Spotlight', 'is_provider_spotlight' => true]))
-        ->toBe('<h1 class="entry-title" itemprop="headline"><span class="supertitle">Provider Spotlight</span><span class="sr-only">:</span> Meet Dr. Smith</h1>');
+        ->toBe('<h1 class="entry-title" itemprop="headline"><span class="supertitle">html(Provider Spotlight)</span><span class="sr-only">:</span> Meet Dr. Smith</h1>');
 });
 
 test('an article prints its text, or the NCI embed when it is an NCI query, and nothing for another type', function (string $type, array $fields, string $expected): void {
     expect(resource_callback_output('uamswp_resource_text', $fields, ['resource_type_value' => $type]))->toBe($expected);
 })->with([
-    'the text' => ['text', ['clinical_resource_text' => '<p>Text.</p>'], '<p>Text.</p>'],
+    'the text' => ['text', ['clinical_resource_text' => '<p>Text.</p>'], 'kses(<p>Text.</p>)'],
     'the NCI embed' => ['text', ['clinical_resource_text' => '<p>Text.</p>', 'clinical_resource_text_nci_query' => true, 'clinical_resource_nci_embed' => '<div>NCI</div>'], '<div>NCI</div>'],
     'an NCI query with no embed' => ['text', ['clinical_resource_text' => '<p>Text.</p>', 'clinical_resource_text_nci_query' => true], ''],
     'no text' => ['text', [], ''],
@@ -127,7 +129,7 @@ test('an infographic prints its description, the wide image and its transcript',
     when('wp_get_attachment_image')->alias(static fn (mixed $id, string $size): string => '[image '.var_export($id, true).' '.$size.']');
 
     expect(resource_callback_output('uamswp_resource_infographic', ['clinical_resource_infographic' => '41', 'clinical_resource_infographic_descr' => '<p>About.</p>', 'clinical_resource_infographic_transcript' => '<p>Words.</p>'], ['resource_type_value' => 'infographic']))
-        ->toBe('<h2 class="sr-only">Description</h2><p>About.</p><h2 class="sr-only">Infographic</h2><div class="alignwide">[image 41 content-image-wide]</div><h2>Transcript</h2><p>Words.</p>');
+        ->toBe('<h2 class="sr-only">Description</h2>kses(<p>About.</p>)<h2 class="sr-only">Infographic</h2><div class="alignwide">[image 41 content-image-wide]</div><h2>Transcript</h2>kses(<p>Words.</p>)');
 });
 
 test('an infographic without a description or transcript prints only the image, and nothing without an image or for another type', function (): void {
@@ -180,10 +182,10 @@ test('a document lists each attachment with the icon of its file type', function
     $items = '';
 
     foreach ($files as $i => $file) {
-        $items .= '<li><a class="attachment-link" href="url(https://example.test/files/'.$file.')" title="attr(File '.$file.')" target="_blank"><span class="far fa-file-'.$icons[$i].' fa-fw"></span><span class="attachment-label">html(File '.$file.')</span></a></li>';
+        $items .= '<li><a class="attachment-link" href="url(https://example.test/files/'.$file.')" title="attr(File '.$file.')" target="_blank"><span class="attr(far fa-file-'.$icons[$i].') fa-fw"></span><span class="attachment-label">html(File '.$file.')</span></a></li>';
     }
 
-    expect(resource_callback_squeeze($output))->toBe(resource_callback_squeeze('<p>Forms.</p><hr /><h2>Attachments</h2><ul class="attachments">'.$items.'</ul>'));
+    expect(resource_callback_squeeze($output))->toBe(resource_callback_squeeze('kses(<p>Forms.</p>)<hr /><h2>Attachments</h2><ul class="attachments">'.$items.'</ul>'));
 });
 
 test('each image type gets the image icon after a file of another type', function (): void {
@@ -191,7 +193,7 @@ test('each image type gets the image icon after a file of another type', functio
     resource_callback_rows('clinical_resource_document', array_map(static fn (string $file): array => ['document_title' => $file, 'document_file' => ['url' => 'https://example.test/'.$file]], $files));
 
     $output = resource_callback_output('uamswp_resource_document', [], ['resource_type_value' => 'doc']);
-    preg_match_all('/<span class="far (fa-file[a-z-]*) fa-fw">/', $output, $icons);
+    preg_match_all('/<span class="attr\(far (fa-file[a-z-]*)\) fa-fw">/', $output, $icons);
 
     expect($icons[1])->toBe(['fa-file-pdf', 'fa-file-image', 'fa-file-pdf', 'fa-file-image', 'fa-file-pdf', 'fa-file-image', 'fa-file-pdf', 'fa-file-image', 'fa-file-pdf', 'fa-file-image']);
 });
@@ -201,7 +203,7 @@ test("each newer Office extension gets its program's icon after a file of anothe
     resource_callback_rows('clinical_resource_document', array_map(static fn (string $file): array => ['document_title' => $file, 'document_file' => ['url' => 'https://example.test/'.$file]], $files));
 
     $output = resource_callback_output('uamswp_resource_document', [], ['resource_type_value' => 'doc']);
-    preg_match_all('/<span class="far (fa-file[a-z-]*) fa-fw">/', $output, $icons);
+    preg_match_all('/<span class="attr\(far (fa-file[a-z-]*)\) fa-fw">/', $output, $icons);
 
     expect($icons[1])->toBe(['fa-file-pdf', 'fa-file-word', 'fa-file-pdf', 'fa-file-powerpoint', 'fa-file-pdf', 'fa-file-excel']);
 });
@@ -215,9 +217,9 @@ test('an attachment of another file type keeps the icon of the one before it, st
 
     $output = resource_callback_output('uamswp_resource_document', [], ['resource_type_value' => 'doc']);
 
-    expect($output)->toContain('<span class="far fa-file fa-fw"></span><span class="attachment-label">html(Notes)</span>')
-        ->toContain('<span class="far fa-file-pdf fa-fw"></span><span class="attachment-label">html(Form)</span>')
-        ->toContain('href="url()" title="attr(Page)" target="_blank"><span class="far fa-file-pdf fa-fw"></span>');
+    expect($output)->toContain('<span class="attr(far fa-file) fa-fw"></span><span class="attachment-label">html(Notes)</span>')
+        ->toContain('<span class="attr(far fa-file-pdf) fa-fw"></span><span class="attachment-label">html(Form)</span>')
+        ->toContain('href="url()" title="attr(Page)" target="_blank"><span class="attr(far fa-file-pdf) fa-fw"></span>');
 });
 
 test('a document prints nothing without attachments or for another type', function (): void {
@@ -262,7 +264,7 @@ test('a YouTube video plays through Lyte, with its description and transcript', 
     resource_callback_video_stubs();
 
     expect(trim(resource_callback_output('uamswp_resource_video', ['clinical_resource_video' => $url, 'clinical_resource_video_descr' => '<p>About.</p>', 'clinical_resource_video_transcript' => '<p>Words.</p>'], ['resource_type_value' => 'video'])))
-        ->toBe('<h2 class="sr-only">Description</h2><p>About.</p><h2 class="sr-only">Video Player</h2><div class="alignwide">[lyte '.$lyte.']</div><h2>Transcript</h2><p>Words.</p>');
+        ->toBe('<h2 class="sr-only">Description</h2>kses(<p>About.</p>)<h2 class="sr-only">Video Player</h2><div class="alignwide">[lyte '.$lyte.']</div><h2>Transcript</h2>kses(<p>Words.</p>)');
 })->with([
     'youtube.com over https' => ['https://www.youtube.com/watch?v=abc', 'httpv://www.youtube.com/watch?v=abc'],
     'youtu.be over http' => ['http://youtu.be/abc', 'httpv://youtu.be/abc'],
@@ -332,7 +334,7 @@ test('the appointment band links to the location list and the appointment line',
                 <div class="row">
                     <div class="col-xs-12">
                         <h2>Make an Appointment</h2>
-                        <p>Request an appointment by <a href="/location/" data-itemtitle="Contact a clinic directly">contacting a clinic directly</a> or by calling the UAMS&nbsp;Health appointment line at <a href="tel:501-686-8000" class="no-break" data-itemtitle="Call the UAMS Health appointment line">(501) 686-8000</a>.</p>
+                        <p>Request an appointment by <a href="url(/location/)" data-itemtitle="Contact a clinic directly">contacting a clinic directly</a> or by calling the UAMS&nbsp;Health appointment line at <a href="tel:501-686-8000" class="no-break" data-itemtitle="Call the UAMS Health appointment line">(501) 686-8000</a>.</p>
                     </div>
                 </div>
             </div>
@@ -400,8 +402,8 @@ test("a Provider Spotlight prints its introduction, then each answered question 
         <h2 class="sr-only">Questions and Answers</h2>
         <div class="rule-top-lg d-flow-root">
             <figure class="alignright"> [image 55 content-image-side false {"alt":"Jo Smith, MD (12)","itemprop":"image"}] </figure>
-            <h3>html(Why "medicine"?)</h3><div class="answer"><p>To help.</p></div>
-            <h3>html(Hobbies?)</h3><div class="answer"><p>Hiking.</p></div>
+            <h3>html(Why "medicine"?)</h3><div class="answer">kses(<p>To help.</p>)</div>
+            <h3>html(Hobbies?)</h3><div class="answer">kses(<p>Hiking.</p>)</div>
         </div>'))
         ->and(array_column($filters->getArrayCopy(), 0))->toBe(['add wp_get_attachment_image_attributes', 'remove wp_get_attachment_image_attributes'])
         ->and($filters[0][1])->toBe($filters[1][1])
@@ -413,7 +415,7 @@ test('a Provider Spotlight with no portrait, introduction or questions prints on
     resource_callback_rows('clinical_resource_spotlight_qa', [['spotlight_qa_question' => 'Hobbies?', 'spotlight_qa_answer' => '<p>Hiking.</p>']]);
 
     expect(resource_callback_squeeze(resource_callback_output('uamswp_resource_provider_spotlight', [], ['is_provider_spotlight' => true, 'spotlight_provider' => 12])))
-        ->toBe('<h2 class="sr-only">Questions and Answers</h2><div class="rule-top-lg d-flow-root"><h3>html(Hobbies?)</h3><div class="answer"><p>Hiking.</p></div></div>')
+        ->toBe('<h2 class="sr-only">Questions and Answers</h2><div class="rule-top-lg d-flow-root"><h3>html(Hobbies?)</h3><div class="answer">kses(<p>Hiking.</p>)</div></div>')
         ->and($filters->count())->toBe(0);
 
     resource_callback_spotlight_stubs(55);
@@ -483,6 +485,8 @@ function resource_callback_section(string $callback, array $globals): string
         $GLOBALS[$name] = $value;
     }
 
+    when('esc_attr')->alias(static fn (string $text): string => 'attr('.$text.')');
+
     ob_start();
 
     try {
@@ -519,7 +523,7 @@ test('the providers section prints its heading, an empty list of cards and the l
         ->and($resets->count())->toBe(1);
 })->with([
     'every provider on one page' => [-1, ''],
-    'a page of ten' => [10, '<div class="more"><button class="loadmore btn btn-primary" data-posttype="post" data-postids="21,22" data-ppp="10" data-postcount="7" aria-label="Load more providers">Load More</button></div>'],
+    'a page of ten' => [10, '<div class="more"><button class="loadmore btn btn-primary" data-posttype="post" data-postids="attr(21,22)" data-ppp="attr(10)" data-postcount="attr(7)" aria-label="Load more providers">Load More</button></div>'],
 ]);
 
 test('the providers section includes a provider card for each provider of the query', function (): void {

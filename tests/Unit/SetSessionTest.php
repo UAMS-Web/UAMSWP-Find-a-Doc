@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace UamswpFindADoc\Tests\Unit;
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 use UamswpFindADoc\Tests\Support\RequestFunctions;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
@@ -24,6 +25,7 @@ final class SetSessionTest extends UnitTestCase
     {
         parent::setUp();
         RequestFunctions::stub();
+        EscapeFunctions::stub();
 
         $this->request_before = $_REQUEST;
         ini_set('session.use_cookies', '0');

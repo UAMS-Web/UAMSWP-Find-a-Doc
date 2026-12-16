@@ -29,7 +29,7 @@ function location_current_alert_message(): void
         $alert_txt .= '<p><strong>Alert color:</strong> '.ucfirst(str_replace('alert-', '', uamswp_fad_str($alert_color))).'</p>';
         $alert_txt .= '</blockquote>';
 
-        echo $alert_txt;
+        echo wp_kses_post($alert_txt);
 
     } else {
 
@@ -56,7 +56,7 @@ function location_current_prescription_clinic_message(): void
         $prescr_txt .= uamswp_fad_str($prescription_clinic_sys);
         $prescr_txt .= '</blockquote>';
 
-        echo $prescr_txt;
+        echo wp_kses_post($prescr_txt);
 
     } else {
 
@@ -81,7 +81,7 @@ function location_current_prescription_pharm_message(): void
         $prescr_txt .= uamswp_fad_str($prescription_pharm_sys);
         $prescr_txt .= '</blockquote>';
 
-        echo $prescr_txt;
+        echo wp_kses_post($prescr_txt);
 
     } else {
 

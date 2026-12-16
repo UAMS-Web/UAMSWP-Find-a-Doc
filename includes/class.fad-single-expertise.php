@@ -24,10 +24,10 @@ function uamswp_expertise_post_title(): void
     /** @var string $parent_url */
     global $parent_url;
     echo '<h1 class="entry-title" itemprop="headline">';
-    echo '<span class="supertitle">'.$expertise_single_name.'</span><span class="sr-only">:</span> ';
-    echo $page_title;
+    echo '<span class="supertitle">'.esc_html($expertise_single_name).'</span><span class="sr-only">:</span> ';
+    echo esc_html($page_title);
     if ($parent_expertise) {
-        echo '<span class="subtitle"><span class="sr-only">(</span>Part of <a href="'.esc_url($parent_url).'" aria-label="Go to Area of Expertise page for '.esc_attr($parent_title_attr).'" data-categorytitle="Parent Name">'.$parent_title.'</a><span class="sr-only">)</span></span>';
+        echo '<span class="subtitle"><span class="sr-only">(</span>Part of <a href="'.esc_url($parent_url).'" aria-label="Go to Area of Expertise page for '.esc_attr($parent_title_attr).'" data-categorytitle="Parent Name">'.esc_html($parent_title).'</a><span class="sr-only">)</span></span>';
     } // endif
     echo '</h1>';
 }
@@ -51,30 +51,30 @@ function uamswp_expertise_cta(): void
                 $cta_button_url = uamswp_fad_assoc($cta['cta_bar_button_url'] ?? null);
                 $cta_button_target = uamswp_fad_str($cta_button_url['target'] ?? null);
                 $cta_action_html = '<div class="btn-container">
-                                        <a href="'.esc_url(uamswp_fad_str($cta_button_url['url'] ?? null)).'" aria-label="'.esc_attr(uamswp_fad_str($cta['cta_bar_button_description'] ?? null)).'" class=" btn btn-primary"'.($cta_button_target ? ' target="'.esc_attr($cta_button_target).'"' : '').' data-moduletitle="'.$cta_heading.'">'.esc_html(uamswp_fad_str($cta['cta_bar_button_text'] ?? null)).'</a>
+                                        <a href="'.esc_url(uamswp_fad_str($cta_button_url['url'] ?? null)).'" aria-label="'.esc_attr(uamswp_fad_str($cta['cta_bar_button_description'] ?? null)).'" class=" btn btn-primary"'.($cta_button_target ? ' target="'.esc_attr($cta_button_target).'"' : '').' data-moduletitle="'.esc_attr($cta_heading).'">'.esc_html(uamswp_fad_str($cta['cta_bar_button_text'] ?? null)).'</a>
                                     </div>';
             } elseif ($cta_action_type === 'phone') {
                 $cta_phone = uamswp_fad_str($cta['cta_bar_phone'] ?? null);
                 $cta_action_html = '<div class="btn-container">
-                                        <a href="tel:'.$cta_phone.'" data-moduletitle="'.$cta_heading.'">'.(uamswp_fad_str($cta['cta_bar_phone_prepend'] ?? null) ?: 'Call').' <span class="no-break">'.$cta_phone.'</span></a>
+                                        <a href="tel:'.esc_attr($cta_phone).'" data-moduletitle="'.esc_attr($cta_heading).'">'.esc_html(uamswp_fad_str($cta['cta_bar_phone_prepend'] ?? null) ?: 'Call').' <span class="no-break">'.esc_html($cta_phone).'</span></a>
                                     </div>';
             }
 
             $cta_className = ' cta-bar-centered bg-auto'.($cta_action_type === 'none' ? ' no-link' : '');
 
-            echo '<section class="uams-module cta-bar'.$cta_className.'" id="cta-bar-'.$i.'" aria-label="'.$cta_heading.'">
+            echo '<section class="uams-module cta-bar'.esc_attr($cta_className).'" id="cta-bar-'.esc_attr((string) $i).'" aria-label="'.esc_attr($cta_heading).'">
                 <div class="container-fluid">
                     <div class="row">
                         <div class="col-12">
                             <div class="inner-container">
                                 <div class="cta-heading">
-                                    <h2>'.$cta_heading.'</h2>
+                                    <h2>'.esc_html($cta_heading).'</h2>
                                 </div>
                                 <div class="cta-body">
                                     <div class="text-container">
-                                        '.$cta_body.'
+                                        '.wp_kses_post($cta_body).'
                                     </div>';
-            echo $cta_action_html;
+            echo $cta_action_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The button is built from escaped parts above.
             echo '</div>
                             </div>
                         </div>
@@ -166,7 +166,7 @@ function uamswp_expertise_physicians(): void
                                             include UAMS_FAD_PATH.'/templates/loops/physician-card.php';
                                             $title_list[] = uamswp_fad_str(get_field('physician_title', $id));
                                         }
-                                        echo '<data id="provider_ids" data-postids="'.implode(',', uamswp_fad_ids($physicians_query->posts)).'," data-regions="'.implode(',', $region_list).'," data-titles="'.implode(',', array_unique($title_list)).',"></data>';
+                                        echo '<data id="provider_ids" data-postids="'.esc_attr(implode(',', uamswp_fad_ids($physicians_query->posts))).'," data-regions="'.esc_attr(implode(',', $region_list)).'," data-titles="'.esc_attr(implode(',', array_unique($title_list))).',"></data>';
                                     } else {
                                         echo '<span class="no-results">Sorry, there are no providers matching your filter criteria. Please adjust your filter options or reset the filters.</span>';
                                     }
@@ -186,7 +186,7 @@ function uamswp_expertise_physicians(): void
             <?php if (isset($_GET['_filter_region'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.?>
                 <script type="text/javascript">
                     // Set cookie to expire at end of session
-                    document.cookie = "wp_filter_region=<?php echo htmlspecialchars(uamswp_fad_request_text($_GET, '_filter_region')); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.?>; path=/; domain="+window.location.hostname;
+                    document.cookie = "wp_filter_region=<?php echo esc_js(uamswp_fad_request_text($_GET, '_filter_region')); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.?>; path=/; domain="+window.location.hostname;
                 </script>
             <?php } ?>
         </section>
@@ -202,11 +202,11 @@ function uamswp_expertise_youtube(): void
     if ($video) { ?>
         <?php if (function_exists('lyte_preparse')) {
             echo '<div class="alignwide">';
-            echo lyte_parse(str_replace(['https:', 'http:'], 'httpv:', $video));
+            echo lyte_parse(str_replace(['https:', 'http:'], 'httpv:', $video)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WP YouTube Lyte builds the player markup and escapes the address in it.
             echo '</div>';
         } else {
             echo '<div class="alignwide wp-block-embed is-type-video embed-responsive embed-responsive-16by9">';
-            echo wp_oembed_get($video);
+            echo wp_oembed_get($video); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The embed markup comes from WordPress' oEmbed, which filters it.
             echo '</div>';
         } ?>
     <?php }
@@ -228,7 +228,7 @@ function uamswp_expertise_keywords(): void
             $keyword_text .= uamswp_fad_str(uamswp_fad_assoc($keyword)['text'] ?? null);
             $i++;
         }
-        echo '<p class="text-callout text-callout-info">Also called: '.$keyword_text.'</p>';
+        echo '<p class="text-callout text-callout-info">Also called: '.esc_html($keyword_text).'</p>';
     }
 }
 
@@ -338,7 +338,7 @@ function uamswp_expertise_locations(): void
                                     $id = get_the_ID();
                                     include UAMS_FAD_PATH.'/templates/loops/location-card.php';
                                 }
-                                echo '<data id="location_ids" data-postids="'.implode(',', uamswp_fad_ids($location_query->posts)).'," data-regions="'.implode(',', $location_region_list).',"></data>';
+                                echo '<data id="location_ids" data-postids="'.esc_attr(implode(',', uamswp_fad_ids($location_query->posts))).'," data-regions="'.esc_attr(implode(',', $location_region_list)).',"></data>';
                             } else {
                                 echo '<span class="no-results">Sorry, there are no locations matching your filter criteria. Please adjust your filter options or reset the filters.</span>';
                             }
@@ -376,10 +376,10 @@ function uamswp_expertise_associated(): void
 						<?php
                         while ($expertise_query->have_posts()) {
                             $expertise_query->the_post();
-                            echo '<li class="item"><div class="text-container"><h3 class="h5"><a href="'.get_permalink().'" aria-label="Go to Area of Expertise page for '.get_the_title().'">';
-                            echo get_the_title();
+                            echo '<li class="item"><div class="text-container"><h3 class="h5"><a href="'.esc_url((string) get_permalink()).'" aria-label="Go to Area of Expertise page for '.esc_attr(get_the_title()).'">';
+                            echo esc_html(get_the_title());
                             echo '</a></h3>';
-                            echo has_excerpt() ? '<p>'.wp_trim_words(get_the_excerpt(), 30, '&nbsp;&hellip;').'</p>' : '';
+                            echo has_excerpt() ? '<p>'.esc_html(wp_trim_words(get_the_excerpt(), 30, '&nbsp;&hellip;')).'</p>' : '';
                             echo '</div></li>';
                         }
         wp_reset_postdata(); ?>
@@ -409,7 +409,7 @@ function uamswp_expertise_header_metadata(): void
             $i++;
         }
 
-        echo '<meta name="keywords" content="'.$keyword_text.'" />';
+        echo '<meta name="keywords" content="'.esc_attr($keyword_text).'" />';
     }
 }
 
@@ -442,7 +442,7 @@ function uamswp_expertise_podcast(): void
                 <div class="col-12">
                     <h2 class="module-title"><span class="title">UAMS Health Talk Podcast</span></h2>
                     <div class="module-body text-center">
-                        <p class="lead">In the UAMS Health Talk podcast, experts from UAMS talk about a variety of health topics, providing tips and guidelines to help people lead healthier lives. Listen to the episode(s) featuring the topic of '.$page_title.'.</p>
+                        <p class="lead">In the UAMS Health Talk podcast, experts from UAMS talk about a variety of health topics, providing tips and guidelines to help people lead healthier lives. Listen to the episode(s) featuring the topic of '.esc_html($page_title).'.</p>
                     </div>
                     <div class="content-width mt-8" id="radiomd-embedded-filtered-tag"></div>
                 </div>
@@ -516,7 +516,7 @@ function uamswp_list_child_expertise(): void
                 <div class="container-fluid">
                     <div class="row">
                         <div class="col-12">
-                            <h2 class="module-title" id="sub-expertise-title"><span class="title">Areas Within <?php echo $page_title; ?></span></h2>
+                            <h2 class="module-title" id="sub-expertise-title"><span class="title">Areas Within <?php echo esc_html($page_title); ?></span></h2>
                             <div class="card-list-container">
                                 <div class="card-list card-list-expertise">
                             <?php
@@ -558,7 +558,7 @@ function uamswp_expertise_appointment(): void
                 <div class="row">
                     <div class="col-xs-12">
                         <h2>Make an Appointment</h2>
-                        <p>Request an appointment by <a href="<?php echo $appointment_location_url; ?>" data-itemtitle="Contact a clinic directly">contacting a clinic directly</a> or by calling the UAMS&nbsp;Health appointment line at <a href="tel:501-686-8000" class="no-break" data-itemtitle="Call the UAMS Health appointment line">(501) 686-8000</a>.</p>
+                        <p>Request an appointment by <a href="<?php echo esc_url($appointment_location_url); ?>" data-itemtitle="Contact a clinic directly">contacting a clinic directly</a> or by calling the UAMS&nbsp;Health appointment line at <a href="tel:501-686-8000" class="no-break" data-itemtitle="Call the UAMS Health appointment line">(501) 686-8000</a>.</p>
                     </div>
                 </div>
             </div>
@@ -602,7 +602,7 @@ function uamswp_expertise_jump_links(): void
                     <?php } ?>
                     <?php if ($show_child_aoe_section) { ?>
                         <li class="nav-item">
-                            <a class="nav-link" href="#sub-expertise" title="Jump to the section of this page about Areas Within Cancer Care">Areas Within <?php echo $page_title; ?></a>
+                            <a class="nav-link" href="#sub-expertise" title="Jump to the section of this page about Areas Within Cancer Care">Areas Within <?php echo esc_html($page_title); ?></a>
                         </li>
                     <?php } ?>
                     <?php if ($show_related_resource_section) { ?>

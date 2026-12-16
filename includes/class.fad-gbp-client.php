@@ -91,6 +91,8 @@ final class UAMSWP_FAD_GBP_Client
             $unsent = $status === 0 && $raw !== '' ? $raw : 'no token returned';
             $reason = is_array($data) && isset($data['error']) ? uamswp_fad_str($data['error']) : $unsent;
 
+            // The message goes to the log and the WP-CLI output as plain text; a screen that shows it escapes it there.
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             throw new RuntimeException('Google token exchange failed ('.$status.'): '.$reason);
         }
 
@@ -143,6 +145,8 @@ final class UAMSWP_FAD_GBP_Client
             // as before the details were kept.
             $daily = $status === 429 && preg_match('/per[\s-]?day|daily/i', $message) === 1;
 
+            // The message goes to the log and the WP-CLI output as plain text; a screen that shows it escapes it there.
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             throw in_array($status, [429, 500, 502, 503, 504], true) ? new UAMSWP_FAD_GBP_Rate_Limited($failure, $daily) : new RuntimeException($failure);
         }
 

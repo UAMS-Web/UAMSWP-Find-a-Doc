@@ -718,4 +718,20 @@ final class HelperFunctionsTest extends UnitTestCase
 
         $this->assertSame($expected, \uamswp_fad_request_int($source, 'k'));
     }
+
+    public function test_rich_text_keeps_the_post_markup_and_an_embedded_frame(): void
+    {
+        when('wp_kses_allowed_html')->justReturn(['p' => []]);
+        $allowed = [];
+        when('wp_kses')->alias(static function (string $html, array $tags) use (&$allowed): string {
+            $allowed = $tags;
+
+            return 'kses:'.$html;
+        });
+
+        $this->assertSame('kses:<p>Text.</p>', \uamswp_fad_rich_text('<p>Text.</p>'));
+        $this->assertSame(['p', 'iframe'], array_keys($allowed));
+        $this->assertSame(['src', 'title', 'width', 'height', 'frameborder', 'allow', 'allowfullscreen', 'loading', 'referrerpolicy', 'class', 'style'], array_keys($allowed['iframe']));
+        $this->assertSame('kses:', \uamswp_fad_rich_text(null));
+    }
 }

@@ -9,11 +9,16 @@
 declare(strict_types=1);
 
 use Brain\Monkey\Functions;
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 use UamswpFindADoc\Tests\Support\TemplateSource;
 
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../../includes/class.fad-template-helpers.php';
+
+beforeEach(function (): void {
+    EscapeFunctions::stub();
+});
 
 /**
  * A stand-in for `$wpdb` that records nothing and quotes the way the real one does for these two calls.

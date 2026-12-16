@@ -15,6 +15,7 @@ namespace UamswpFindADoc\Tests\Unit;
 use Brain\Monkey\Functions;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
 use function Brain\Monkey\Functions\expect;
@@ -35,6 +36,7 @@ final class FwpFunctionsTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        EscapeFunctions::stub();
 
         // See AcfBlocksTest: the ACF functions file loads first, under Brain Monkey's own hook functions.
         \uamswp_test_acf_functions();

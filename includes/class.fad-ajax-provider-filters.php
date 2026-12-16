@@ -143,7 +143,7 @@ function uamswp_provider_ajax_filter_shortcode($atts): string|false
                     <select name="provider_title" id="provider_title" class="form-control">
                         <option value="">Any Clinical Title</option>
 						<?php foreach ($provider_titles_list as $key => $title) { ?>
-							<option value="<?= $key; ?>"<?php echo (! empty($provider_title) && $key == $provider_title) ? ' selected' : ''; ?>><?= $title; ?></option>
+							<option value="<?php echo esc_attr((string) $key); ?>"<?php echo (! empty($provider_title) && $key == $provider_title) ? ' selected' : ''; ?>><?php echo esc_html(uamswp_fad_str($title)); ?></option>
 						<?php } ?>
                     </select>
                 </div>
@@ -154,7 +154,7 @@ function uamswp_provider_ajax_filter_shortcode($atts): string|false
 						<option value="">Any Region</option>
 						<?php $regions = get_terms(['taxonomy' => 'region', 'orderby' => 'name', 'hide_empty' => 0]);
 				    foreach ((is_wp_error($regions) ? [] : $regions) as $region) { ?>
-							<option value="<?php echo $region->slug; ?>"<?php echo in_array($region->term_id, $provider_regions, true) ? '' : ' disabled'; ?><?php echo ($region->slug === $provider_region) ? ' selected' : ''; ?>><?php echo $region->name; ?></option>
+							<option value="<?php echo esc_attr($region->slug); ?>"<?php echo in_array($region->term_id, $provider_regions, true) ? '' : ' disabled'; ?><?php echo ($region->slug === $provider_region) ? ' selected' : ''; ?>><?php echo esc_html($region->name); ?></option>
 						<?php } ?>
                     </select>
                 </div>
@@ -336,7 +336,7 @@ function provider_ajax_filter_callback(): void
             include UAMS_FAD_PATH.'/templates/loops/physician-card.php';
             // $z++;
         }
-        echo '<data id="provider_ids" data-postids="'.implode(',', $provider_ids).'," data-regions="'.implode(',', $region_list).'," data-titles="'.$titles.',"></data>';
+        echo '<data id="provider_ids" data-postids="'.esc_attr(implode(',', $provider_ids)).'," data-regions="'.esc_attr(implode(',', $region_list)).'," data-titles="'.esc_attr($titles).',"></data>';
         // var_dump($tax_query_title);
         // var_dump($tax_query_region);
         // var_dump($tax_query);
@@ -344,7 +344,7 @@ function provider_ajax_filter_callback(): void
         // var_dump($args);
         echo '<span class="no-results">Sorry, there are no providers matching your filter criteria. Please adjust your filter options or reset the filters.</span>';
         // Still output availability data so the UI can disable invalid options
-        echo '<data id="provider_ids" data-postids="" data-regions="'.implode(',', $region_list).'," data-titles="'.$titles.',"></data>';
+        echo '<data id="provider_ids" data-postids="" data-regions="'.esc_attr(implode(',', $region_list)).'," data-titles="'.esc_attr($titles).',"></data>';
     }
     wp_die();
 }
@@ -456,7 +456,7 @@ function uamswp_provider_title_ajax_filter_shortcode($atts): string|false
                     <select name="provider_title" id="provider_title" class="form-control">
                         <option value="">Any Clinical Title</option>
 						<?php foreach ($provider_titles_list as $key => $title) { ?>
-							<option value="<?= $key; ?>"<?php echo (! empty($provider_title) && $key == $provider_title) ? ' selected' : ''; ?>><?= $title; ?></option>
+							<option value="<?php echo esc_attr((string) $key); ?>"<?php echo (! empty($provider_title) && $key == $provider_title) ? ' selected' : ''; ?>><?php echo esc_html(uamswp_fad_str($title)); ?></option>
 						<?php } ?>
                     </select>
                 </div>
@@ -538,7 +538,7 @@ function provider_title_ajax_filter_callback(): void
         // The clinical title field holds a term ID or nothing, and implode() and array_unique() read either as text
         // already, so the map only gives static analysis a list of strings.
         // @pest-mutate-ignore: UnwrapArrayMap
-        echo '<data id="provider_ids" data-postids="'.implode(',', $provider_ids).'," data-titles="'.implode(',', array_unique(array_map(uamswp_fad_str(...), $title_list))).',"></data>';
+        echo '<data id="provider_ids" data-postids="'.esc_attr(implode(',', $provider_ids)).'," data-titles="'.esc_attr(implode(',', array_unique(array_map(uamswp_fad_str(...), $title_list)))).',"></data>';
     } else {
         // var_dump($args);
         echo '<span class="no-results">Sorry, there are no providers matching your filter criteria. Please adjust your filter options or reset the filters.</span>';

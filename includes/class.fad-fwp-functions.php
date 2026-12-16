@@ -95,25 +95,25 @@ function fwp_facet_scripts(): void
         });
         if ($('body').hasClass('tax-specialty')) {
         	if (! FWP.loaded) {
-	        	$('.facetwp-facet-specialty_checkbox .facetwp-checkbox[data-value="<?php echo $taxonomy_slug; ?>"]').click();
+	        	$('.facetwp-facet-specialty_checkbox .facetwp-checkbox[data-value="<?php echo esc_js($taxonomy_slug); ?>"]').click();
 				$('.specialty-filter').hide();
 			}
         }
         if ($('body').hasClass('tax-medical_terms')) {
         	if (! FWP.loaded) {
-	        	$('.facetwp-facet-terms_checkbox .facetwp-checkbox[data-value="<?php echo $taxonomy_slug; ?>"]').click();
+	        	$('.facetwp-facet-terms_checkbox .facetwp-checkbox[data-value="<?php echo esc_js($taxonomy_slug); ?>"]').click();
 				$('.terms-filter').hide();
 			}
         }
         if ($('body').hasClass('tax-medical_procedures')) {
         	if (! FWP.loaded) {
-	        	$('.facetwp-facet-procedures_checkbox .facetwp-checkbox[data-value="<?php echo $taxonomy_slug; ?>"]').click();
+	        	$('.facetwp-facet-procedures_checkbox .facetwp-checkbox[data-value="<?php echo esc_js($taxonomy_slug); ?>"]').click();
 				$('.procedures-filter').hide();
 			}
         }
         if ($('body').hasClass('tax-condition')) {
         	if (! FWP.loaded) {
-	        	$('.facetwp-facet-condition_checkbox .facetwp-checkbox[data-value="<?php echo $taxonomy_slug; ?>"]').click();
+	        	$('.facetwp-facet-condition_checkbox .facetwp-checkbox[data-value="<?php echo esc_js($taxonomy_slug); ?>"]').click();
 				$('.condition-filter').hide();
 			}
         }

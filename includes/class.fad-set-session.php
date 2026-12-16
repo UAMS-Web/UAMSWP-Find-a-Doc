@@ -14,5 +14,5 @@ if (isset($_REQUEST['variable']) && isset($_REQUEST['value'])) {
     $value = htmlspecialchars(uamswp_fad_request_text($_REQUEST, 'value'));
     // phpcs:enable WordPress.Security.NonceVerification.Recommended
     $_SESSION[$variable] = $value;
-    echo 'Session: '.$variable.'; Value: '.$value.';';
+    echo 'Session: '.esc_html($variable).'; Value: '.esc_html($value).';';
 }
