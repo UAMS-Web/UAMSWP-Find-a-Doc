@@ -62,6 +62,7 @@
                 <element value="uamswp_fad_facetwp_display"/>
                 <element value="uams_fad_cta_button_anchor"/>
                 <element value="ap_time_span"/>
+                <element value="uams_fad_link_target_attributes"/>
             </property>
         </properties>
     </rule>
@@ -75,17 +76,6 @@
          keeps the gap for that sniff alone. Clearing the list is tracked in #1650. -->
     <!-- Output printed without late escaping: ACF values and WordPress functions are echoed as they are. Clearing each file is tracked in #1650. -->
     <rule ref="WordPress.Security.EscapeOutput.OutputNotEscaped">
-        <exclude-pattern>*/templates/blocks/appointment-provider.php</exclude-pattern>
-        <exclude-pattern>*/templates/blocks/appointment.php</exclude-pattern>
-        <exclude-pattern>*/templates/blocks/clinical-resources.php</exclude-pattern>
-        <exclude-pattern>*/templates/blocks/clinical-trials.php</exclude-pattern>
-        <exclude-pattern>*/templates/blocks/locations-phone.php</exclude-pattern>
-        <exclude-pattern>*/templates/blocks/locations.php</exclude-pattern>
-        <exclude-pattern>*/templates/blocks/providers.php</exclude-pattern>
-        <exclude-pattern>*/templates/blocks/recognitions.php</exclude-pattern>
-        <exclude-pattern>*/templates/fwp/_physician-loop-mb.php</exclude-pattern>
-        <exclude-pattern>*/templates/fwp/location-list.php</exclude-pattern>
-        <exclude-pattern>*/templates/fwp/physician-loop.php</exclude-pattern>
     </rule>
 
     <!-- Optional: capability checks name real capabilities. Keep when the

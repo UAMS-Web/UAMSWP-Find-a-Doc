@@ -71,20 +71,22 @@ if ($location_count === 1) {
     $appointment_location_data = 'Contact the Clinic Directly | Anchor Link';
 }
 $appointment_reference_referral = 'Appointments for new patients are by referral only.';
-$appointment_reference_portal = ! empty($portal_url) ? '<a href="'.esc_url($portal_url).'" target="_blank" data-categorytitle="Make an Appointment | Block '.$appointment_block_instance.'" data-typetitle="Request an Appointment Online | '.$portal_name_attr.'">requesting an appointment online</a> through '.$portal_name : '';
-$appointment_reference_direct = 'by <a href="'.esc_url(uamswp_fad_str($appointment_location_url)).'" data-categorytitle="Make an Appointment | Block '.$appointment_block_instance.'" data-typetitle="'.$appointment_location_data.'">contacting the clinic&nbsp;directly</a>';
-$appointment_reference_main = 'by calling '.$appointment_phone_name.' at <a href="tel:'.$appointment_phone_tel.'" class="no-break" data-categorytitle="Make an Appointment | Block '.$appointment_block_instance.'" data-typetitle="Main Appointment Line | '.$appointment_phone_name_attr.'">'.$appointment_phone_text.'</a>';
+$appointment_reference_portal = ! empty($portal_url) ? '<a href="'.esc_url($portal_url).'" target="_blank" data-categorytitle="Make an Appointment | Block '.esc_attr(uamswp_fad_str($appointment_block_instance)).'" data-typetitle="Request an Appointment Online | '.esc_attr($portal_name_attr).'">requesting an appointment online</a> through '.esc_html($portal_name) : '';
+$appointment_reference_direct = 'by <a href="'.esc_url(uamswp_fad_str($appointment_location_url)).'" data-categorytitle="Make an Appointment | Block '.esc_attr(uamswp_fad_str($appointment_block_instance)).'" data-typetitle="'.esc_attr(uamswp_fad_str($appointment_location_data)).'">contacting the clinic&nbsp;directly</a>';
+$appointment_reference_main = 'by calling '.$appointment_phone_name.' at <a href="tel:'.esc_attr(uamswp_fad_str($appointment_phone_tel)).'" class="no-break" data-categorytitle="Make an Appointment | Block '.esc_attr(uamswp_fad_str($appointment_block_instance)).'" data-typetitle="Main Appointment Line | '.esc_attr($appointment_phone_name_attr).'">'.esc_html(uamswp_fad_str($appointment_phone_text)).'</a>';
 ?>
-<section class="uams-module cta-bar cta-bar-1 bg-auto" id="appointment-info-<?php echo $appointment_block_instance; ?>">
+<section class="uams-module cta-bar cta-bar-1 bg-auto" id="appointment-info-<?php echo esc_attr(uamswp_fad_str($appointment_block_instance)); ?>">
     <div class="container-fluid">
         <div class="row">
             <div class="col-xs-12">
-                <h2>Make an Appointment With <?php echo $short_name; ?></h2>
+                <h2>Make an Appointment With <?php echo esc_html(uamswp_fad_str($short_name)); ?></h2>
                 <?php if ($location_valid && $refer_req && $accept_new && $show_portal) { ?>
-                    <p><?php echo $appointment_reference_referral; ?></p>
+                    <p><?php echo esc_html($appointment_reference_referral); ?></p>
                     <p>Existing patients can make an appointment by <?php if ($appointment_show_main_line_sys) { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_portal; ?>, <?php echo $appointment_reference_direct; ?> or <?php echo $appointment_reference_main; ?>.
                     <?php } else { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_portal; ?> or <?php echo $appointment_reference_direct; ?>.
                     <?php } ?></p>
                 <?php } elseif (! $location_valid && $refer_req && $accept_new) {
@@ -93,23 +95,29 @@ $appointment_reference_main = 'by calling '.$appointment_phone_name.' at <a href
                     // in this scenario. There would otherwise be no manner to make an
                     // appointment with this provider.
                     ?>
-                    <p><?php echo $appointment_reference_referral; ?></p>
+                    <p><?php echo esc_html($appointment_reference_referral); ?></p>
+                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                     <p>Existing patients can make an appointment <?php echo $appointment_reference_main; ?>.</p>
                 <?php } elseif ($location_valid && $refer_req && $accept_new && ! $show_portal) { ?>
-                    <p><?php echo $appointment_reference_referral; ?></p>
+                    <p><?php echo esc_html($appointment_reference_referral); ?></p>
                     <p>Existing patients can make an appointment <?php if ($appointment_show_main_line_sys) { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_direct; ?> or <?php echo $appointment_reference_main; ?>.
                     <?php } else { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_direct; ?>.
                     <?php } ?></p>
                 <?php } elseif (! $refer_req && $accept_new && $show_portal) {
                     // The portal is shown only for a valid location (above), so this is the valid-location case.
                     ?>
                     <p>New patients can make an appointment <?php if ($appointment_show_main_line_sys) { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_direct; ?> or <?php echo $appointment_reference_main; ?>.
                     <?php } else { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_direct; ?>.
                     <?php } ?></p>
+                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                     <p>Existing patients also have the option of <?php echo $appointment_reference_portal; ?>.</p>
                 <?php } elseif (! $location_valid && ! $refer_req && $accept_new) {
                     // Showing main appointment line reference here regardless of
@@ -117,20 +125,25 @@ $appointment_reference_main = 'by calling '.$appointment_phone_name.' at <a href
                     // in this scenario. There would otherwise be no manner to make an
                     // appointment with this provider.
                     ?>
+                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                     <p>New and existing patients can make an appointment <?php echo $appointment_reference_main; ?>.</p>
                 <?php } elseif (! $refer_req && $accept_new && ! $show_portal) {
                     // A provider with no valid location who needs no referral and takes new patients matched above, so the location is valid here.
                     ?>
                     <p>New and existing patients can make an appointment <?php if ($appointment_show_main_line_sys) { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_direct; ?> or <?php echo $appointment_reference_main; ?>.
                     <?php } else { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_direct; ?>.
                     <?php } ?></p>
                 <?php } elseif ($location_valid && ! $refer_req && ! $accept_new && $show_portal) { ?>
                     <p>This provider is not currently accepting new patients.</p>
                     <p>Existing patients can make an appointment by <?php if ($appointment_show_main_line_sys) { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_portal; ?>, <?php echo $appointment_reference_direct; ?> or <?php echo $appointment_reference_main; ?>.</p>
                     <?php } else { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_portal; ?> or <?php echo $appointment_reference_direct; ?>.</p>
                     <?php } ?>
                 <?php } elseif (! $location_valid && ! $refer_req && ! $accept_new) {
@@ -140,12 +153,15 @@ $appointment_reference_main = 'by calling '.$appointment_phone_name.' at <a href
                     // appointment with this provider.
                     ?>
                     <p>This provider is not currently accepting new patients.</p>
+                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                     <p>Existing patients can make an appointment <?php echo $appointment_reference_main; ?>.</p>
                 <?php } else { // if ($location_valid && !$refer_req && !$accept_new && !$show_portal)?>
                     <p>This provider is not currently accepting new patients.</p>
                     <p>Existing patients can make an appointment <?php if ($appointment_show_main_line_sys) { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_direct; ?> or <?php echo $appointment_reference_main; ?>.
                     <?php } else { ?>
+                        <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The appointment references are built above from escaped parts.?>
                         <?php echo $appointment_reference_direct; ?>.
                     <?php } ?></p>
                 <?php } ?>

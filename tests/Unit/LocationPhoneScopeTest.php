@@ -8,6 +8,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
@@ -21,6 +23,7 @@ require_once __DIR__.'/../Support/templates.php';
  */
 function location_phone_scope(array $fields, string $output = 'associated_locations', array $rows = []): array
 {
+    EscapeFunctions::stub();
     $position = new stdClass;
     $position->index = -1;
 

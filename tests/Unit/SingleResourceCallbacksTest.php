@@ -605,6 +605,7 @@ test('the related conditions and treatments lists are headed for a clinical reso
 ]);
 
 test('the related resources are headed Related Resources and offer no link to the full list', function (): void {
+    EscapeFunctions::stub();
     $resets = resource_callback_cards();
 
     $output = resource_callback_section('uamswp_resource_associated', ['show_related_resource_section' => true, 'resources' => [], 'resource_query' => resource_callback_query([]), 'resource_postsPerPage' => 4, 'page_title' => 'Flu Facts']);

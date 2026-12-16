@@ -96,22 +96,22 @@
 		<div class="item">
 			<div class="row">
 				<div class="col image">
-					<a href="<?php echo get_permalink(); ?>" aria-label="Full profile for <?php echo $full_name_attr; ?>" class="stretched-link" data-categorytitle="Photo" data-itemtitle="<?php echo $full_name_attr; ?>">
+					<a href="<?php echo esc_url(uamswp_fad_str(get_permalink())); ?>" aria-label="Full profile for <?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>" class="stretched-link" data-categorytitle="Photo" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>">
 						<picture>
 						<?php if (has_post_thumbnail() && function_exists('bis_get_attachment_image')) { ?>
-							<source srcset="<?php echo uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 243, 324, 'center', 'center', 'portrait-3-4')); ?>"
+							<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 243, 324, 'center', 'center', 'portrait-3-4'))); ?>"
 								media="(min-width: 2054px)">
-							<source srcset="<?php echo uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 184, 245, 'center', 'center', 'portrait-3-4')); ?>"
+							<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 184, 245, 'center', 'center', 'portrait-3-4'))); ?>"
 								media="(min-width: 1784px)">
-							<source srcset="<?php echo uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 243, 324, 'center', 'center', 'portrait-3-4')); ?>"
+							<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 243, 324, 'center', 'center', 'portrait-3-4'))); ?>"
 								media="(min-width: 1200px)">
-							<source srcset="<?php echo uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 184, 245, 'center', 'center', 'portrait-3-4')); ?>"
+							<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 184, 245, 'center', 'center', 'portrait-3-4'))); ?>"
 								media="(min-width: 768px)">
-							<source srcset="<?php echo uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 95, 127, 'center', 'center', 'portrait-3-4')); ?>"
+							<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 95, 127, 'center', 'center', 'portrait-3-4'))); ?>"
 								media="(min-width: 576px)">
-							<source srcset="<?php echo uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 184, 245, 'center', 'center', 'portrait-3-4')); ?>"
+							<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 184, 245, 'center', 'center', 'portrait-3-4'))); ?>"
 								media="(min-width: 1px)">
-							<img src="<?php echo uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 184, 245, 'center', 'center', 'portrait-3-4')); ?>" alt="<?php echo $full_name_attr; ?>" />
+							<img src="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 184, 245, 'center', 'center', 'portrait-3-4'))); ?>" alt="<?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>" />
 						<?php } elseif (has_post_thumbnail()) { ?>
 							<?php
 	                        // Reached only without the image sizing function, which the Unit suite defines once and cannot undefine.
@@ -128,12 +128,12 @@
 					<div class="row">
 						<div class="col-12 primary">
 						<h3 class="h4">
-							<a href="<?php echo get_permalink(); ?>" aria-label="Full profile for <?php echo $full_name_attr; ?>" data-categorytitle="Name" data-itemtitle="<?php echo $full_name_attr; ?>"><span class="name"><?php echo $full_name; ?></span></a>
+							<a href="<?php echo esc_url(uamswp_fad_str(get_permalink())); ?>" aria-label="Full profile for <?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>" data-categorytitle="Name" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>"><span class="name"><?php echo esc_html(uamswp_fad_str($full_name)); ?></span></a>
 							<?php
 
 	                                if ($provider_occupation_title) {
 	                                    ?>
-								<span class="subtitle"><?php echo $provider_occupation_title; ?></span>
+								<span class="subtitle"><?php echo esc_html(uamswp_fad_str($provider_occupation_title)); ?></span>
 								<?php
 
 	                                }
@@ -166,11 +166,11 @@
 	                    $review_count = $pg_rating_data->data->entities[0]->totalRatingCount;
 	                    $comment_count = $pg_rating_data->data->entities[0]->totalCommentCount;
 	                    echo '<div class="rating">';
-	                    echo '<div class="star-ratings-sprite" title="'.$avg_rating.' out of 5"><div class="star-ratings-sprite-percentage" style="width: '.(floatval($avg_rating) / 5) * 100  .'%;"></div></div>';
-	                    echo '<div class="ratings-count">'.$review_count.' Ratings</div>';
+	                    echo '<div class="star-ratings-sprite" title="'.esc_attr(uamswp_fad_str($avg_rating)).' out of 5"><div class="star-ratings-sprite-percentage" style="width: '.(floatval($avg_rating) / 5) * 100  .'%;"></div></div>';
+	                    echo '<div class="ratings-count">'.esc_html(uamswp_fad_str($review_count)).' Ratings</div>';
 	                    echo '</div>';
 	                } else { ?>
-									<p class="small"><em>Patient ratings are not available for this provider. <a data-toggle="modal" data-target="#why_not_modal" class="no-break" tabindex="0" href="#" data-categorytitle="Ratings Modal" data-itemtitle="<?php echo $full_name_attr; ?>" aria-label="Learn why ratings are not available for this provider"><span aria-hidden="true">Why not?</span></a></em></p>
+									<p class="small"><em>Patient ratings are not available for this provider. <a data-toggle="modal" data-target="#why_not_modal" class="no-break" tabindex="0" href="#" data-categorytitle="Ratings Modal" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>" aria-label="Learn why ratings are not available for this provider"><span aria-hidden="true">Why not?</span></a></em></p>
 									<?php
 	                }
 
@@ -187,13 +187,13 @@
 	            // 	}
 	            // }
 	        } else { ?>
-								<p class="small"><em>Patient ratings are not available for this provider. <a data-toggle="modal" data-target="#why_not_modal" class="no-break" tabindex="0" href="#" data-categorytitle="Ratings Modal" data-itemtitle="<?php echo $full_name_attr; ?>" aria-label="Learn why ratings are not available for this provider"><span aria-hidden="true">Why not?</span></a></em></p>
+								<p class="small"><em>Patient ratings are not available for this provider. <a data-toggle="modal" data-target="#why_not_modal" class="no-break" tabindex="0" href="#" data-categorytitle="Ratings Modal" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>" aria-label="Learn why ratings are not available for this provider"><span aria-hidden="true">Why not?</span></a></em></p>
 							<?php
 	        }
 	        ?>
 
-							<p><?php echo get_field('physician_short_clinical_bio') ?: wp_trim_words(uamswp_fad_str(get_field('physician_clinical_bio')), 30, ' &hellip;'); ?></p>
-						<a class="btn btn-primary" href="<?php echo get_permalink($post->ID); ?>" aria-label="Full profile for <?php echo $full_name_attr; ?>" data-categorytitle="View Full Profile" data-itemtitle="<?php echo $full_name_attr; ?>">Full Profile</a>
+							<p><?php echo uamswp_fad_rich_text(get_field('physician_short_clinical_bio') ?: wp_trim_words(uamswp_fad_str(get_field('physician_clinical_bio')), 30, ' &hellip;')); ?></p>
+						<a class="btn btn-primary" href="<?php echo esc_url(uamswp_fad_str(get_permalink($post->ID))); ?>" aria-label="Full profile for <?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>" data-categorytitle="View Full Profile" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>">Full Profile</a>
 						</div>
 						<?php
 	                    // Check for valid locations
@@ -225,14 +225,14 @@
 										        $related_location_attr = html_entity_decode($related_location_attr); // Convert HTML entities to their corresponding characters
 										        ?>
 											<li>
-												<a href="<?php echo get_permalink(uamswp_fad_int($location)); ?>" data-categorytitle="Related Location" data-typetitle="<?php echo $related_location_attr; ?>" data-itemtitle="<?php echo $full_name_attr; ?>">
-													<?php echo get_the_title(uamswp_fad_int($location)); ?>
+												<a href="<?php echo esc_url(uamswp_fad_str(get_permalink(uamswp_fad_int($location)))); ?>" data-categorytitle="Related Location" data-typetitle="<?php echo esc_attr(uamswp_fad_str($related_location_attr)); ?>" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>">
+													<?php echo esc_html(get_the_title(uamswp_fad_int($location))); ?>
 												</a>
 											</li>
 										<?php } // endif
 										} ?>
 									</ul>
-								<a class="btn btn-primary" href="<?php echo get_permalink($post->ID); ?>" aria-label="Full profile for <?php echo $full_name_attr; ?>" data-categorytitle="View Full Profile" data-itemtitle="<?php echo $full_name_attr; ?>">Full Profile</a>
+								<a class="btn btn-primary" href="<?php echo esc_url(uamswp_fad_str(get_permalink($post->ID))); ?>" aria-label="Full profile for <?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>" data-categorytitle="View Full Profile" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>">Full Profile</a>
 							</div>
 						<?php } // endif?>
 					</div>

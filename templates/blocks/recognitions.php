@@ -66,7 +66,7 @@ if ($recognition_query->have_posts()) {
 
         $full_name = get_field('physician_first_name', $id).' '.(get_field('physician_middle_name', $id) ? get_field('physician_middle_name', $id).' ' : '').get_field('physician_last_name', $id).(get_field('physician_pedigree', $id) ? '&nbsp;'.get_field('physician_pedigree', $id) : '').($degree_list ? ', '.$degree_list : '');
         $recognition_list .= '<tr>';
-        $recognition_list .= '<td><a href="'.get_permalink().'" title="'.$full_name.'">'.$full_name.'</a></td>';
+        $recognition_list .= '<td><a href="'.esc_url(uamswp_fad_str(get_permalink())).'" title="'.esc_attr($full_name).'">'.esc_html($full_name).'</a></td>';
 
         // Get resident values
 
@@ -123,7 +123,7 @@ if ($recognition_query->have_posts()) {
 
         if ($provider_occupation_title) {
 
-            $recognition_list .= '<td>'.$provider_occupation_title.'</td>';
+            $recognition_list .= '<td>'.esc_html(uamswp_fad_str($provider_occupation_title)).'</td>';
 
         } else {
 
@@ -139,7 +139,7 @@ if ($recognition_query->have_posts()) {
     $recognition_list .= '</table>';
     $recognition_list .= '</div>'; // responsive table
 
-    echo $recognition_list;
+    echo $recognition_list; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built above from escaped parts.
 }
 
 // endif;

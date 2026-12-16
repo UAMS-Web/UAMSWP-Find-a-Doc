@@ -7,6 +7,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
@@ -21,8 +23,7 @@ function block_partials_appointment_stubs(bool $mainLine, ?array $portal): void
 {
     uamswp_test_acf_blocks_file();
 
-    when('esc_url')->returnArg();
-    when('esc_attr')->returnArg();
+    EscapeFunctions::stub();
     when('get_term')->alias(static fn (): object => (object) ['slug' => $portal['slug'] ?? '', 'name' => $portal['name'] ?? '']);
     when('get_field')->alias(static fn (string $name): mixed => match ($name) {
         'provider_mainline' => $mainLine,
@@ -136,7 +137,7 @@ test('the provider appointment block offers the portal with a tracking label and
 
     $output = block_partials_appointment(['physician_portal' => 5]);
 
-    expect($output)->toContain('<a href="https://portal.example.test/" target="_blank" data-categorytitle="Make an Appointment | Block 1" data-typetitle="Request an Appointment Online | My \'Chart\'">requesting an appointment online</a> through My "Chart"');
+    expect($output)->toContain('<a href="https://portal.example.test/" target="_blank" data-categorytitle="Make an Appointment | Block 1" data-typetitle="Request an Appointment Online | My &#039;Chart&#039;">requesting an appointment online</a> through My &quot;Chart&quot;');
 
     $noLocation = block_partials_appointment(['physician_portal' => 5, 'location_valid' => false]);
 
@@ -170,7 +171,7 @@ test('the provider appointment block labels the phone link with the line name fo
 
     $output = block_partials_appointment(['physician_portal' => 5]);
 
-    expect($output)->toContain('class="no-break" data-categorytitle="Make an Appointment | Block 1" data-typetitle="Main Appointment Line | the main Arkansas Children\'s Hospital appointment line"');
+    expect($output)->toContain('class="no-break" data-categorytitle="Make an Appointment | Block 1" data-typetitle="Main Appointment Line | the main Arkansas Children&#039;s Hospital appointment line"');
 });
 
 test('the provider appointment block labels the main line link for a provider without a portal', function (): void {
@@ -259,5 +260,14 @@ test('a portal offered with no link leaves the online request out of the sentenc
 test('the portal name in the tracking label turns a non-breaking space into a space and keeps an ampersand as one', function (): void {
     block_partials_appointment_stubs(false, ['slug' => 'mychart', 'name' => "Mom&#8217;s My&nbsp;Chart\u{A0}& More", 'url' => 'https://portal.example.test/']);
 
-    expect(block_partials_appointment(['physician_portal' => 5]))->toContain('data-typetitle="Request an Appointment Online | Mom\'s My Chart & More">');
+    expect(block_partials_appointment(['physician_portal' => 5]))->toContain('data-typetitle="Request an Appointment Online | Mom&#039;s My Chart &amp; More">');
+});
+
+test('markup in the portal name prints as text', function (): void {
+    block_partials_appointment_stubs(false, ['slug' => 'mychart', 'name' => 'My<script>x()</script>Chart', 'url' => 'https://portal.example.test/']);
+
+    $output = block_partials_appointment(['physician_portal' => 5]);
+
+    expect($output)->toContain('through My&lt;script&gt;x()&lt;/script&gt;Chart')
+        ->and($output)->not->toContain('<script>x()');
 });

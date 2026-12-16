@@ -19,16 +19,16 @@
 	<?php $full_name = uamswp_fad_str(rwmb_meta('physician_first_name')).' '.(rwmb_meta('physician_middle_name') ? uamswp_fad_str(rwmb_meta('physician_middle_name')).' ' : '').uamswp_fad_str(rwmb_meta('physician_last_name')).(rwmb_meta('physician_pedigree') ? '&nbsp;'.uamswp_fad_str(rwmb_meta('physician_pedigree')) : '').(rwmb_meta('physician_degree') ? ', '.uamswp_fad_str(rwmb_meta('physician_degree')) : '');
 	        // $profileurl = '/directory/physician/' . $post->post_name .'/';
 	        ?>
-	<div class="<?php echo $class; ?> archive-box">
+	<div class="<?php echo esc_attr(uamswp_fad_str($class)); ?> archive-box">
 	    <div class="row">
 			<div class="col-md-12">
-				<a href="<?php echo get_permalink($post->ID); ?>"><h2 class="margin-top-none margin-bottom-none" itemprop="name"><?php echo $full_name; ?></h2></a>
+				<a href="<?php echo esc_url(uamswp_fad_str(get_permalink($post->ID))); ?>"><h2 class="margin-top-none margin-bottom-none" itemprop="name"><?php echo esc_html(uamswp_fad_str($full_name)); ?></h2></a>
 				<?php
 	                        if (! empty(rwmb_meta('physician_clinical_title')) || ! empty(rwmb_meta('physician_department'))) {
 	                            echo '<h4>';
-	                            echo uamswp_fad_object_str(rwmb_meta('physician_clinical_title'), 'name');
+	                            echo esc_html(uamswp_fad_object_str(rwmb_meta('physician_clinical_title'), 'name'));
 	                            echo (! empty(rwmb_meta('physician_clinical_title'))) && (! empty(rwmb_meta('physician_department'))) ? ', ' : '';
-	                            echo uamswp_fad_object_str(rwmb_meta('physician_department'), 'name');
+	                            echo esc_html(uamswp_fad_object_str(rwmb_meta('physician_department'), 'name'));
 	                            echo '</h4>';
 	                        }
 	        ?>
@@ -37,7 +37,7 @@
 		<div class="row margin-top-half">
 	        <div class="col-md-3 col-sm-4" class="margin-top-none margin-bottom-two">
 	            <div class="margin-bottom-two text-center">
-	            	<span><a href="<?php echo get_permalink($post->ID); ?>" target="_self"><?php the_post_thumbnail('medium', ['itemprop' => 'image']); ?></a></span>
+	            	<span><a href="<?php echo esc_url(uamswp_fad_str(get_permalink($post->ID))); ?>" target="_self"><?php the_post_thumbnail('medium', ['itemprop' => 'image']); ?></a></span>
 	            </div>
 				<?php
 	            if (rwmb_meta('physician_npi')) {
@@ -67,10 +67,10 @@
 	                    $comment_count = $pg_rating_data->data->entities[0]->totalCommentCount;
 	                    echo '<div class="text-center">';
 	                    echo '<div class="ds-title">Patient Rating</div>';
-	                    echo '<div><span class="ds-stars ds-stars'.$avg_rating.'"></span></div>';
-	                    echo '<div class="ds-xofy"><span class="ds-average">'.$avg_rating.'</span><span class="ds-average-max">out of 5</span></div>';
-	                    echo '<div class="ds-ratings"><span class="ds-ratingcount">'.$review_count.'</span> Ratings</div>';
-	                    echo '<div class="ds-comments"><span class="ds-commentcount">'.$comment_count.'</span> Comments</div>';
+	                    echo '<div><span class="ds-stars ds-stars'.esc_attr(uamswp_fad_str($avg_rating)).'"></span></div>';
+	                    echo '<div class="ds-xofy"><span class="ds-average">'.esc_html(uamswp_fad_str($avg_rating)).'</span><span class="ds-average-max">out of 5</span></div>';
+	                    echo '<div class="ds-ratings"><span class="ds-ratingcount">'.esc_html(uamswp_fad_str($review_count)).'</span> Ratings</div>';
+	                    echo '<div class="ds-comments"><span class="ds-commentcount">'.esc_html(uamswp_fad_str($comment_count)).'</span> Comments</div>';
 	                    echo '</div>';
 	                    // echo '<a href="' . esc_url( $rating->info->link ) . '">' . $product->info->title . '</a>';
 	                } else { ?>
@@ -97,11 +97,11 @@
 	                <div class="row" class="margin-top-none margin-bottom-none">
 	                    <div class="col-md-6">
 
-	                        <p><?php echo uamswp_fad_str(rwmb_meta('physician_short_clinical_bio')) ?: wp_trim_words(uamswp_fad_str(rwmb_meta('physician_clinical_bio')), 30, ' &hellip;'); ?></p>
+	                        <p><?php echo uamswp_fad_rich_text(uamswp_fad_str(rwmb_meta('physician_short_clinical_bio')) ?: wp_trim_words(uamswp_fad_str(rwmb_meta('physician_clinical_bio')), 30, ' &hellip;')); ?></p>
 
-	                         <a class="uams-btn btn-blue btn-sm" target="_self" title="View Profile" href="<?php echo get_permalink($post->ID); ?>">View Profile</a>
+	                         <a class="uams-btn btn-blue btn-sm" target="_self" title="View Profile" href="<?php echo esc_url(uamswp_fad_str(get_permalink($post->ID))); ?>">View Profile</a>
 							<?php if (rwmb_meta('physician_youtube_link')) { ?>
-								<a class="uams-btn btn-red btn-play btn-sm" target="_self" title="View Physician Video" href="<?php echo uamswp_fad_str(rwmb_meta('physician_youtube_link')); ?>&rel=0" data-lity>View Video</a>
+								<a class="uams-btn btn-red btn-play btn-sm" target="_self" title="View Physician Video" href="<?php echo esc_url(uamswp_fad_str(rwmb_meta('physician_youtube_link'))); ?>&rel=0" data-lity>View Video</a>
 							<?php } ?>
 	                    </div>
 	                    <div class="col-md-6">
@@ -115,8 +115,8 @@
 								<ul>
 									<?php foreach (uamswp_fad_arr($specialties) as $specialty) { ?>
 										<li>
-											<a href="<?php echo uamswp_fad_str(get_term_link(uamswp_fad_int($specialty))); ?>">
-											<?php echo uamswp_fad_term_name($specialty, 'specialty'); ?>
+											<a href="<?php echo esc_url(uamswp_fad_str(get_term_link(uamswp_fad_int($specialty)))); ?>">
+											<?php echo esc_html(uamswp_fad_term_name($specialty, 'specialty')); ?>
 											</a>
 										</li>
 									<?php } ?>
@@ -138,8 +138,8 @@
 								<?php while ($locations->have_posts()) {
 								    $locations->the_post(); ?>
 									<li>
-										<a href="<?php echo get_permalink(); ?>">
-											<?php echo get_the_title(); ?>
+										<a href="<?php echo esc_url(uamswp_fad_str(get_permalink())); ?>">
+											<?php echo esc_html(get_the_title()); ?>
 										</a>
 									</li>
 								<?php }

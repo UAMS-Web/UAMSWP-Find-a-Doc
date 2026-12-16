@@ -18,7 +18,7 @@
         <div class="row">
             <div class="col-xs-12">
                 <h2 class="module-title"><span class="title">Clinical Trials</span></h2>
-                <p><a href="https://uams.trialstoday.org/" aria-label="Search UAMS Clinical Trials">Search our clinical trials</a> for those related to <?php echo $clinical_trial_title; ?>.</p>
+                <p><a href="https://uams.trialstoday.org/" aria-label="Search UAMS Clinical Trials">Search our clinical trials</a> for those related to <?php echo esc_html(uamswp_fad_str($clinical_trial_title)); ?>.</p>
             </div>
         </div>
     </div>

@@ -24,7 +24,7 @@ declare(strict_types=1);
 // Begin Clinical Resources Section
 $resource_heading_related_pre = false; // "Related Resources"
 $resource_heading_related_post = true; // "Resources Related to __"
-$resource_heading_related_name = uamswp_provider_name_html($short_name); // To what is it related? (escaped: the loop echoes it raw)
+$resource_heading_related_name = uamswp_provider_name_html($short_name); // To what is it related? (escaped here; the block escapes it again, which leaves these entities as they are)
 $resource_more_suppress = false; // Force div.more to not display
 $resource_more_key = '_resource_provider';
 $resource_more_value = $sort_name_param_value;
