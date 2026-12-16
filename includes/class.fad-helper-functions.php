@@ -394,5 +394,8 @@ function uamswp_fad_float(mixed $value): float
 }
 
 // The functions split out of this file load with it, so every caller of the original still finds them.
+// The tests include this file before coverage starts, so no test covers these two lines; the loader tests check that both files load.
+// @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
 require_once __DIR__.'/class.fad-date-functions.php';
+// @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
 require_once __DIR__.'/class.fad-provider-text-helpers.php';
