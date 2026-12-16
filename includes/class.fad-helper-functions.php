@@ -157,11 +157,15 @@ function uamswp_fad_relationship_meta_query($post_type, $field_name, $query_valu
         return [];
     }
 
+    // The number of placeholders follows the number of values, and $args holds one value for each of them.
+    // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $matches holds only the fixed text of placeholders, built above.
     $sql = $wpdb->prepare(
         "SELECT DISTINCT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE p.post_type = %s AND m.meta_key = %s AND (".implode(' OR ', $matches).') ORDER BY p.ID ASC',
         ...$args
     );
+    // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
+    // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is the result of prepare() above.
     return array_map(uamswp_fad_str(...), (array) $wpdb->get_col($sql));
 }
 

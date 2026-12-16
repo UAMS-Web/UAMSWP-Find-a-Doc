@@ -182,9 +182,14 @@ final class EditorGroupDetailsTest extends UnitTestCase
 
             public string $term_relationships = 'wp_term_relationships';
 
-            public function prepare(string $query, int $user): string
+            public function prepare(string $query, int ...$values): string
             {
-                return str_replace('%d', (string) $user, $query);
+                // Each %d takes the next value, as wpdb::prepare() does.
+                foreach ($values as $value) {
+                    $query = (string) preg_replace('/%d/', (string) $value, $query, 1);
+                }
+
+                return $query;
             }
         };
 

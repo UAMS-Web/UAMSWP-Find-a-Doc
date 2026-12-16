@@ -380,12 +380,17 @@ function uamswp_fad_editor_group_admin_list_where($where, $query)
         return $where;
     }
 
-    $in = implode(',', array_map(uamswp_fad_int(...), (array) $tt_ids));
+    $ids = array_map(uamswp_fad_int(...), (array) $tt_ids);
+    $placeholders = implode(',', array_fill(0, count($ids), '%d'));
 
+    // $placeholders is a list of %d, one per term taxonomy ID, and the IDs are passed to prepare() after the user ID.
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Only %d placeholders are interpolated.
     return uamswp_fad_str($where).uamswp_fad_str($wpdb->prepare(
-        " AND ( {$wpdb->posts}.post_author = %d OR {$wpdb->posts}.ID IN ( SELECT object_id FROM {$wpdb->term_relationships} WHERE term_taxonomy_id IN ( {$in} ) ) )",
-        $user_id
+        " AND ( {$wpdb->posts}.post_author = %d OR {$wpdb->posts}.ID IN ( SELECT object_id FROM {$wpdb->term_relationships} WHERE term_taxonomy_id IN ( {$placeholders} ) ) )",
+        $user_id,
+        ...$ids
     ));
+    // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 }
 
 add_filter('posts_where', 'uamswp_fad_editor_group_admin_list_where', 10, 2);
