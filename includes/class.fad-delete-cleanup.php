@@ -120,6 +120,7 @@ function uamswp_delete_cleanup_meta_post_ids(string $post_type, string $meta_key
 
     // wpdb::get_col() always returns a list, so neither the cast nor array_values() changes it.
     // @pest-mutate-ignore: RemoveArrayCast, UnwrapArrayValues
+    // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is the result of prepare() in either branch above.
     return array_values(array_map(uamswp_fad_int(...), (array) $wpdb->get_col($sql)));
 
 }

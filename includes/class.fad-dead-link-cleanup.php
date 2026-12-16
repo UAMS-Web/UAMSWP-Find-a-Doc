@@ -107,6 +107,8 @@ function uamswp_dead_links_missing(array $ids): array
         // implode() reads only the values, so the first key of the filled list makes no difference.
         // @pest-mutate-ignore: DecrementInteger,IncrementInteger
         $placeholders = implode(',', array_fill(0, count($chunk), '%d'));
+        // $placeholders is a list of %d, one per ID in the chunk, and the IDs are passed to prepare().
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Only %d placeholders are interpolated.
         $found = $wpdb->get_col($wpdb->prepare("SELECT ID FROM {$wpdb->posts} WHERE ID IN ({$placeholders})", $chunk));
         // get_col() always returns a list, and array_diff() below compares IDs as strings, so neither the cast nor the
         // conversion to integers changes which IDs are missing.
@@ -301,11 +303,13 @@ function uamswp_dead_links_lock(): bool
 
     if ($held !== null) {
 
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- The statement comes from prepare(); uamswp_fad_str() only narrows its type.
         $wpdb->query(uamswp_fad_str($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", 'uamswp_fad_dead_links_lock', $held)));
 
     }
 
     // A statement that cannot be prepared is empty, and an empty statement takes no lock.
+    // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- The statement comes from prepare(); uamswp_fad_str() only narrows its type.
     $taken = $wpdb->query(uamswp_fad_str($wpdb->prepare("INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, %s)", 'uamswp_fad_dead_links_lock', $now, 'no')));
 
     // The row was written behind the option cache, so drop what this request cached about it.
