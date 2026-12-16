@@ -3288,8 +3288,6 @@ function get_provider_meta($object)
 
     // These initializers are overwritten before use or never read.
     // @pest-mutate-ignore: EmptyStringToNotEmpty
-    // @pest-mutate-ignore: EmptyStringToNotEmpty
-    // @pest-mutate-ignore: EmptyStringToNotEmpty
     $provider_occupation_title = '';
 
     if ($provider_resident) {
@@ -3506,8 +3504,6 @@ function get_provider_meta($object)
     } // endif
 
     // Locations
-    // This counter is unread until the conditions block resets it.
-    // @pest-mutate-ignore: DecrementInteger,IncrementInteger
     $locations = get_field('physician_locations', $postId);
 
     foreach (uamswp_fad_arr($locations) as $location) {
@@ -3563,8 +3559,6 @@ function get_provider_meta($object)
             // $data['physician_locations'][$location]['map_marker'] = '<div class="marker" data-lat="'. $map['lat'] .'" data-lng="'. $map['lng'] .'" data-label="'. $i .'"></div>';
         }
 
-        // Only commented-out markup refers to this location counter.
-        // @pest-mutate-ignore: PostIncrementToPostDecrement
         // $data['location_link'][$location] = get_post_permalink( $location );
         // $data['location_title'] .= get_the_title( $location ) . ',';
 
@@ -3834,8 +3828,6 @@ function get_location_meta($object)
 
     $location_images = [];
 
-    // Both operands have the same truth value for this unchanged local.
-    // @pest-mutate-ignore: BooleanAndToBooleanOr
     if (
         $wayfinding_photo
     ) {
@@ -3844,8 +3836,6 @@ function get_location_meta($object)
 
     }
 
-    // Both operands have the same truth value for this unchanged local.
-    // @pest-mutate-ignore: BooleanAndToBooleanOr
     if (
         $photo_gallery
     ) {
@@ -3972,8 +3962,6 @@ function get_location_meta($object)
     if ($location_clinic_phone_query) {
 
         $location_new_appointments_phone = get_field('location_new_appointments_phone', $postId); // phone number for (new) appointments
-        // This HTML is never read; the pinned formatters only transform local values.
-        // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
         $location_appointment_phone_query = get_field('field_location_appointment_phone_query', $postId); // separate number for existing appointments?
 
     } else {
@@ -3986,8 +3974,6 @@ function get_location_meta($object)
     if ($location_appointment_phone_query) {
 
         $location_return_appointments_phone = get_field('location_return_appointments_phone', $postId); // phone number for existing appointments
-        // This HTML is never read; the pinned formatters only transform local values.
-        // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
 
     } else {
 
@@ -4227,8 +4213,6 @@ function get_location_meta($object)
     // @pest-mutate-ignore: EqualToIdentical
     if ($location_alert_modification == 'suppress') {
 
-        // This local is never read or exported; title and text clear independently.
-        // @pest-mutate-ignore: TrueToFalse
         $location_alert_title = '';
         $location_alert_text = '';
 
