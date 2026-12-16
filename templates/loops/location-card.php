@@ -90,12 +90,12 @@ if ($location_floor) {
     $location_floor_label = uamswp_fad_str(uamswp_fad_assoc($location_floor['choices'] ?? null)[$location_floor_value] ?? null);
 }
 $location_suite = uamswp_fad_str(get_field('location_suite', $location_source_ids['unit'])) ?: false;
-$location_address_2 = uamswp_location_address_2($has_building, $building_name, $location_floor, $location_floor_value, $location_floor_label, $location_suite, '<br />', ', ');
+$location_address_2 = uamswp_location_address_2($has_building, esc_html($building_name), $location_floor, $location_floor_value, esc_html($location_floor_label), $location_suite ? esc_html($location_suite) : false, '<br />', ', ');
 $location_address_2_schema = uamswp_location_address_2($has_building, $building_name, $location_floor, $location_floor_value, $location_floor_label, $location_suite, ' ', ' ');
 
 $location_address_2_deprecated = uamswp_fad_str(get_field('location_address_2', $location_source_ids['street']));
 if (! $location_address_2) {
-    $location_address_2 = $location_address_2_deprecated;
+    $location_address_2 = esc_html($location_address_2_deprecated);
     $location_address_2_schema = $location_address_2_deprecated;
 }
 
@@ -106,18 +106,18 @@ $location_zip = uamswp_fad_str(get_field('location_zip', $location_source_ids['s
 ?>
 <div class="card">
     <?php if ($featured_image) {
-        echo $featured_image;
+        echo $featured_image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress builds the image markup and escapes its attributes.
     } else { ?>
     <picture>
         <source srcset="/wp-content/plugins/UAMSWP-Find-a-Doc/assets/svg/no-image_16-9.svg" media="(min-width: 1px)">
-        <img src="/wp-content/plugins/UAMSWP-Find-a-Doc/assets/svg/no-image_16-9.jpg" alt="" role="presentation" class="card-img-top" data-categorytitle="Photo" data-itemtitle="<?php echo $location_title_attr; ?>" loading="lazy" />
+        <img src="/wp-content/plugins/UAMSWP-Find-a-Doc/assets/svg/no-image_16-9.jpg" alt="" role="presentation" class="card-img-top" data-categorytitle="Photo" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>" loading="lazy" />
     </picture>
     <?php } ?>
     <div class="card-body">
         <h3 class="card-title h5">
-            <span class="name"><a href="<?php echo get_permalink($card_id); ?>" target="_self" data-categorytitle="Name" data-itemtitle="<?php echo $location_title_attr; ?>"><?php echo $location_title; ?></a></span>
+            <span class="name"><a href="<?php echo esc_url((string) get_permalink($card_id)); ?>" target="_self" data-categorytitle="Name" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>"><?php echo esc_html(uamswp_fad_str($location_title)); ?></a></span>
             <?php if ($parent_location && ! $child_location_list) { ?>
-                <span class="subtitle"><span class="sr-only">(</span>Part of <?php echo $parent_title_prepend; ?><a href="<?php echo esc_url(uamswp_fad_str($parent_url)); ?>" data-categorytitle="Parent Name" data-itemtitle="<?php echo $location_title_attr; ?>"><?php echo $parent_title; ?></a><span class="sr-only">)</span></span>
+                <span class="subtitle"><span class="sr-only">(</span>Part of <?php echo esc_html(uamswp_fad_str($parent_title_prepend)); ?><a href="<?php echo esc_url(uamswp_fad_str($parent_url)); ?>" data-categorytitle="Parent Name" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>"><?php echo esc_html(uamswp_fad_str($parent_title)); ?></a><span class="sr-only">)</span></span>
             <?php } // endif?>
             <?php if (isset($l) && $l === 1) { ?>
                 <span class="subtitle"><span class="sr-only">, </span>Primary Location</span>
@@ -243,22 +243,22 @@ if ($location_closing_display || $location_modified_hours_display) {
                     if ($location_closing_date_past) { ?>
                         This location is <?php echo $location_closing_length === 'temporary' ? 'temporarily' : 'permanently'; ?> closed.
                     <?php } else { ?>
-                        This location will be closing <?php echo $location_closing_length === 'temporary' ? 'temporarily beginning' : 'permanently'; ?> on <?php echo $location_closing_date; ?>.
+                        This location will be closing <?php echo $location_closing_length === 'temporary' ? 'temporarily beginning' : 'permanently'; ?> on <?php echo esc_html(uamswp_fad_str($location_closing_date)); ?>.
                     <?php } // endif
                 } elseif ($location_modified_hours_display) {
                     if ($location_modified_hours_date_past) { ?>
                         This location's hours have been temporarily modified.
                     <?php } else { ?>
-                        This location's hours will be temporarily modified beginning on <?php echo $location_modified_hours_start; ?>.
+                        This location's hours will be temporarily modified beginning on <?php echo esc_html(uamswp_fad_str($location_modified_hours_start)); ?>.
                     <?php } // endif
                 } // endif?>
-                <p><a href="<?php echo get_permalink($card_id); ?>" aria-label="<?php echo $alert_label_attr; ?>" class="alert-link" data-categorytitle="Alert" data-itemtitle="<?php echo $location_title_attr; ?>">Learn more</a></p>
+                <p><a href="<?php echo esc_url((string) get_permalink($card_id)); ?>" aria-label="<?php echo esc_attr(uamswp_fad_str($alert_label_attr)); ?>" class="alert-link" data-categorytitle="Alert" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>">Learn more</a></p>
             </div>
         <?php } // endif?>
         <?php $map = uamswp_fad_assoc(get_field('location_map', $location_source_ids['map'])); ?>
-        <p class="card-text"><?php echo $location_address_1; ?><br/>
-            <?php echo $location_address_2 ? $location_address_2.'<br/>' : ''; ?>
-            <?php echo $location_city.', '.$location_state.' '.$location_zip; ?>
+        <p class="card-text"><?php echo esc_html(uamswp_fad_str($location_address_1)); ?><br/>
+            <?php echo $location_address_2 ? $location_address_2.'<br/>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part of the address is escaped where it is read above.?>
+            <?php echo esc_html(uamswp_fad_str($location_city).', '.uamswp_fad_str($location_state).' '.uamswp_fad_str($location_zip)); ?>
         </p>
         <?php
         // Phone values
@@ -269,9 +269,9 @@ include UAMS_FAD_PATH.'/templates/blocks/locations-phone.php';
     </div><!-- .card-body -->
     <div class="btn-container">
         <div class="inner-container">
-            <a href="<?php echo get_permalink($card_id); ?>" class="btn btn-primary" aria-label="View location page for <?php echo $location_title_attr; ?>" data-categorytitle="View Location" data-itemtitle="<?php echo $location_title_attr; ?>">View Location</a>
+            <a href="<?php echo esc_url((string) get_permalink($card_id)); ?>" class="btn btn-primary" aria-label="View location page for <?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>" data-categorytitle="View Location" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>">View Location</a>
             <?php if ($map !== []) { ?>
-            <a class="btn btn-outline-primary" href="https://www.google.com/maps/dir/Current+Location/<?php echo uamswp_fad_str($map['lat'] ?? null); ?>,<?php echo uamswp_fad_str($map['lng'] ?? null); ?>" target="_blank" aria-label="Get Directions to <?php echo $location_title; ?>" data-categorytitle="Get Directions" data-itemtitle="<?php echo $location_title_attr; ?>">Get Directions</a>
+            <a class="btn btn-outline-primary" href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($map['lat'] ?? null)); ?>,<?php echo esc_attr(uamswp_fad_str($map['lng'] ?? null)); ?>" target="_blank" aria-label="Get Directions to <?php echo esc_attr(uamswp_fad_str($location_title)); ?>" data-categorytitle="Get Directions" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>">Get Directions</a>
             <?php } ?>
         </div>
     </div>

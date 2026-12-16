@@ -86,13 +86,6 @@
         <exclude-pattern>*/templates/fwp/_physician-loop-mb.php</exclude-pattern>
         <exclude-pattern>*/templates/fwp/location-list.php</exclude-pattern>
         <exclude-pattern>*/templates/fwp/physician-loop.php</exclude-pattern>
-        <exclude-pattern>*/templates/loops/conditions-cpt-loop.php</exclude-pattern>
-        <exclude-pattern>*/templates/loops/expertise-card.php</exclude-pattern>
-        <exclude-pattern>*/templates/loops/location-card.php</exclude-pattern>
-        <exclude-pattern>*/templates/loops/physician-card.php</exclude-pattern>
-        <exclude-pattern>*/templates/loops/resource-card.php</exclude-pattern>
-        <exclude-pattern>*/templates/loops/resource-list-item.php</exclude-pattern>
-        <exclude-pattern>*/templates/loops/treatments-cpt-loop.php</exclude-pattern>
     </rule>
 
     <!-- Optional: capability checks name real capabilities. Keep when the

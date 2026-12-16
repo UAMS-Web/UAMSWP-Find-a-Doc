@@ -241,8 +241,7 @@ function loop_partials_expertise(string $title, string $excerpt, array $parents 
 
         return '<img data-size="'.$size.'" data-class="'.$attributes['class'].'">';
     });
-    when('esc_url')->alias(static fn (string $url): string => $url);
-    when('esc_attr')->alias(static fn (string $text): string => htmlspecialchars($text));
+    EscapeFunctions::stub();
 }
 
 test('the area of expertise card shows the post thumbnail and links to the page', function (): void {
@@ -273,7 +272,7 @@ test('the area of expertise card names its parent unless it is listed under that
 
     $output = uamswp_test_include_partial('loops/expertise-card', ['id' => 1]);
 
-    expect($output)->toContain('Part of <a href="https://example.test/e/2/" aria-label="Go to Area of Expertise page for Mom&#039;s &#039;Parent&#039;" data-categorytitle="Parent Name" data-itemtitle="Child">Mom&#8217;s "Parent"</a>');
+    expect($output)->toContain('Part of <a href="https://example.test/e/2/" aria-label="Go to Area of Expertise page for Mom&#039;s &#039;Parent&#039;" data-categorytitle="Parent Name" data-itemtitle="Child">Mom&#8217;s &quot;Parent&quot;</a>');
 
     $listed = uamswp_test_include_partial('loops/expertise-card', ['id' => 1, 'child_expertise_list' => true]);
 
@@ -291,8 +290,8 @@ test('the area of expertise card cleans the title for the attributes', function 
 
     $output = uamswp_test_include_partial('loops/expertise-card', ['id' => 1]);
 
-    expect($output)->toContain('data-itemtitle="Mom\'s \'best\' care"')
-        ->and($output)->toContain('>Mom&#8217;s "best" care</a></span>');
+    expect($output)->toContain('data-itemtitle="Mom&#039;s &#039;best&#039; care"')
+        ->and($output)->toContain('>Mom&#8217;s &quot;best&quot; care</a></span>');
 });
 
 test('the area of expertise card takes the text of the content when there is no excerpt, and trims a long one', function (): void {
@@ -362,6 +361,16 @@ test('the area of expertise card labels turn a non-breaking space into a space a
 
     $output = uamswp_test_include_partial('loops/expertise-card', ['id' => 1]);
 
-    expect($output)->toContain('data-itemtitle="Mom\'s A B C & D"')
+    expect($output)->toContain('data-itemtitle="Mom&#039;s A B C &amp; D"')
         ->and($output)->toContain('aria-label="Go to Area of Expertise page for Mom&#039;s A B C &amp; D"');
+});
+
+test('markup in the area of expertise title and excerpt prints as text', function (): void {
+    loop_partials_expertise('Heart <b>care</b>', 'Text <script>x()</script>.');
+
+    $output = uamswp_test_include_partial('loops/expertise-card', ['id' => 1]);
+
+    expect($output)->toContain('>Heart &lt;b&gt;care&lt;/b&gt;</a></span>')
+        ->and($output)->toContain('<p class="card-text">Text &lt;script&gt;x()&lt;/script&gt;.</p>')
+        ->and($output)->not->toContain('<script>x()');
 });

@@ -53,8 +53,7 @@ function resource_card(array $fields = [], array $options = []): string
     });
     when('wp_strip_all_tags')->alias(static fn (string $text): string => strip_tags($text));
     when('wp_trim_words')->alias(static fn (string $text, int $words, string $more): string => 'TRIMMED'.($words === 23 ? '' : ' to '.$words.' words').$more);
-    when('esc_attr')->alias(static fn (string $text): string => htmlspecialchars($text));
-    when('esc_html')->alias(static fn (string $text): string => htmlspecialchars($text));
+    EscapeFunctions::stub();
     when('get_post_thumbnail_id')->justReturn($options['thumbnail'] ?? 0);
     // An attachment's alt text is one value read by an integer ID; any other read gets something that shows.
     when('get_post_meta')->alias(static fn (mixed $id, string $key = '', bool $single = false): mixed => match (true) {
@@ -86,13 +85,13 @@ test('the card falls back to the full title and cleans it for the label', functi
     $output = resource_card([], ['titles' => [7 => 'Mom&#8217;s "best" guide']]);
 
     expect($output)->toContain('aria-label="Read the Article, Mom&#039;s &#039;best&#039; guide"')
-        ->and($output)->toContain('>Mom&amp;#8217;s &quot;best&quot; guide <span class="subtitle">');
+        ->and($output)->toContain('>Mom&#8217;s &quot;best&quot; guide <span class="subtitle">');
 });
 
 test('the card words its button for the resource type', function (string $type, string $button): void {
     $output = resource_card(['clinical_resource_type' => ['value' => $type, 'label' => 'Label']]);
 
-    expect($output)->toContain('>'.$button.'</a>');
+    expect($output)->toContain('>'.htmlspecialchars($button, ENT_QUOTES, 'UTF-8', false).'</a>');
 })->with([
     'text' => ['text', 'Read the Article'],
     'infographic' => ['infographic', 'View the Infographic'],
@@ -381,18 +380,18 @@ function resource_card_tricky_name(): string
     return 'Mom&#8217;s "café" A&nbsp;B C&amp;D'."\u{00A0}".'E';
 }
 
-test('the name of each kind of related post is cleaned for its attribute and printed as it is', function (string $field): void {
+test('the name of each kind of related post is cleaned for its attribute and printed escaped', function (string $field): void {
     $output = resource_card_related($field, [11], [11 => resource_card_tricky_name()]);
 
-    expect($output)->toContain('data-typetitle="Title Mom\'s \'café\' A B C&amp;D E" data-itemtitle="Title 7">Title '.resource_card_tricky_name().'</a>');
+    expect($output)->toContain('data-typetitle="Title Mom&#039;s &#039;café&#039; A B C&amp;D E" data-itemtitle="Title 7">Title '.htmlspecialchars(resource_card_tricky_name(), ENT_QUOTES, 'UTF-8', false).'</a>');
 })->with('resource card kinds');
 
 test('the resource title is cleaned for the labels and attributes, and printed escaped', function (): void {
     $output = resource_card([], ['titles' => [7 => resource_card_tricky_name()]]);
-    $clean = htmlspecialchars("Mom's 'café' A B C&amp;D E");
+    $clean = htmlspecialchars("Mom's 'café' A B C&amp;D E", ENT_QUOTES, 'UTF-8', false);
 
     expect($output)->toContain('aria-label="Read the Article, '.$clean.'" data-itemtitle="'.$clean.'">Read the Article</a>')
-        ->and($output)->toContain('<h3 class="card-title h5">'.htmlspecialchars(resource_card_tricky_name()).' <span class="subtitle">');
+        ->and($output)->toContain('<h3 class="card-title h5">'.htmlspecialchars(resource_card_tricky_name(), ENT_QUOTES, 'UTF-8', false).' <span class="subtitle">');
 });
 
 test('the button text of a Q&A is decoded again before it goes into the label', function (): void {

@@ -56,9 +56,9 @@ if ($condition_context === 'single-provider') {
     <div class="container-fluid">
         <div class="row">
             <div class="col-xs-12">
-                <h2 class="module-title"><span class="title"><?php echo $condition_heading; ?></span></h2>
+                <h2 class="module-title"><span class="title"><?php echo esc_html(uamswp_fad_str($condition_heading)); ?></span></h2>
                 <?php if ($condition_disclaimer) { ?>
-                    <p class="note"><?php echo $condition_disclaimer_text; ?></p>
+                    <p class="note"><?php echo esc_html(uamswp_fad_str($condition_disclaimer_text)); ?></p>
                 <?php } ?>
                 <div class="list-container list-container-rows">
                     <ul class="list">
@@ -66,9 +66,9 @@ if ($condition_context === 'single-provider') {
                     $condition_posts = $conditions_cpt_query->posts;
 foreach ($condition_posts as $condition) { ?>
                         <li>
-                            <a href="<?php echo get_the_permalink($condition->ID); ?>" aria-label="Go to Condition page for <?php echo $condition->post_title; ?>" class="btn btn-outline-primary">
+                            <a href="<?php echo esc_url((string) get_the_permalink($condition->ID)); ?>" aria-label="Go to Condition page for <?php echo esc_attr(uamswp_fad_str($condition->post_title)); ?>" class="btn btn-outline-primary">
                                 <?php
-                echo $condition->post_title;
+                echo esc_html($condition->post_title);
     ?>
                             </a>
                         </li>

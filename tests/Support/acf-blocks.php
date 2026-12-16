@@ -11,6 +11,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Assert;
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 
 use function Brain\Monkey\Functions\when;
 
@@ -43,9 +44,8 @@ function uamswp_test_acf_blocks_file(): array
         $actions[] = [$hook, $callback];
     });
     when('__')->returnArg();
-    when('esc_attr')->returnArg();
-    when('esc_url')->returnArg();
-    when('esc_html')->returnArg();
+    // The same escapers every test gets, so the test that happens to load this file first is not left with pass-throughs.
+    EscapeFunctions::stub();
     when('esc_html__')->returnArg();
 
     require_once UAMS_FAD_PATH.'includes/class.fad-acf-blocks.php';

@@ -69,7 +69,7 @@ if ($expertise_excerpt_len > 160) {
 
 ?>
 <div class="card">
-    <a href="<?php echo get_permalink($expertise_id); ?>" target="_self" aria-label="<?php echo $expertise_label; ?>" data-categorytitle="Photo" data-itemtitle="<?php echo $expertise_title_attr; ?>">
+    <a href="<?php echo esc_url((string) get_permalink($expertise_id)); ?>" target="_self" aria-label="<?php echo esc_attr(uamswp_fad_str($expertise_label)); ?>" data-categorytitle="Photo" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($expertise_title_attr)); ?>">
         <?php if (has_post_thumbnail($expertise_id)) { ?>
         <?php echo get_the_post_thumbnail($expertise_id, 'aspect-16-9-small', ['class' => 'card-img-top', 'alt' => '', 'loading' => 'lazy']); ?>
         <?php } else { ?>
@@ -82,16 +82,16 @@ if ($expertise_excerpt_len > 160) {
     <?php $excerpt = get_the_excerpt($expertise_id); ?>
     <div class="card-body">
         <h3 class="card-title h5">
-            <span class="name"><a href="<?php echo get_permalink($expertise_id); ?>" target="_self" aria-label="<?php echo $expertise_label; ?>" data-categorytitle="Name" data-itemtitle="<?php echo $expertise_title_attr; ?>"><?php echo $expertise_title; ?></a></span>
+            <span class="name"><a href="<?php echo esc_url((string) get_permalink($expertise_id)); ?>" target="_self" aria-label="<?php echo esc_attr(uamswp_fad_str($expertise_label)); ?>" data-categorytitle="Name" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($expertise_title_attr)); ?>"><?php echo esc_html(uamswp_fad_str($expertise_title)); ?></a></span>
             <?php if ($parent_expertise && ! $child_expertise_list) { ?>
-                <span class="subtitle"><span class="sr-only">(</span>Part of <a href="<?php echo esc_url(uamswp_fad_str($parent_url)); ?>" aria-label="Go to Area of Expertise page for <?php echo esc_attr($parent_title_attr); ?>" data-categorytitle="Parent Name" data-itemtitle="<?php echo $expertise_title_attr; ?>"><?php echo $parent_title; ?></a><span class="sr-only">)</span></span>
+                <span class="subtitle"><span class="sr-only">(</span>Part of <a href="<?php echo esc_url(uamswp_fad_str($parent_url)); ?>" aria-label="Go to Area of Expertise page for <?php echo esc_attr($parent_title_attr); ?>" data-categorytitle="Parent Name" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($expertise_title_attr)); ?>"><?php echo esc_html(uamswp_fad_str($parent_title)); ?></a><span class="sr-only">)</span></span>
             <?php } // endif?>
         </h3>
-        <p class="card-text"><?php echo $expertise_excerpt; ?></p>
+        <p class="card-text"><?php echo esc_html(uamswp_fad_str($expertise_excerpt)); ?></p>
     </div><!-- .card-body -->
     <div class="btn-container">
         <div class="inner-container">
-            <a href="<?php echo get_permalink($expertise_id); ?>" class="btn btn-primary" aria-label="<?php echo $expertise_label; ?>" data-categorytitle="View Area of Expertise" data-itemtitle="<?php echo $expertise_title_attr; ?>">View Area of Expertise</a>
+            <a href="<?php echo esc_url((string) get_permalink($expertise_id)); ?>" class="btn btn-primary" aria-label="<?php echo esc_attr(uamswp_fad_str($expertise_label)); ?>" data-categorytitle="View Area of Expertise" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($expertise_title_attr)); ?>">View Area of Expertise</a>
         </div>
     </div>
 </div><!-- .card -->

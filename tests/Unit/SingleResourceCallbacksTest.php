@@ -11,6 +11,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/functions-file.php';
@@ -590,7 +592,7 @@ test('the related sections print nothing when they do not show', function (strin
 
 test('the related conditions and treatments lists are headed for a clinical resource', function (string $callback, string $flag, string $query, string $heading): void {
     when('get_the_permalink')->alias(static fn (int $id): string => 'https://example.test/p/'.$id.'/');
-    when('esc_attr')->returnArg();
+    EscapeFunctions::stub();
 
     $output = resource_callback_section($callback, [$flag => true, $query => (object) ['posts' => [(object) ['ID' => 5, 'post_title' => 'Asthma']]], 'page_title' => 'Flu Facts']);
 
