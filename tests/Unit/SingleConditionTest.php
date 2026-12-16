@@ -577,7 +577,7 @@ test('a page with no related content prints only the description and the appoint
 test('the podcast section loads the episodes tagged with the podcast name', function (): void {
     $output = single_condition_markup(['condition_podcast_name' => 'Asthma "Care"'], ['title' => 'Asthma']);
 
-    expect($output)->toContain('<section class="uams-module podcast-list bg-auto" id="podcast"><script type="text/javascript" src="https://radiomd.com/widget/easyXDM.js"></script><script type="text/javascript">radiomd_embedded_filtered_tag("uams","radiomd-embedded-filtered-tag",303,"Asthma \"Care\"");</script><style type="text/css">#radiomd-embedded-filtered-tag iframe { width: 100%; border: none; }</style><div class="container-fluid"><div class="row"><div class="col-12"><h2 class="module-title"><span class="title">UAMS Health Talk Podcast</span></h2><div class="module-body text-center"><p class="lead">In the UAMS Health Talk podcast, experts from UAMS talk about a variety of health topics, providing tips and guidelines to help people lead healthier lives. Listen to the episode(s) featuring the topic of Asthma.</p></div><div class="content-width mt-8" id="radiomd-embedded-filtered-tag"></div></div><div class="col-12 more"><p class="lead">Find other great episodes on other topics and from other UAMS Health providers.</p><div class="cta-container"><a href="/podcast/" class="btn btn-primary" aria-label="Listen to more episodes of the UAMS Health Talk podcast">Listen to More Episodes</a></div></div></div></div></section>');
+    expect($output)->toContain('<section class="uams-module podcast-list bg-auto" id="podcast"><script type="text/javascript" src="https://radiomd.com/widget/easyXDM.js"></script><script type="text/javascript">radiomd_embedded_filtered_tag("uams","radiomd-embedded-filtered-tag",303,"Asthma &quot;Care&quot;");</script><style type="text/css">#radiomd-embedded-filtered-tag iframe { width: 100%; border: none; }</style><div class="container-fluid"><div class="row"><div class="col-12"><h2 class="module-title"><span class="title">UAMS Health Talk Podcast</span></h2><div class="module-body text-center"><p class="lead">In the UAMS Health Talk podcast, experts from UAMS talk about a variety of health topics, providing tips and guidelines to help people lead healthier lives. Listen to the episode(s) featuring the topic of Asthma.</p></div><div class="content-width mt-8" id="radiomd-embedded-filtered-tag"></div></div><div class="col-12 more"><p class="lead">Find other great episodes on other topics and from other UAMS Health providers.</p><div class="cta-container"><a href="/podcast/" class="btn btn-primary" aria-label="Listen to more episodes of the UAMS Health Talk podcast">Listen to More Episodes</a></div></div></div></div></section>');
 });
 
 test('the resources section is headed as related to the condition and links to the full list of its resources', function (): void {
@@ -611,7 +611,7 @@ test('the treatments section links each treatment found', function (): void {
 
     expect($output)->toContain('<section class="uams-module conditions-treatments bg-auto" id="treatments"><div class="container-fluid"><div class="row"><div class="col-xs-12"><h2 class="module-title"><span class="title">Treatments and Procedures Related to Asthma</span></h2><p class="note">UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below.</p><div class="list-container list-container-rows"><ul class="list">'
         .'<li><a href="https://example.test/p/41/" aria-label="Go to Treatment page for Inhaler &amp; Spacer" class="btn btn-outline-primary">Inhaler &amp; Spacer</a></li>'
-        ."<li><a href=\"https://example.test/p/42/\" aria-label=\"Go to Treatment page for Allergy 'Shots' Plus Care\" class=\"btn btn-outline-primary\">Allergy \"Shots\"&nbsp;Plus\u{A0}Care</a></li>"
+        ."<li><a href=\"https://example.test/p/42/\" aria-label=\"Go to Treatment page for Allergy &#039;Shots&#039; Plus Care\" class=\"btn btn-outline-primary\">Allergy &quot;Shots&quot;&nbsp;Plus\u{A0}Care</a></li>"
         .'</ul></div></div></div></div></section>');
 });
 
@@ -763,3 +763,14 @@ test('each query the template loops over is reset after its loop', function (arr
     'the treatments' => [['condition_treatments' => [41]], ['treatment' => [41]], 2],
     'the providers, once found and once listed' => [['condition_physicians' => [31]], ['provider' => [31]], 3],
 ]);
+
+test('markup in the title and a call to action prints as text, and a script in the call to action body is dropped', function (): void {
+    $output = single_condition_markup(['condition_cta' => [single_condition_cta(['cta_bar_heading' => 'Get "Help"', 'cta_bar_body' => '<p>Body.</p><script>x()</script>', 'cta_bar_action_type' => 'url'])]], ['title' => 'Name <b>x</b>']);
+
+    expect($output)->toContain('<span class="sr-only">:</span>Name &lt;b&gt;x&lt;/b&gt;</h1>')
+        ->toContain('aria-label="Get &quot;Help&quot;"')
+        ->toContain('<h2>Get &quot;Help&quot;</h2>')
+        ->toContain('data-moduletitle="Get &quot;Help&quot;"')
+        ->toContain('<p>Body.</p>')
+        ->not->toContain('<script>x()');
+});

@@ -58,6 +58,7 @@
                 <element value="uamswp_fad_archive_alpha_links"/>
                 <element value="uamswp_fad_archive_page_links"/>
                 <element value="uamswp_fad_facetwp_display"/>
+                <element value="uams_fad_cta_button_anchor"/>
             </property>
         </properties>
     </rule>

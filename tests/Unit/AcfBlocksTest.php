@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace UamswpFindADoc\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
 use function Brain\Monkey\Functions\when;
@@ -80,6 +81,16 @@ final class AcfBlocksTest extends UnitTestCase
         $this->assertSame(
             '<a href="https://example.org/a" aria-label="Learn more about A" class=" btn btn-primary" target="_blank" rel="noopener" data-moduletitle="Heading">Learn more</a>',
             \uams_fad_cta_button_anchor(['url' => 'https://example.org/a', 'target' => '_blank'], 'Learn more', 'Learn more about A', 'primary', 'small', 'Heading')
+        );
+    }
+
+    public function test_the_button_anchor_escapes_every_value_it_prints(): void
+    {
+        EscapeFunctions::stub();
+
+        $this->assertSame(
+            '<a href="https://example.org/a?b=1&#038;c=2" aria-label="&lt;i&gt;d&lt;/i&gt;" class=" btn btn-x&quot;y" data-moduletitle="Get &quot;Help&quot;">&lt;b&gt;t&lt;/b&gt;</a>',
+            \uams_fad_cta_button_anchor(['url' => 'https://example.org/a?b=1&c=2', 'target' => ''], '<b>t</b>', '<i>d</i>', 'x"y', 'small', 'Get "Help"')
         );
     }
 
