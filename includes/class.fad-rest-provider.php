@@ -110,8 +110,6 @@ function get_provider_meta($object)
 
     // These initializers are overwritten before use or never read.
     // @pest-mutate-ignore: EmptyStringToNotEmpty
-    // @pest-mutate-ignore: EmptyStringToNotEmpty
-    // @pest-mutate-ignore: EmptyStringToNotEmpty
     $provider_occupation_title = '';
 
     if ($provider_resident) {
@@ -328,8 +326,6 @@ function get_provider_meta($object)
     } // endif
 
     // Locations
-    // This counter is unread until the conditions block resets it.
-    // @pest-mutate-ignore: DecrementInteger,IncrementInteger
     $locations = get_field('physician_locations', $postId);
 
     foreach (uamswp_fad_arr($locations) as $location) {
@@ -385,8 +381,6 @@ function get_provider_meta($object)
             // $data['physician_locations'][$location]['map_marker'] = '<div class="marker" data-lat="'. $map['lat'] .'" data-lng="'. $map['lng'] .'" data-label="'. $i .'"></div>';
         }
 
-        // Only commented-out markup refers to this location counter.
-        // @pest-mutate-ignore: PostIncrementToPostDecrement
         // $data['location_link'][$location] = get_post_permalink( $location );
         // $data['location_title'] .= get_the_title( $location ) . ',';
 

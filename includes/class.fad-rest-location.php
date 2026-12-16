@@ -111,8 +111,6 @@ function get_location_meta($object)
 
     $location_images = [];
 
-    // Both operands have the same truth value for this unchanged local.
-    // @pest-mutate-ignore: BooleanAndToBooleanOr
     if (
         $wayfinding_photo
     ) {
@@ -121,8 +119,6 @@ function get_location_meta($object)
 
     }
 
-    // Both operands have the same truth value for this unchanged local.
-    // @pest-mutate-ignore: BooleanAndToBooleanOr
     if (
         $photo_gallery
     ) {
@@ -249,8 +245,6 @@ function get_location_meta($object)
     if ($location_clinic_phone_query) {
 
         $location_new_appointments_phone = get_field('location_new_appointments_phone', $postId); // phone number for (new) appointments
-        // This HTML is never read; the pinned formatters only transform local values.
-        // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
         $location_appointment_phone_query = get_field('field_location_appointment_phone_query', $postId); // separate number for existing appointments?
 
     } else {
@@ -263,8 +257,6 @@ function get_location_meta($object)
     if ($location_appointment_phone_query) {
 
         $location_return_appointments_phone = get_field('location_return_appointments_phone', $postId); // phone number for existing appointments
-        // This HTML is never read; the pinned formatters only transform local values.
-        // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides
 
     } else {
 
@@ -504,8 +496,6 @@ function get_location_meta($object)
     // @pest-mutate-ignore: EqualToIdentical
     if ($location_alert_modification == 'suppress') {
 
-        // This local is never read or exported; title and text clear independently.
-        // @pest-mutate-ignore: TrueToFalse
         $location_alert_title = '';
         $location_alert_text = '';
 
