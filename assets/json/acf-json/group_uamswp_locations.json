@@ -306,6 +306,31 @@
 			]
 		},
 		{
+			"key": "field_location_provider_qualification",
+			"label": "How can providers here qualify?",
+			"name": "provider_qualification",
+			"type": "radio",
+			"instructions": "Choose how a provider who practices at this location can qualify for a clinical provider profile. Leave the usual rules in place unless the clinical leadership has asked for something else.",
+			"required": 0,
+			"conditional_logic": 0,
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"choices": {
+				"usual_rules": "The usual rules only",
+				"every_provider": "Every provider at this location",
+				"treatment_team": "Treatment team members at this location"
+			},
+			"allow_null": 0,
+			"other_choice": 0,
+			"default_value": "usual_rules",
+			"layout": "vertical",
+			"return_format": "value",
+			"save_other_choice": 0
+		},
+		{
 			"key": "field_location_brand_tab",
 			"label": "<i class=\"dashicons-networking dashicons\"><\/i> Brand",
 			"name": "",
