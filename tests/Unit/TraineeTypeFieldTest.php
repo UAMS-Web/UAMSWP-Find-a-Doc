@@ -271,14 +271,26 @@ test('every rule that hides a field while the toggle is on also hides it for a R
 });
 
 test('a provider is a resident when the toggle is on or the trainee type is Resident', function (mixed $toggle, mixed $type, bool $expected): void {
-    when('get_field')->alias(static fn (string $field, mixed $id = null): mixed => match ($field) {
-        'physician_resident' => $toggle,
-        'physician_trainee_type' => $type,
-        default => null,
+    $ids = [];
+
+    when('get_field')->alias(static function (string $field, mixed $id = null) use ($toggle, $type, &$ids): mixed {
+        $ids[] = $id;
+
+        return match ($field) {
+            'physician_resident' => $toggle,
+            'physician_trainee_type' => $type,
+            default => null,
+        };
     });
 
     expect(uamswp_provider_is_resident(42))->toBe($expected)
-        ->and(uamswp_provider_is_resident())->toBe($expected);
+        ->and(array_unique($ids, SORT_REGULAR))->toBe([42]);
+
+    // With no post ID, every read is for the current post, which get_field() takes as false.
+    $ids = [];
+
+    expect(uamswp_provider_is_resident())->toBe($expected)
+        ->and(array_unique($ids, SORT_REGULAR))->toBe([false]);
 })->with([
     'toggle on, trainee type none' => ['1', 'none', true],
     'toggle on, nothing saved' => [true, null, true],
