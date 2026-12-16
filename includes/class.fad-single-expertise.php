@@ -62,7 +62,7 @@ function uamswp_expertise_cta(): void
 
             $cta_className = ' cta-bar-centered bg-auto'.($cta_action_type === 'none' ? ' no-link' : '');
 
-            echo '<section class="uams-module cta-bar'.esc_attr($cta_className).'" id="cta-bar-'.esc_attr((string) $i).'" aria-label="'.esc_attr($cta_heading).'">
+            echo '<section class="uams-module cta-bar'.esc_attr($cta_className).'" id="cta-bar-'.esc_attr(uamswp_fad_str($i)).'" aria-label="'.esc_attr($cta_heading).'">
                 <div class="container-fluid">
                     <div class="row">
                         <div class="col-12">
@@ -376,7 +376,7 @@ function uamswp_expertise_associated(): void
 						<?php
                         while ($expertise_query->have_posts()) {
                             $expertise_query->the_post();
-                            echo '<li class="item"><div class="text-container"><h3 class="h5"><a href="'.esc_url((string) get_permalink()).'" aria-label="Go to Area of Expertise page for '.esc_attr(get_the_title()).'">';
+                            echo '<li class="item"><div class="text-container"><h3 class="h5"><a href="'.esc_url(uamswp_fad_str(get_permalink())).'" aria-label="Go to Area of Expertise page for '.esc_attr(get_the_title()).'">';
                             echo esc_html(get_the_title());
                             echo '</a></h3>';
                             echo has_excerpt() ? '<p>'.esc_html(wp_trim_words(get_the_excerpt(), 30, '&nbsp;&hellip;')).'</p>' : '';

@@ -83,7 +83,7 @@ class UAMS_Expertise_Attributes_Meta_Box
 
     <p><strong><?php esc_html_e('Order') ?></strong></p>
 
-    <p><label class="screen-reader-text" for="menu_order"><?php esc_html_e('Order') ?></label><input name="menu_order" type="text" size="4" id="menu_order" value="<?php echo esc_attr((string) $post->menu_order) ?>" /></p>
+    <p><label class="screen-reader-text" for="menu_order"><?php esc_html_e('Order') ?></label><input name="menu_order" type="text" size="4" id="menu_order" value="<?php echo esc_attr(uamswp_fad_str($post->menu_order)) ?>" /></p>
 
     <p><?php if ($post->post_type === 'page') {
         esc_html_e('Need help? Use the Help tab in the upper right of your screen.');

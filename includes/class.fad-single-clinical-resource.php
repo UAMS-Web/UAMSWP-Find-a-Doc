@@ -190,7 +190,7 @@ function uamswp_resource_physicians(): void
                         </div>
                         <!-- <?php if ($postsPerPage !== -1) { ?>
                         <div class="more">
-                            <button class="loadmore btn btn-primary" data-posttype="post" data-postids="<?php echo esc_attr(implode(',', $physicians)); ?>" data-ppp="<?php echo esc_attr((string) $postsPerPage); ?>" data-postcount="<?php echo esc_attr((string) $physicians_query->found_posts); ?>" aria-label="Load more providers">Load More</button>
+                            <button class="loadmore btn btn-primary" data-posttype="post" data-postids="<?php echo esc_attr(implode(',', $physicians)); ?>" data-ppp="<?php echo esc_attr(uamswp_fad_str($postsPerPage)); ?>" data-postcount="<?php echo esc_attr(uamswp_fad_str($physicians_query->found_posts)); ?>" aria-label="Load more providers">Load More</button>
                         </div>
                         <?php } ?> -->
                         <div class="ajax-filter-load-more">
