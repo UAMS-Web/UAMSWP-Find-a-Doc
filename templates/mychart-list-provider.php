@@ -88,7 +88,7 @@ function display_provider_image_mychart_list_provider(): void
                     // Get slug
                     $profile_slug = get_post_field('post_name', $post_id);
 
-                    $resident = get_field('physician_resident', $post_id);
+                    $resident = uamswp_provider_is_resident($post_id);
 
                     // Create the table
                     if (! $resident) {

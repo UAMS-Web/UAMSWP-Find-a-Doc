@@ -194,7 +194,7 @@ $excerpt = get_field('physician_short_clinical_bio', $post->ID);
 
 // Get resident values
 
-$resident = get_field('physician_resident', $post->ID);
+$resident = uamswp_provider_is_resident($post->ID);
 $resident_title_name = 'Resident Physician';
 
 // Get clinical specialty and occupation title values

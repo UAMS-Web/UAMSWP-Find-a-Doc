@@ -682,7 +682,7 @@ if (
             return '';
         }
 
-        $resident = get_field('physician_resident', $provider_id);
+        $resident = uamswp_provider_is_resident($provider_id);
         $resident_title_name = 'Resident Physician';
 
         $provider_occupation_title = '';
@@ -1018,7 +1018,7 @@ if (
         // appointments, and scheduling prose shows only when the provider both
         // sees patients via appointments and is accepting new patients. ACF
         // returns "1"/"0"/"" here, so plain truthy checks match that block.
-        $resident = get_field('physician_resident', $provider_id);
+        $resident = uamswp_provider_is_resident($provider_id);
         $eligible_appt = $resident ? false : get_field('physician_eligible_appointments', $provider_id);
         $accept_new = get_field('physician_accepting_patients', $provider_id);
         $refer_req = get_field('physician_referral_required', $provider_id);
@@ -1400,6 +1400,20 @@ function uamswp_fad_post_set(string $key, mixed $value): void
 function uamswp_fad_str(mixed $value): string
 {
     return is_scalar($value) ? (string) $value : '';
+}
+
+/**
+ * Whether a provider is a resident: "Is the Provider a Resident?" is on, which is being deprecated, or
+ * "Is the Provider a Trainee?" is Resident.
+ *
+ * Every reader that treats a provider as a resident calls this rather than reading either field.
+ *
+ * @param  mixed  $post_id  Provider post ID, or false for the current post.
+ */
+function uamswp_provider_is_resident(mixed $post_id = false): bool
+{
+    return get_field('physician_resident', $post_id)
+        || get_field('physician_trainee_type', $post_id) === 'resident';
 }
 
 /**

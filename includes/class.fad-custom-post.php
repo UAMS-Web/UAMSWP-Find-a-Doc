@@ -3279,7 +3279,7 @@ function get_provider_meta($object)
 
     // Get resident values
 
-    $provider_resident = get_field('physician_resident', $postId);
+    $provider_resident = uamswp_provider_is_resident($postId);
     $provider_resident_title_name = 'Resident Physician';
 
     // Get clinical specialty and occupation title values

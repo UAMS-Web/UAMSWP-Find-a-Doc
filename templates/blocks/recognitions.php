@@ -70,7 +70,7 @@ if ($recognition_query->have_posts()) {
 
         // Get resident values
 
-        $resident = get_field('physician_resident', $id);
+        $resident = uamswp_provider_is_resident($id);
         $resident_title_name = 'Resident Physician';
 
         // Get clinical specialty and occupation title values

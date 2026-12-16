@@ -220,6 +220,20 @@ final class ProviderHelpersTest extends UnitTestCase
         $this->assertSame('Resident Physician', \uamswp_provider_occupation_title(5));
     }
 
+    public function test_a_resident_trainee_with_the_toggle_off_gets_the_fixed_title(): void
+    {
+        $this->provider(['physician_resident' => '0', 'physician_trainee_type' => 'resident', 'physician_title' => 7], [7 => (object) ['name' => 'Cardiology']]);
+
+        $this->assertSame('Resident Physician', \uamswp_provider_occupation_title(5));
+    }
+
+    public function test_a_fellow_keeps_the_specialty_title(): void
+    {
+        $this->provider(['physician_resident' => '0', 'physician_trainee_type' => 'fellow', 'physician_title' => 7], [7 => (object) ['name' => 'Cardiology']]);
+
+        $this->assertSame('Cardiology', \uamswp_provider_occupation_title(5));
+    }
+
     public function test_the_specialization_title_on_the_term_wins_over_its_name(): void
     {
         $this->provider(['physician_title' => '7'], [7 => (object) ['name' => 'Cardiology']], ['clinical_specialization_title' => 'Interventional Cardiologist']);
