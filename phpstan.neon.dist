@@ -62,6 +62,9 @@ parameters:
         DeadLinkItem: 'DeadLinkLink'
         DeadLinkCounts: 'array{links: int, records: int, dead_ids: int, done: int, skipped: int, failed: int}'
         DeadLinkRun: 'array{format: int, status: string, scanned_at: int, cursor: int, items: array<int, DeadLinkItem>, counts: DeadLinkCounts}'
+        # The Press Ganey rating payload the provider template reads, as PHPStan infers it where
+        # `templates/single-physicians/` parts receive it from the parent template.
+        PressGaneyRatingData: 'object{status: object{code: string}, data: object{entities: list<object{totalRatingCount: int, totalCommentCount: int, overallRating: object{value: float|int, questionRatings: list<object{name: string, responseCount: int, value: float|int}>}, comments: list<object{overallRating: object{value: float|int}, comment: string, mentionTime: string}>}>}}|null'
         GbpSyncItem: 'array{store_code: string, kind: string, silo: ?string, fields: array<string, mixed>, unresolved: array<int, string>, excluded?: bool, stored_name?: string, post_id?: int, location_id?: int, photos?: array<int, array{category: string, url: string}>, photos_sent?: array<int, string>, attributes?: array<string, bool>}'
 
     # Filled: the highest level the code passes today. Find it by running

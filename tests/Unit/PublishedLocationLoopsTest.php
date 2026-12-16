@@ -11,6 +11,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\TemplateSource;
+
 /**
  * Find each flag assignment inside a published-status check and say whether `break;` follows it.
  *
@@ -25,7 +27,7 @@ function published_loop_flags(string $source): array
 }
 
 test('each loop that looks for a published post leaves at the first match', function (string $template, array $flags): void {
-    $found = published_loop_flags((string) file_get_contents(UAMS_FAD_PATH.'templates/'.$template));
+    $found = published_loop_flags(TemplateSource::read(UAMS_FAD_PATH.'templates/'.$template));
 
     expect(array_column($found, 0))->toBe($flags)
         ->and(array_column($found, 1))->each->toBeTrue();

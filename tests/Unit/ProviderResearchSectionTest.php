@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace UamswpFindADoc\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use UamswpFindADoc\Tests\Support\TemplateSource;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
 /**
@@ -22,7 +23,7 @@ final class ProviderResearchSectionTest extends UnitTestCase
 {
     private function template(): string
     {
-        return (string) file_get_contents(dirname(__DIR__, 2).'/templates/single-physicians.php');
+        return TemplateSource::read(dirname(__DIR__, 2).'/templates/single-physicians.php');
     }
 
     /**

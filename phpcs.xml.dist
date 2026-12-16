@@ -125,7 +125,12 @@
         <exclude-pattern>*/templates/mychart-list-provider.php</exclude-pattern>
         <exclude-pattern>*/templates/single-condition.php</exclude-pattern>
         <exclude-pattern>*/templates/single-locations.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-physicians.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-physicians/academic-info.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-physicians/clinical-info.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-physicians/conditions-treatments-expertise.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-physicians/jump-links.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-physicians/locations-ratings-and-schema.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-physicians/research-info.php</exclude-pattern>
         <exclude-pattern>*/templates/single-treatment.php</exclude-pattern>
     </rule>
     <!-- Output printed without late escaping: ACF values and WordPress functions are echoed as they are. Clearing each file is tracked in #1650. -->

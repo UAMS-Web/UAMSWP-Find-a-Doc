@@ -8,6 +8,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\TemplateSource;
+
 require_once __DIR__.'/../Support/single-physician.php';
 
 test('the name variants of a physician with every part of the name', function (): void {
@@ -684,7 +686,7 @@ test('every section with content adds one jump link', function (): void {
 });
 
 test('the template holds no condition that can never be true', function (): void {
-    $source = (string) file_get_contents(UAMS_FAD_PATH.'templates/single-physicians.php');
+    $source = TemplateSource::read(UAMS_FAD_PATH.'templates/single-physicians.php');
 
     expect($source)->not->toContain('true == false');
 });

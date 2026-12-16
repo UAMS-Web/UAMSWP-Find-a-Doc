@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 use Brain\Monkey\Functions;
+use UamswpFindADoc\Tests\Support\TemplateSource;
 
 use function Brain\Monkey\Functions\when;
 
@@ -126,7 +127,7 @@ function template_sources(): array
     $sources = [];
 
     foreach (glob(dirname(__DIR__, 2).'/templates/*.php') ?: [] as $file) {
-        $sources[basename($file, '.php')] = (string) file_get_contents($file);
+        $sources[basename($file, '.php')] = TemplateSource::read($file);
     }
 
     return $sources;
