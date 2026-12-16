@@ -154,6 +154,51 @@ final class ProviderMetadataTest extends IntegrationTestCase
         ], $data['physician_academic_admin_role']);
     }
 
+    /**
+     * A fellow with a faculty appointment may have a clinical provider profile (UAMS-Web/aether-clinical#184), and the
+     * rule reads a row that holds both a title and a department. The provider carries the fellow designation as
+     * `physician_trainee_type`, and the appointment rows are served as `physician_faculty_appointment`.
+     */
+    public function test_a_fellow_with_a_faculty_appointment_serves_the_designation_and_the_row(): void
+    {
+        $provider = $this->createProvider();
+        $department = self::factory()->term->create(['taxonomy' => 'academic_department', 'name' => 'Medicine']);
+        $title = self::factory()->term->create(['taxonomy' => 'academic_title', 'name' => 'Assistant Professor']);
+
+        update_post_meta($provider, 'physician_trainee_type', 'fellow');
+        update_post_meta($provider, 'physician_academic_appointment', [['department' => $department, 'academic_title_tax' => $title]]);
+
+        $data = get_provider_meta(['id' => $provider]);
+
+        $this->assertSame('fellow', get_post_meta($provider, 'physician_trainee_type', true));
+        $this->assertSame([['department' => 'Medicine', 'title' => 'Assistant Professor']], $data['physician_faculty_appointment']);
+    }
+
+    public function test_a_fellow_without_a_faculty_appointment_serves_no_row(): void
+    {
+        $provider = $this->createProvider();
+
+        update_post_meta($provider, 'physician_trainee_type', 'fellow');
+
+        $data = get_provider_meta(['id' => $provider]);
+
+        $this->assertSame('fellow', get_post_meta($provider, 'physician_trainee_type', true));
+        $this->assertArrayNotHasKey('physician_faculty_appointment', $data);
+    }
+
+    public function test_a_row_missing_its_department_serves_an_empty_department_so_the_rule_can_refuse_it(): void
+    {
+        $provider = $this->createProvider();
+        $title = self::factory()->term->create(['taxonomy' => 'academic_title', 'name' => 'Assistant Professor']);
+
+        update_post_meta($provider, 'physician_trainee_type', 'fellow');
+        update_post_meta($provider, 'physician_academic_appointment', [['department' => 0, 'academic_title_tax' => $title]]);
+
+        $data = get_provider_meta(['id' => $provider]);
+
+        $this->assertSame([['department' => '', 'title' => 'Assistant Professor']], $data['physician_faculty_appointment']);
+    }
+
     /** @return array<string, array{int, string}> */
     public static function biographies(): array
     {
