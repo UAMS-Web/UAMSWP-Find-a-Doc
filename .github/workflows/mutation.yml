@@ -8,6 +8,9 @@ name: Mutation
 # on the changed files of every pull request, runs through the shared chain in `ci.yml`; this one stays for a
 # single file scored against named test files.
 #
+# The run mutates every line of the file, not only the lines the named tests reach, so its score is a closing
+# measurement: `--covered-only` would leave out what the tests miss and read 100% (#1633).
+#
 # The run prints the plain test run first and the mutation run after it, with the duration of each, so a
 # mutation phase that did not execute its child processes shows as a score of 100% with a duration far
 # below the test run. Read the ratio before trusting the score.
@@ -71,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           # shellcheck disable=SC2086
-          vendor/bin/pest $MUTATE_TESTS --mutate --covered-only --path="$MUTATE_PATH" | tee mutation.log
+          vendor/bin/pest $MUTATE_TESTS --mutate --path="$MUTATE_PATH" | tee mutation.log
           # The summary line lists only the outcomes that occurred, for example
           # "Mutations: 456 untested, 6 timeout, 889 tested", and the log carries color codes.
           sed -E 's/\x1b\[[0-9;]*m//g' mutation.log > mutation.plain.log

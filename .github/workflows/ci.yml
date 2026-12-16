@@ -9,9 +9,10 @@ name: CI
 # `composer test:unit` and the PHP 8.2 floor lint. It runs on Linux only. The mutation job is on (#1541): a pull
 # request and a push mutate the whole of each first-party PHP file they change (`mutate-paths`), and a manual run
 # and the weekly schedule mutate everything `composer mutate` covers, split across `mutate-shards` jobs under
-# `mutate-full-timeout-minutes`. Any survivor fails its own mutation job, and with it `CI`. `download-archive` is off
-# in the call because this repository runs that check from its own `download-archive.yml`. `phpcs` stays off: this
-# plugin has no PHPCS configuration. The chain's own header lists every input and default.
+# `mutate-full-timeout-minutes`. Any survivor fails its own mutation job, and with it `CI`. `download-archive` and
+# `guard` and `phpcs` are on in the call, so a failure of any of them fails `CI` (#1635, #1631, #1630). The `integration` job below is a plain
+# job beside the call: it needs a MySQL service and a WordPress download, which the chain does not run (#1629). The
+# chain's own header lists every input and default.
 #
 # `style-build` stays here, as this repository's own job: the golden CSS build has no
 # counterpart in the chain.
@@ -78,9 +79,19 @@ jobs:
       # `includes` and `templates` folders and the two root files. `includes/_unused` holds code nothing loads and no
       # test covers, so a git pathspec leaves it out of the selection.
       mutate-paths: includes templates uamswp-find-a-doc.php required-plugins.php :(exclude)includes/_unused
-      # The check scans only these directories, where the `@pest-mutate-ignore` annotations are. Without the input it
-      # scans whichever of `app`, `src` and `tests` exist, which here is `tests`, and audits none of them.
-      mutate-ignore-paths: includes templates admin
+      # The check scans exactly what `mutate-paths` mutates, so an annotation in one of the two root files is read too
+      # (#1632). Without the input it scans whichever of `app`, `src` and `tests` exist, which here is `tests`, and
+      # audits none of them.
+      mutate-ignore-paths: includes templates uamswp-find-a-doc.php required-plugins.php
+      # Fails when a GitHub download would carry anything but what the plugin runs. The repository has no
+      # `scripts/check-download-archive.mjs`, so the call names the synced skill's copy (#1635).
+      download-archive: true
+      download-archive-command: node .claude/skills/download-archive-check/check-download-archive.mjs
+      # Fails when `git ls-files` lists a file that looks like a secret or personal data (#1631).
+      guard: true
+      # The WordPress security sniffs (`composer test:phpcs`, configured in `phpcs.xml.dist`): output escaping, nonces,
+      # input sanitizing and prepared SQL, which Pint does not check (#1630).
+      phpcs: true
       global-test-symbols: false
       pest-command: composer test:unit
       floor-lint: true
@@ -92,6 +103,52 @@ jobs:
         echo "Files to lint: $count";
         if [ "$count" -lt 1 ]; then echo "::error::No PHP files found to lint"; exit 1; fi;
         find . -name '*.php' -not -path './vendor/*' -not -path './tests/*' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l > /dev/null
+  # The WordPress integration suite, `composer test:integration`: PHPUnit 9.6 booting WordPress through wp-phpunit
+  # against a MySQL database (#1629). It stays here as a plain job beside the call, as the chain does not run it. The
+  # single leg is a plain install; the multisite leg runs the same suite with `WP_MULTISITE=1`, because the production
+  # site is a multisite network. WordPress 7.1.5 is the version wp-phpunit in `tests/Integration/composer.json` matches.
+  integration:
+    name: Integration (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: single, multisite: '0' }
+          - { name: multisite, multisite: '1' }
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: uamswp_find_a_doc_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      WP_TESTS_ABSPATH: /tmp/wordpress
+      WP_TESTS_DB_HOST: 127.0.0.1
+      WP_MULTISITE: ${{ matrix.multisite }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      # The integration suite has its own Composer setup (PHPUnit 9.6, wp-phpunit, the polyfills).
+      - run: composer setup:integration
+
+      - name: Download WordPress
+        run: |
+          mkdir -p "$WP_TESTS_ABSPATH"
+          curl -fsSL "https://wordpress.org/wordpress-7.1.5.tar.gz" | tar -xz -C "$WP_TESTS_ABSPATH" --strip-components=1
+
+      - run: composer test:integration
+
   style-build:
     name: Style build (golden CSS)
     runs-on: ubuntu-latest
@@ -130,7 +187,7 @@ jobs:
   # every plain job above.
   ci:
     name: CI
-    needs: [checks, style-build]
+    needs: [checks, integration, style-build]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

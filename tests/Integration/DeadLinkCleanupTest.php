@@ -441,7 +441,7 @@ final class DeadLinkCleanupTest extends IntegrationTestCase
     {
         global $wpdb;
 
-        return $wpdb->get_results("SELECT post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE meta_key IN ('condition_physicians', 'treatment_procedure_locations', 'physician_locations') ORDER BY meta_id", ARRAY_A);
+        return $wpdb->get_results("SELECT post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE meta_key IN ('condition_physicians', 'treatment_procedure_locations', 'physician_locations') ORDER BY post_id, meta_key, meta_id", ARRAY_A);
     }
 }
 

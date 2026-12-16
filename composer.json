@@ -11,13 +11,15 @@
     "require-dev": {
         "brain/monkey": "^2.7",
         "cweagans/composer-patches": "^2.0",
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.2",
         "laravel/pint": "^1.32",
         "pestphp/pest": "^5.3",
         "php-stubs/wordpress-stubs": "6.8",
         "php-stubs/wp-cli-stubs": "^2.12",
         "phpstan/phpstan": "^2.2",
         "rector/rector": "^2.6",
-        "szepeviktor/phpstan-wordpress": "^2.0"
+        "szepeviktor/phpstan-wordpress": "^2.0",
+        "wp-coding-standards/wpcs": "^3.4"
     },
     "config": {
         "platform": {
@@ -27,7 +29,8 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "phpstan/extension-installer": true,
-            "cweagans/composer-patches": true
+            "cweagans/composer-patches": true,
+            "dealerdirect/phpcodesniffer-composer-installer": true
         }
     },
     "scripts": {
@@ -58,7 +61,8 @@
         "test:refactor": "rector --dry-run",
         "test:refactor:sweep": "rector --dry-run --clear-cache --config=rector-sweep.php",
         "pint": "pint",
-        "test:pint": "pint --test"
+        "test:pint": "pint --test",
+        "test:phpcs": "phpcs"
     },
     "scripts-descriptions": {
         "setup:integration": "Install the Integration suite's own Composer setup (PHPUnit 9.6, wp-phpunit, the polyfills).",
@@ -66,7 +70,8 @@
         "test:unit": "Run fresh-load wiring and callback tests in separate Pest processes, without WordPress or a database.",
         "test:wiring": "Pin content hooks in a fresh Pest process before any callbacks are loaded.",
         "mutate": "Run Pest mutation testing over the first-party PHP, naming the wiring test first and then the Unit suite, so the mutants score against the tests that cover them.",
-        "test:integration": "Run the PHPUnit 9.6 suite that boots WordPress through wp-phpunit against the test database."
+        "test:integration": "Run the PHPUnit 9.6 suite that boots WordPress through wp-phpunit against the test database.",
+        "test:phpcs": "Run the WordPress security sniffs (output escaping, nonces, input sanitizing, prepared SQL) over the first-party PHP."
     },
     "autoload-dev": {
         "psr-4": {

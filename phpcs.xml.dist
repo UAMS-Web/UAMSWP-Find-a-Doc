@@ -1,0 +1,218 @@
+<?xml version="1.0"?>
+<!--
+  Shared phpcs configuration for a WordPress repository that keeps WordPressCS
+  beside Pint (UAMS-Web/uams-claude-skills#10). Only the security sniffs are
+  enabled: output escaping, nonce verification, input validation and
+  sanitization, safe redirects, prepared SQL. Pint has no equivalent of these.
+
+  Every formatting sniff is left out so phpcs and Pint do not fight: formatting
+  is Pint's, with the `laravel` preset. Do not add `WordPress`, `WordPress-Core`
+  or `WordPress-Extra` back, and do not run `phpcbf`.
+
+  Development dependencies (composer require, as development dependencies):
+  `wp-coding-standards/wpcs` and `dealerdirect/phpcodesniffer-composer-installer`,
+  with `dealerdirect/phpcodesniffer-composer-installer: true` under
+  `config.allow-plugins` in composer.json.
+
+  Copy to the repository root as `phpcs.xml.dist` and fill in every PLACEHOLDER.
+-->
+<ruleset name="UAMS-Web WordPress security sniffs">
+    <description>WordPressCS security sniffs only; formatting belongs to Pint.</description>
+
+    <!-- PLACEHOLDER: the directories and files holding first-party PHP. In a
+         fork of a vendor plugin, only the paths that hold our modifications. -->
+    <file>includes</file>
+    <file>templates</file>
+    <file>uamswp-find-a-doc.php</file>
+    <file>required-plugins.php</file>
+    <exclude-pattern>vendor/*</exclude-pattern>
+    <exclude-pattern>node_modules/*</exclude-pattern>
+    <exclude-pattern>tests/*</exclude-pattern>
+    <!-- Code nothing loads and no test covers; `ci.yml` leaves it out of the mutation paths too. -->
+    <exclude-pattern>*/includes/_unused/*</exclude-pattern>
+    <!-- The agent folders the shared-skills sync writes: their CLI scripts are
+         not plugin code, and the escaping sniffs fail on them. Anchored to the
+         folder being checked (type="relative" and ^) because phpcs otherwise
+         matches a pattern anywhere in a file's absolute path, and a checkout
+         under .claude/worktrees/ then excludes every file and passes on nothing
+         (UAMS-Web/uams-claude-skills#1078). -->
+    <exclude-pattern type="relative">^\.claude/*</exclude-pattern>
+    <exclude-pattern type="relative">^\.agents/*</exclude-pattern>
+    <exclude-pattern type="relative">^\.cursor/*</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+    <arg value="sp"/>
+
+    <!-- The whole WordPress.Security category: EscapeOutput, NonceVerification,
+         ValidatedSanitizedInput, SafeRedirect, PluginMenuSlug. -->
+    <rule ref="WordPress.Security"/>
+
+    <!-- SQL injection: `$wpdb` queries use `prepare()` with correct placeholders. -->
+    <rule ref="WordPress.DB.PreparedSQL"/>
+    <rule ref="WordPress.DB.PreparedSQLPlaceholders"/>
+
+    <!-- Findings the plugin already had when the sniffs were turned on (#1630): 944 in 54 files. Each rule below
+         keeps one sniff out of the files that already carry it, so a new file gets every sniff and a listed file
+         keeps the gap for that sniff alone. Clearing the list is tracked in #1650. -->
+    <!-- A query built from values the code controls, not prepared. Tracked in #1650. -->
+    <rule ref="WordPress.DB.PreparedSQL.InterpolatedNotPrepared">
+        <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-editor-groups.php</exclude-pattern>
+    </rule>
+    <!-- A query built from values the code controls, not prepared. Tracked in #1650. -->
+    <rule ref="WordPress.DB.PreparedSQL.NotPrepared">
+        <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-delete-cleanup.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
+    </rule>
+    <!-- A query built from values the code controls, not prepared. Tracked in #1650. -->
+    <rule ref="WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber">
+        <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
+    </rule>
+    <!-- A query built from values the code controls, not prepared. Tracked in #1650. -->
+    <rule ref="WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare">
+        <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
+    </rule>
+    <!-- Output printed without late escaping: ACF values and WordPress functions are echoed as they are. Clearing each file is tracked in #1650. -->
+    <rule ref="WordPress.Security.EscapeOutput.ExceptionNotEscaped">
+        <exclude-pattern>*/includes/class.fad-gbp-client.php</exclude-pattern>
+    </rule>
+    <!-- Output printed without late escaping: ACF values and WordPress functions are echoed as they are. Clearing each file is tracked in #1650. -->
+    <rule ref="WordPress.Security.EscapeOutput.OutputNotEscaped">
+        <exclude-pattern>*/includes/class.fad-acf-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-expertise-attributes-meta-box.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-fwp-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-settings.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-single-clinical-resource.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-single-expertise.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-template-helpers.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-clinical-resource.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-condition.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-expertise.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-locations.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-physicians.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-treatments.php</exclude-pattern>
+        <exclude-pattern>*/templates/blocks/appointment-provider.php</exclude-pattern>
+        <exclude-pattern>*/templates/blocks/appointment.php</exclude-pattern>
+        <exclude-pattern>*/templates/blocks/clinical-resources.php</exclude-pattern>
+        <exclude-pattern>*/templates/blocks/clinical-trials.php</exclude-pattern>
+        <exclude-pattern>*/templates/blocks/locations-phone.php</exclude-pattern>
+        <exclude-pattern>*/templates/blocks/locations.php</exclude-pattern>
+        <exclude-pattern>*/templates/blocks/providers.php</exclude-pattern>
+        <exclude-pattern>*/templates/blocks/recognitions.php</exclude-pattern>
+        <exclude-pattern>*/templates/doximity-list.php</exclude-pattern>
+        <exclude-pattern>*/templates/fwp/_physician-loop-mb.php</exclude-pattern>
+        <exclude-pattern>*/templates/fwp/location-list.php</exclude-pattern>
+        <exclude-pattern>*/templates/fwp/physician-loop.php</exclude-pattern>
+        <exclude-pattern>*/templates/loops/conditions-cpt-loop.php</exclude-pattern>
+        <exclude-pattern>*/templates/loops/expertise-card.php</exclude-pattern>
+        <exclude-pattern>*/templates/loops/location-card.php</exclude-pattern>
+        <exclude-pattern>*/templates/loops/physician-card.php</exclude-pattern>
+        <exclude-pattern>*/templates/loops/resource-card.php</exclude-pattern>
+        <exclude-pattern>*/templates/loops/resource-list-item.php</exclude-pattern>
+        <exclude-pattern>*/templates/loops/treatments-cpt-loop.php</exclude-pattern>
+        <exclude-pattern>*/templates/mychart-list-provider.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-condition.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-locations.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-physicians.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-treatment.php</exclude-pattern>
+    </rule>
+    <!-- Output printed without late escaping: ACF values and WordPress functions are echoed as they are. Clearing each file is tracked in #1650. -->
+    <rule ref="WordPress.Security.EscapeOutput.UnsafePrintingFunction">
+        <exclude-pattern>*/includes/class.fad-expertise-attributes-meta-box.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
+        <exclude-pattern>*/templates/fwp/_physician-loop-mb.php</exclude-pattern>
+        <exclude-pattern>*/templates/fwp/clinical-resource-loop.php</exclude-pattern>
+        <exclude-pattern>*/templates/fwp/expertise-loop.php</exclude-pattern>
+        <exclude-pattern>*/templates/fwp/location-list.php</exclude-pattern>
+        <exclude-pattern>*/templates/fwp/location-loop.php</exclude-pattern>
+        <exclude-pattern>*/templates/fwp/physician-loop.php</exclude-pattern>
+    </rule>
+    <!-- Request input read without a nonce check, in front-end filters and admin handlers. Tracked in #1650. -->
+    <rule ref="WordPress.Security.NonceVerification.Missing">
+        <exclude-pattern>*/includes/class.fad-acf-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
+    </rule>
+    <!-- Request input read without a nonce check, in front-end filters and admin handlers. Tracked in #1650. -->
+    <rule ref="WordPress.Security.NonceVerification.Recommended">
+        <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-single-expertise.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-condition.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-locations.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-physicians.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-treatments.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-condition.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-treatment.php</exclude-pattern>
+    </rule>
+    <!-- wp_redirect() to a URL the plugin builds. Tracked in #1650. -->
+    <rule ref="WordPress.Security.SafeRedirect.wp_redirect_wp_redirect">
+        <exclude-pattern>*/includes/class.fad-templates.php</exclude-pattern>
+    </rule>
+    <!-- Request input read without sanitizing, unslashing or an isset check. Tracked in #1650. -->
+    <rule ref="WordPress.Security.ValidatedSanitizedInput.InputNotSanitized">
+        <exclude-pattern>*/includes/class.fad-acf-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-editor-groups.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-expertise-attributes-meta-box.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-single-expertise.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-condition.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-treatments.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-condition.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-treatment.php</exclude-pattern>
+    </rule>
+    <!-- Request input read without sanitizing, unslashing or an isset check. Tracked in #1650. -->
+    <rule ref="WordPress.Security.ValidatedSanitizedInput.InputNotValidated">
+        <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
+    </rule>
+    <!-- Request input read without sanitizing, unslashing or an isset check. Tracked in #1650. -->
+    <rule ref="WordPress.Security.ValidatedSanitizedInput.MissingUnslash">
+        <exclude-pattern>*/includes/class.fad-acf-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-editor-groups.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-expertise-attributes-meta-box.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-single-expertise.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-condition.php</exclude-pattern>
+        <exclude-pattern>*/templates/archive-treatments.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-condition.php</exclude-pattern>
+        <exclude-pattern>*/templates/single-treatment.php</exclude-pattern>
+    </rule>
+
+    <!-- Optional: capability checks name real capabilities. Keep when the
+         repository already runs it; list its custom capabilities here, as
+         uamswp-mcp does. -->
+    <!--
+    <rule ref="WordPress.WP.Capabilities">
+        <properties>
+            <property name="custom_capabilities" type="array">
+                <element value="edit_my_things"/>
+            </property>
+        </properties>
+    </rule>
+    -->
+
+    <!-- PLACEHOLDER: the lowest WordPress version the repository supports; the
+         security sniffs use it to know which core functions exist. -->
+    <config name="minimum_supported_wp_version" value="6.8"/>
+</ruleset>
