@@ -381,6 +381,8 @@ function uamswp_fad_editor_group_admin_list_where($where, $query)
     }
 
     $ids = array_map(uamswp_fad_int(...), (array) $tt_ids);
+    // implode() reads only the values, so the first key of the filled list makes no difference.
+    // @pest-mutate-ignore: DecrementInteger,IncrementInteger
     $placeholders = implode(',', array_fill(0, count($ids), '%d'));
 
     // $placeholders is a list of %d, one per term taxonomy ID, and the IDs are passed to prepare() after the user ID.
