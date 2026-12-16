@@ -24,6 +24,11 @@ final class PluginLoadTest extends IntegrationTestCase
         return dirname(__DIR__, 2);
     }
 
+    public function test_scratch_deliberate_failure(): void
+    {
+        $this->assertTrue(false, 'deliberate failure for the CI aggregate check');
+    }
+
     public function test_the_path_constant_is_the_plugin_folder_with_a_trailing_slash(): void
     {
         $this->assertSame(wp_normalize_path($this->pluginRoot()).'/', wp_normalize_path(UAMS_FAD_PATH));
