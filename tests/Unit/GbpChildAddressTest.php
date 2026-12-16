@@ -103,7 +103,7 @@ final class GbpChildAddressTest extends UnitTestCase
 
     public function test_the_provider_table_shortens_every_location_name_in_the_address_lines(): void
     {
-        $source = (string) file_get_contents(dirname(__DIR__, 2).'/includes/class.fad-gmb-settings-page.php');
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/includes/class.fad-gmb-provider-table.php');
 
         $start = strpos($source, 'function uamswp_fad_gmb_provider_table(');
         $end = strpos($source, "\nfunction ", $start + 1);

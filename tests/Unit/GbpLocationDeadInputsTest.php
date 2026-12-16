@@ -96,7 +96,7 @@ final class GbpLocationDeadInputsTest extends UnitTestCase
 
     public function test_the_telemedicine_input_that_drives_the_public_pages_is_kept(): void
     {
-        $source = (string) file_get_contents($this->root().'/includes/class.fad-gmb-settings-page.php');
+        $source = (string) file_get_contents($this->root().'/includes/class.fad-gmb-location-table.php');
 
         $this->assertStringContainsString("location_hours_group)['location_telemed_query']", $source);
     }

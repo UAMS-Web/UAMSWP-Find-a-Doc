@@ -26,7 +26,7 @@ final class LocationAddressCallSitesTest extends TestCase
             'single provider page' => ['templates/single-physicians.php', 'uamswp_location_address_2('],
             'location card' => ['templates/loops/location-card.php', 'uamswp_location_address_2('],
             'Doximity list' => ['templates/doximity-list.php', 'uamswp_location_address_2('],
-            'GMB location export' => ['includes/class.fad-gmb-settings-page.php', 'uamswp_location_address_parts('],
+            'GMB location export' => ['includes/class.fad-gmb-location-table.php', 'uamswp_location_address_parts('],
         ];
     }
 
@@ -46,7 +46,11 @@ final class LocationAddressCallSitesTest extends TestCase
             'single provider page' => ['templates/single-physicians.php', 'location'],
             'location card' => ['templates/loops/location-card.php', 'location'],
             'Doximity list' => ['templates/doximity-list.php', 'primary_appointment'],
-            'GMB export' => ['includes/class.fad-gmb-settings-page.php', 'location'],
+            'GMB export page' => ['includes/class.fad-gmb-settings-page.php', 'location'],
+            'GMB Doximity export' => ['includes/class.fad-gmb-doximity-export.php', 'location'],
+            'GMB provider table' => ['includes/class.fad-gmb-provider-table.php', 'location'],
+            'GMB location table' => ['includes/class.fad-gmb-location-table.php', 'location'],
+            'GMB MyChart export' => ['includes/class.fad-gmb-mychart-export.php', 'location'],
         ];
     }
 

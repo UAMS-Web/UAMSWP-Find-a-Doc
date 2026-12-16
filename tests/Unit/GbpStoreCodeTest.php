@@ -19,7 +19,7 @@ final class GbpStoreCodeTest extends UnitTestCase
 {
     private function builder_source(string $function): string
     {
-        $source = (string) file_get_contents(dirname(__DIR__, 2).'/includes/class.fad-gmb-settings-page.php');
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/includes/class.fad-gmb-'.(str_contains($function, 'location') ? 'location' : 'provider').'-table.php');
 
         $start = strpos($source, 'function '.$function.'(');
         $this->assertNotFalse($start, "{$function} exists");

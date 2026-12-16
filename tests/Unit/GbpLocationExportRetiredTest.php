@@ -47,7 +47,10 @@ final class GbpLocationExportRetiredTest extends UnitTestCase
 
     public function test_the_doximity_and_mychart_exports_and_both_table_builders_remain(): void
     {
-        $source = (string) file_get_contents($this->root().'/includes/class.fad-gmb-settings-page.php');
+        $source = implode("\n", array_map(
+            static fn (string $file): string => (string) file_get_contents($this->root().'/includes/class.fad-gmb-'.$file.'.php'),
+            ['settings-page', 'doximity-export', 'provider-table', 'location-table', 'mychart-export']
+        ));
 
         foreach (['doximity_csv_export', 'mychart_csv_export', 'uamswp_fad_gmb_provider_table', 'uamswp_fad_gmb_location_table'] as $kept) {
             $this->assertStringContainsString('function '.$kept.'(', $source, $kept.' should still exist');

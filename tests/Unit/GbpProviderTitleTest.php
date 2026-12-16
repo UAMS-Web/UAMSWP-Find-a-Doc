@@ -17,7 +17,7 @@ final class GbpProviderTitleTest extends UnitTestCase
 
     private function provider_table_source(): string
     {
-        $source = (string) file_get_contents(dirname(__DIR__, 2).'/includes/class.fad-gmb-settings-page.php');
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/includes/class.fad-gmb-provider-table.php');
 
         $start = strpos($source, 'function uamswp_fad_gmb_provider_table(');
         $this->assertNotFalse($start, 'the provider table builder exists');

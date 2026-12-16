@@ -36,6 +36,10 @@ function files(): array
         'class.fad-settings-pages.php',
         'class.fad-acf-blocks.php',
         'class.fad-gmb-settings-page.php',
+        'class.fad-gmb-doximity-export.php', // CSV export: U.S. News Doctor Finder and Doximity provider list
+        'class.fad-gmb-provider-table.php', // Google Business Profile provider table
+        'class.fad-gmb-location-table.php', // Google Business Profile location table
+        'class.fad-gmb-mychart-export.php', // CSV export: MyChart provider list
         'class.fad-editor-groups.php', // Editor groups: who may edit which providers and locations
         'class.fad-edit-flow-status.php', // Edit Flow: status dropdown on published providers and locations
         'class.fad-gbp-logic.php', // Business Profile sync: field mapping, diff, silos
