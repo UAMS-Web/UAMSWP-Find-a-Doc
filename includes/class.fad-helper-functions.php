@@ -1412,7 +1412,7 @@ function uamswp_fad_str(mixed $value): string
  */
 function uamswp_provider_is_resident(mixed $post_id = false): bool
 {
-    return (bool) get_field('physician_resident', $post_id)
+    return get_field('physician_resident', $post_id)
         || get_field('physician_trainee_type', $post_id) === 'resident';
 }
 
