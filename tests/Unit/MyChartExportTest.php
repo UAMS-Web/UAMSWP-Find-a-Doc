@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The rows the MyChart export in includes/class.fad-gmb-settings-page.php writes, pinned as the code builds them
+ * The rows the MyChart export in includes/class.fad-gmb-mychart-export.php writes, pinned as the code builds them
  * today.
  *
  * Every published provider who is not a resident is written with the SER ID, the name, the tagged profile

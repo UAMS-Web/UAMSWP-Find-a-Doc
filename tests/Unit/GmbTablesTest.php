@@ -1,7 +1,8 @@
 <?php
 
 /**
- * The Google Business Profile provider and location tables built in includes/class.fad-gmb-settings-page.php:
+ * The Google Business Profile provider and location tables built in includes/class.fad-gmb-provider-table.php and
+ * includes/class.fad-gmb-location-table.php:
  * the header row, which providers and locations get a row, and what each column holds. The CSV export and the
  * Business Profile sync both read these tables, so a changed column shows up in both.
  */

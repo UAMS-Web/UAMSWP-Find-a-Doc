@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Loader and world builder for the tests of includes/class.fad-gmb-settings-page.php.
+ * Loader and world builder for the tests of includes/class.fad-gmb-settings-page.php and the export and table files split from it.
  *
  * The file registers one hook as it loads, so it is loaded once from the first test that asks for it, with
  * add_action() stubbed. The table builders read posts, fields, terms and a WP_Query; gmb_world() stubs all
@@ -41,6 +41,10 @@ function uamswp_test_gmb_page(): void
     });
 
     require_once UAMS_FAD_PATH.'includes/class.fad-gmb-settings-page.php';
+    require_once UAMS_FAD_PATH.'includes/class.fad-gmb-doximity-export.php';
+    require_once UAMS_FAD_PATH.'includes/class.fad-gmb-provider-table.php';
+    require_once UAMS_FAD_PATH.'includes/class.fad-gmb-location-table.php';
+    require_once UAMS_FAD_PATH.'includes/class.fad-gmb-mychart-export.php';
 
     // Whichever test loads the file first is the one a mutation run credits with the hook the file adds as it
     // loads, so the load itself fails when that hook is missing. GmbExportHooksTest pins the hook exactly.

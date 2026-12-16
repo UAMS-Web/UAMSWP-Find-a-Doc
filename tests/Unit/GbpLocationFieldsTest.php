@@ -66,7 +66,7 @@ final class GbpLocationFieldsTest extends UnitTestCase
 
     public function test_the_location_export_no_longer_compares_the_exclusion_flag_to_a_boolean(): void
     {
-        $source = (string) file_get_contents(dirname(__DIR__, 2).'/includes/class.fad-gmb-settings-page.php');
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/includes/class.fad-gmb-location-table.php');
 
         $this->assertStringNotContainsString('$location_gmb_exclude !== true', $source);
         $this->assertStringContainsString('UAMSWP_FAD_GBP_Logic::is_yes($location_gmb_exclude)', $source);
@@ -74,10 +74,11 @@ final class GbpLocationFieldsTest extends UnitTestCase
 
     public function test_an_excluded_location_adds_no_row_to_the_table(): void
     {
-        $source = (string) file_get_contents(dirname(__DIR__, 2).'/includes/class.fad-gmb-settings-page.php');
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/includes/class.fad-gmb-location-table.php');
         $start = strpos($source, 'function uamswp_fad_gmb_location_table(');
         $body = substr($source, (int) $start);
-        $body = substr($body, 0, (int) strpos($body, "\nfunction ", 10));
+        $next = strpos($body, "\nfunction ", 10);
+        $body = $next === false ? $body : substr($body, 0, $next);
 
         $this->assertNotFalse($start);
         $this->assertStringContainsString('$row = [];', $body);

@@ -62,7 +62,8 @@ final class PluginLoadTest extends IntegrationTestCase
             'class.fad-settings.php', 'class.fad-templates.php', 'class.fad-acf-functions.php',
             'class.fad-alpha-version-notice.php', 'class.fad-delete-cleanup.php',
             'class.fad-dead-link-cleanup.php', 'class.fad-fwp-functions.php', 'class.fad-functions.php', 'class.fad-settings-pages.php',
-            'class.fad-acf-blocks.php', 'class.fad-gmb-settings-page.php', 'class.fad-editor-groups.php', 'class.fad-edit-flow-status.php',
+            'class.fad-acf-blocks.php', 'class.fad-gmb-settings-page.php', 'class.fad-gmb-doximity-export.php',
+            'class.fad-gmb-provider-table.php', 'class.fad-gmb-location-table.php', 'class.fad-gmb-mychart-export.php', 'class.fad-editor-groups.php', 'class.fad-edit-flow-status.php',
             'class.fad-gbp-logic.php', 'class.fad-gbp-client.php', 'class.fad-gbp-sync.php', 'class.fad-gbp-runtime.php',
             'class.fad-gbp-settings.php', 'class.fad-gbp-cli.php', 'class.fad-gbp-dashboard.php', 'class.fad-gbp-orphans.php',
         ];

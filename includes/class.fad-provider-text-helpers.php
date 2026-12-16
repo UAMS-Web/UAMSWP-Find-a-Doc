@@ -42,7 +42,7 @@ if (
  *
  * Extracted verbatim from templates/single-physicians.php, which is the canonical
  * runtime construction of these values. The GMB call site
- * (includes/class.fad-gmb-settings-page.php)
+ * (includes/class.fad-gmb-provider-table.php)
  * builds superficially similar strings from different sources -- it uses the
  * raw clinical_title term name rather than the term's
  * clinical_specialization_title override, and it has no resident special case

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The rows the Doximity export in includes/class.fad-gmb-settings-page.php writes, pinned as the code builds them
+ * The rows the Doximity export in includes/class.fad-gmb-doximity-export.php writes, pinned as the code builds them
  * today: who qualifies, and what each of the fifteen columns holds.
  *
  * A provider qualifies with an NPI that is neither empty nor zero, a first degree that is M.D., D.O., CNP or
