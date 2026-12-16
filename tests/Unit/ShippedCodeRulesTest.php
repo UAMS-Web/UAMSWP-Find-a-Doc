@@ -123,7 +123,7 @@ final class ShippedCodeRulesTest extends UnitTestCase
         $this->assertSame([['line' => 2, 'name' => 'wp_remote_request'], ['line' => 3, 'name' => 'add_action']], $planted);
 
         // A real file that is full of WordPress calls: the finder must report some.
-        $helpers = SourceCalls::in((string) file_get_contents($this->root().'/includes/class.fad-helper-functions.php'), $functions);
+        $helpers = SourceCalls::in((string) file_get_contents($this->root().'/includes/class.fad-provider-text-helpers.php'), $functions);
         $this->assertContains('esc_html', array_column($helpers, 'name'));
         $this->assertGreaterThan(10, count($helpers));
     }

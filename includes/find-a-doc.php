@@ -17,6 +17,8 @@ function files(): array
         'class.fad-physicians.php',
         'class.fad-custom-post.php',
         'class.fad-helper-functions.php',
+        'class.fad-date-functions.php', // AP Style date and time formatting
+        'class.fad-provider-text-helpers.php', // Provider name, occupation title, pronoun and spotlight text
         'class.fad-post-types.php', // Post types (loaded by class.fad-custom-post.php)
         'class.fad-taxonomies-clinical.php', // Taxonomy hook list and clinical taxonomies (loaded by class.fad-custom-post.php)
         'class.fad-taxonomies-academic.php', // Academic taxonomies (loaded by class.fad-custom-post.php)
