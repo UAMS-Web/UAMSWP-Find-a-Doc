@@ -102,10 +102,11 @@ and 2 when it could not answer (a control failed, or a file is not JSON). The sh
 as the `patches-registered` job whenever `composer.lock` locks a `uams-web/patches-*` package, with
 no `local-ci.json` entry; `"registeredPatches": false` in `local-ci.json` turns that off
 (UAMS-Web/uams-claude-skills#768, UAMS-Web/uams-claude-skills#770). In Actions, the
-`synced-checks.yml` workflow the sync writes into a `statamic-package` repository runs it on every
-pull request (UAMS-Web/uams-claude-skills#1060). The shared reusable chain also runs it, as a step of
-its `synced-files` job, for a caller whose pin carries that step (UAMS-Web/uams-claude-skills#1064).
-A repository with none of the three runs it only where it carries a step of its own.
+shared reusable chain runs it, as a step of its `synced-files` job, for a caller whose pin carries that
+step (UAMS-Web/uams-claude-skills#1064). The `synced-checks.yml` workflow that once ran it separately
+(UAMS-Web/uams-claude-skills#1060) is retired, and the sync deletes an unedited copy from each target
+(UAMS-Web/uams-claude-skills#1253). A repository with neither the local runner nor the chain runs it only
+where it carries a step of its own.
 
 ---
 
@@ -239,8 +240,8 @@ a package's alike, because the package is not on Packagist. Composer reads `repo
 the root project, so an entry in a dependency's `composer.json` is ignored, and a package
 consumer's own consumers do not inherit its entry. They need none: the patch package sits in that
 package's `require-dev` and never reaches them. Add the entry with
-`composer config repositories.patches-<package> vcs https://github.com/UAMS-Web/patches-<package>.git`,
-which (Composer 2.11.1) writes:
+`composer config repositories.patches-<package> '{"type": "vcs", "url": "https://github.com/UAMS-Web/patches-<package>.git", "no-api": true}'`,
+which writes:
 
 ```json
 {
@@ -248,7 +249,8 @@ which (Composer 2.11.1) writes:
         {
             "name": "patches-pest-plugin-mutate",
             "type": "vcs",
-            "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git"
+            "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git",
+            "no-api": true
         }
     ]
 }
@@ -256,6 +258,17 @@ which (Composer 2.11.1) writes:
 
 Where `repositories` is already present,
 add the entry beside the others.
+
+**Set `no-api` on every `patches-*` entry**, as the command above does. `composer config` takes no
+sub-key under `repositories.<name>` (`repositories.patches-<package>.no-api true` is refused and
+changes nothing; measured on Composer 2.11.2 and 2.11.3), so the whole entry is passed as one JSON
+value, and running it again replaces the entry rather than adding a second. Without `no-api` the
+`vcs` driver reads each repository through `api.github.com`, one request per tag, branch and
+commit it meets, and a CI job that resolves spends the run's `GITHUB_TOKEN` budget on them. Measured
+on `UAMS-Web/aether-people` (`UAMS-Web/uams-claude-skills#1242`), one cold `composer update` over
+three entries made 305 requests, and the same command with `no-api` made 0, reading the public
+repositories over git instead, with the same result. The packages are public, so the git transport
+needs no credential.
 
 The cost of the package form is a list kept in step: when a release adds or retires a patch, a
 package consumer edits its `patches.json` entries in the change that adopts the release, keeping
@@ -271,7 +284,7 @@ steps that follow are the first adoption, and the manual form of what that scrip
    `patches.json`, and their files under `patches/`. A patch only this repository carries stays.
 2. **Add the `vcs` entry before the require** (*How a consumer requires it*), or Composer looks for
    the package on Packagist:
-   `composer config repositories.patches-pest-plugin-mutate vcs https://github.com/UAMS-Web/patches-pest-plugin-mutate.git`.
+   `composer config repositories.patches-pest-plugin-mutate '{"type": "vcs", "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git", "no-api": true}'`.
 3. **Require the package with plugins off**, so the first resolution cannot run before the files
    exist: `composer require --no-plugins uams-web/patches-pest-plugin-mutate:^1.0` for a patch to
    production code in an application, with `--dev` added in a package or for a patch to a

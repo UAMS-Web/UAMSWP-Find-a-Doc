@@ -40,7 +40,7 @@ Where the repository runs the shared `local-ci` runner, its `local-ci.json` shou
 
 A repository that runs GitHub Actions carries the same check as a `synced-files` job in `.github/workflows/ci.yml`, beside the quality jobs; the `code-quality` skill's `templates/ci-reusable.yml`, which `templates/ci.yml` calls, has it. The two are the same command, so a repository on the runner and Actions together keeps both.
 
-The `synced-checks.yml` the sync writes into a `statamic-package` target does not run this check: the shared chain does. A `statamic-package` target whose `ci.yml` does not call the chain has no synced-files check in Actions until it does, or carries the job itself.
+The shared chain runs this check. The `synced-checks.yml` the sync once wrote into a `statamic-package` target is retired (UAMS-Web/uams-claude-skills#1253) and no longer shipped, so a `statamic-package` target whose `ci.yml` does not call the chain has no synced-files check in Actions until it does, or carries the job itself.
 
 | Exit | Meaning |
 |------|---------|
