@@ -63,17 +63,17 @@ jobs:
       mutate: true
       mutate-shards: 8
       mutate-full-timeout-minutes: 345
-      # A pull request or a push mutates the whole of each changed file in one job. The default of 45 minutes was
+      # A pull request or a push mutates the whole of each changed file, split across `mutate-shards` jobs. The
+      # default of 45 minutes was
       # too short for two large files (a change to `class.fad-gbp-runtime.php` and `class.fad-gbp-logic.php` took
       # about 44 minutes and was then cancelled), and `class.fad-custom-post.php` alone is 83 minutes of mutation
       # time. Three Business Profile files together (2,831 mutations) ran the whole 120 minutes and were cancelled
       # (#1571), so the limit is set to 300, under the 360 a hosted job may run.
       mutate-timeout-minutes: 300
-      # Run the mutants of a pull request's changed files concurrently on the runner's CPUs (#1653). The chain splits
-      # only a scheduled or manual full pass across `mutate-shards` jobs; a pull request or a push mutates its changed
-      # files in one job whatever that count is, so the mutants inside that job are what can run in parallel. The
-      # patched `pest-plugin-mutate` that `composer.json` requires carries the parallel runner's scoring fixes.
-      mutate-parallel: true
+      # `mutate-parallel` stays off: it adds `--parallel`, and paratest then rejects the two test paths that the
+      # `composer mutate` script passes after its own options ("Too many arguments, expected arguments path"), so
+      # every mutation job fails before it mutates anything (#1653). A pull request's changed files are split across
+      # `mutate-shards` jobs by `uams-ci-workflows` v0.30.0, so the shards alone are what shorten the run.
       # The first-party PHP the `mutate` job selects changed files from, and that `composer mutate` mutates: the
       # `includes` and `templates` folders and the two root files. `includes/_unused` holds code nothing loads and no
       # test covers, so a git pathspec leaves it out of the selection.
