@@ -1,61 +1,61 @@
 {
     "findings": [
         {
-            "path": "includes/class.fad-custom-post.php",
+            "path": "includes/class.fad-rest-provider.php",
             "marker": "// @pest-mutate-ignore: EmptyStringToNotEmpty",
             "finding": "removes NO mutant",
             "detail": "EmptyStringToNotEmpty=0"
         },
         {
-            "path": "includes/class.fad-custom-post.php",
+            "path": "includes/class.fad-rest-provider.php",
             "marker": "// @pest-mutate-ignore: EmptyStringToNotEmpty",
             "finding": "removes NO mutant",
             "detail": "EmptyStringToNotEmpty=0"
         },
         {
-            "path": "includes/class.fad-custom-post.php",
+            "path": "includes/class.fad-rest-provider.php",
             "marker": "// @pest-mutate-ignore: EmptyStringToNotEmpty",
             "finding": "removes NO mutant",
             "detail": "EmptyStringToNotEmpty=0"
         },
         {
-            "path": "includes/class.fad-custom-post.php",
+            "path": "includes/class.fad-rest-provider.php",
             "marker": "// @pest-mutate-ignore: DecrementInteger,IncrementInteger",
             "finding": "removes NO mutant",
             "detail": "DecrementInteger=0, IncrementInteger=0"
         },
         {
-            "path": "includes/class.fad-custom-post.php",
+            "path": "includes/class.fad-rest-provider.php",
             "marker": "// @pest-mutate-ignore: PostIncrementToPostDecrement",
             "finding": "removes NO mutant",
             "detail": "PostIncrementToPostDecrement=0"
         },
         {
-            "path": "includes/class.fad-custom-post.php",
+            "path": "includes/class.fad-rest-location.php",
             "marker": "// @pest-mutate-ignore: BooleanAndToBooleanOr",
             "finding": "removes NO mutant",
             "detail": "BooleanAndToBooleanOr=0"
         },
         {
-            "path": "includes/class.fad-custom-post.php",
+            "path": "includes/class.fad-rest-location.php",
             "marker": "// @pest-mutate-ignore: BooleanAndToBooleanOr",
             "finding": "removes NO mutant",
             "detail": "BooleanAndToBooleanOr=0"
         },
         {
-            "path": "includes/class.fad-custom-post.php",
+            "path": "includes/class.fad-rest-location.php",
             "marker": "// @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides",
             "finding": "removes NO mutant",
             "detail": "ConcatRemoveLeft=0, ConcatRemoveRight=0, ConcatSwitchSides=0"
         },
         {
-            "path": "includes/class.fad-custom-post.php",
+            "path": "includes/class.fad-rest-location.php",
             "marker": "// @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides",
             "finding": "removes NO mutant",
             "detail": "ConcatRemoveLeft=0, ConcatRemoveRight=0, ConcatSwitchSides=0"
         },
         {
-            "path": "includes/class.fad-custom-post.php",
+            "path": "includes/class.fad-rest-location.php",
             "marker": "// @pest-mutate-ignore: TrueToFalse",
             "finding": "removes NO mutant",
             "detail": "TrueToFalse=0"
