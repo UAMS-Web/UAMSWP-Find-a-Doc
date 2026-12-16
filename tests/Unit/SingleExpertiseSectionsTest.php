@@ -216,6 +216,16 @@ test('a region remembered in the cookie runs the provider query for it without s
         ->not->toContain('<script');
 });
 
+test('quotes and ampersands in the region filter are encoded in the cookie script', function (): void {
+    expertise_section_cards(['physician_title:22' => 'MD']);
+    $_GET['_filter_region'] = 'north & "south"';
+    WP_Query::$queue = [[22]];
+
+    $output = expertise_section('uamswp_expertise_physicians', ['show_providers_section' => true, 'physicians_query' => expertise_section_query([21, 22]), 'physicians' => [21, 22], 'provider_ids' => [21, 22]]);
+
+    expect($output)->toContain('document.cookie = "wp_filter_region=north &amp; &quot;south&quot;; path=/; domain="+window.location.hostname;');
+});
+
 test('an empty region filter runs the provider query with no region', function (): void {
     expertise_section_cards();
     $_GET['_filter_region'] = '';

@@ -416,6 +416,8 @@ function uamswp_fad_request_text(array $source, string $key): string
 {
     $value = $source[$key] ?? '';
 
+    // The cast is for wp_unslash()'s declared type; sanitize_text_field() casts a scalar to a string itself, so removing it changes nothing.
+    // @pest-mutate-ignore: RemoveStringCast
     return is_scalar($value) ? sanitize_text_field(wp_unslash((string) $value)) : '';
 }
 
