@@ -165,7 +165,6 @@ function uamswp_load_by_ajax_callback(): void
 
 // 				// Get resident values
 
-// 					$resident = get_field('physician_resident',the_ID());
 // 					$resident_title_name = 'Resident Physician';
 
 // 				// Get clinical specialty and occupation title values

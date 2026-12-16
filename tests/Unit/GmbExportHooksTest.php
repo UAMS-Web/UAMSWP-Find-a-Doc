@@ -100,7 +100,7 @@ test('the MyChart export ends the request with no message once the CSV is writte
     $provider = gmb_next_id();
     gmb_world([
         'posts' => [$provider => ['slug' => 'ann-lee', 'title' => 'Ann Lee']],
-        'fields' => ['physician_pid|'.$provider => '123', 'physician_resident|'.$provider => false],
+        'fields' => ['physician_pid|'.$provider => '123', 'physician_trainee_type|'.$provider => 'none'],
     ]);
     when('get_the_permalink')->justReturn('https://example.test/provider/ann-lee/');
 

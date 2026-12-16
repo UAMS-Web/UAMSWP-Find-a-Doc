@@ -544,11 +544,6 @@
 			"conditional_logic": [
 				[
 					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
-					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
 						"value": "resident"
@@ -599,40 +594,13 @@
 			"endpoint": 0
 		},
 		{
-			"key": "field_physician_resident",
-			"label": "Is the Provider a Resident?",
-			"name": "physician_resident",
-			"type": "true_false",
-			"instructions": "This field is being deprecated. Use \"Is the Provider a Trainee?\" below instead and choose Resident there.",
-			"required": 0,
-			"conditional_logic": 0,
-			"wrapper": {
-				"width": "",
-				"class": "",
-				"id": ""
-			},
-			"message": "",
-			"default_value": 0,
-			"ui": 1,
-			"ui_on_text": "",
-			"ui_off_text": ""
-		},
-		{
 			"key": "field_physician_trainee_type",
 			"label": "Is the Provider a Trainee?",
 			"name": "physician_trainee_type",
 			"type": "radio",
 			"instructions": "Choose the kind of trainee the provider is. Choose \"Not a trainee\" if the provider is not a trainee.",
 			"required": 1,
-			"conditional_logic": [
-				[
-					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					}
-				]
-			],
+			"conditional_logic": 0,
 			"wrapper": {
 				"width": "",
 				"class": "",
@@ -661,11 +629,6 @@
 			"required": 1,
 			"conditional_logic": [
 				[
-					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
 					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
@@ -696,11 +659,6 @@
 			"required": 0,
 			"conditional_logic": [
 				[
-					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
 					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
@@ -902,11 +860,6 @@
 			"conditional_logic": [
 				[
 					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
-					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
 						"value": "resident"
@@ -939,11 +892,6 @@
 			"required": 1,
 			"conditional_logic": [
 				[
-					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
 					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
@@ -1080,11 +1028,6 @@
 			"required": 0,
 			"conditional_logic": [
 				[
-					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
 					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
@@ -1225,13 +1168,6 @@
 			"instructions": "",
 			"required": 0,
 			"conditional_logic": [
-				[
-					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "1"
-					}
-				],
 				[
 					{
 						"field": "field_physician_trainee_type",
@@ -1556,11 +1492,6 @@
 			"conditional_logic": [
 				[
 					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
-					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
 						"value": "resident"
@@ -1856,11 +1787,6 @@
 			"required": 0,
 			"conditional_logic": [
 				[
-					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
 					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
@@ -2225,11 +2151,6 @@
 			"conditional_logic": [
 				[
 					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
-					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
 						"value": "resident"
@@ -2295,11 +2216,6 @@
 			"required": 0,
 			"conditional_logic": [
 				[
-					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
 					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
@@ -2462,11 +2378,6 @@
 			"required": 0,
 			"conditional_logic": [
 				[
-					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
 					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
@@ -2641,11 +2552,6 @@
 			"required": 0,
 			"conditional_logic": [
 				[
-					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
 					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
@@ -2908,6 +2814,25 @@
 			"endpoint": 0
 		},
 		{
+			"key": "field_physician_resident",
+			"label": "Is the Provider a Resident?",
+			"name": "physician_resident",
+			"type": "true_false",
+			"instructions": "Deprecated. Not read by the site. Use \"Is the Provider a Trainee?\" instead.",
+			"required": 0,
+			"conditional_logic": 0,
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"message": "",
+			"default_value": 0,
+			"ui": 1,
+			"ui_on_text": "",
+			"ui_off_text": ""
+		},
+		{
 			"key": "field_profile_message",
 			"label": "Profile Information",
 			"name": "",
@@ -3133,11 +3058,6 @@
 			"conditional_logic": [
 				[
 					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
-					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",
 						"value": "resident"
@@ -3216,11 +3136,6 @@
 			"required": 0,
 			"conditional_logic": [
 				[
-					{
-						"field": "field_physician_resident",
-						"operator": "==",
-						"value": "0"
-					},
 					{
 						"field": "field_physician_trainee_type",
 						"operator": "!=",

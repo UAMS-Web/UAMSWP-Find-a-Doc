@@ -284,7 +284,7 @@ test('the academic section lists roles, appointments, education, boards and asso
 
 test('a resident has the residency program in the academic section', function (): void {
     $output = single_physician_markup(
-        ['physician_resident' => true, 'physician_resident_profile_group' => ['physician_resident_academic_department' => 40, 'physician_resident_academic_chief' => false, 'physician_resident_academic_year' => 41]],
+        ['physician_trainee_type' => 'resident', 'physician_resident_profile_group' => ['physician_resident_academic_department' => 40, 'physician_resident_academic_chief' => false, 'physician_resident_academic_year' => 41]],
         ['terms' => [40 => 'Surgery', 41 => 'PGY-3']],
     );
 

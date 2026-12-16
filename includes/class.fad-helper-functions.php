@@ -364,17 +364,15 @@ function uamswp_fad_str(mixed $value): string
 }
 
 /**
- * Whether a provider is a resident: "Is the Provider a Resident?" is on, which is being deprecated, or
- * "Is the Provider a Trainee?" is Resident.
+ * Whether a provider is a resident: "Is the Provider a Trainee?" is Resident.
  *
- * Every reader that treats a provider as a resident calls this rather than reading either field.
+ * Every reader that treats a provider as a resident calls this rather than reading the field.
  *
  * @param  mixed  $post_id  Provider post ID, or false for the current post.
  */
 function uamswp_provider_is_resident(mixed $post_id = false): bool
 {
-    return get_field('physician_resident', $post_id)
-        || get_field('physician_trainee_type', $post_id) === 'resident';
+    return get_field('physician_trainee_type', $post_id) === 'resident';
 }
 
 /**

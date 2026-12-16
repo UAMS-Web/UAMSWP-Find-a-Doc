@@ -208,7 +208,7 @@ test('a provider gets no row when resident, excluded or without a published loca
 
     expect(gmb_providers($case)['body'])->toBe([]);
 })->with([
-    'a resident' => ['physician_resident', 1],
+    'a resident' => ['physician_trainee_type', 'resident'],
     'excluded' => ['physician_gmb_exclude', 1],
     'no locations' => ['physician_locations', []],
 ]);

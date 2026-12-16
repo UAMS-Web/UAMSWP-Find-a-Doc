@@ -105,7 +105,8 @@ final class ProviderMetadataTest extends IntegrationTestCase
         $this->assertSame('Cardiology', $fallback['physician_title']);
         $this->assertSame('Ada Lovelace, MD, PhD', $fallback['physician_full_name']);
 
-        update_post_meta($provider, 'physician_resident', '1');
+        update_post_meta($provider, 'physician_trainee_type', 'resident');
+        update_post_meta($provider, '_physician_trainee_type', 'field_physician_trainee_type');
         $resident = get_provider_meta(['id' => $provider]);
         $this->assertSame('Resident Physician', $resident['physician_title']);
         $this->assertSame(0, $resident['physician_eligible_appointments']);

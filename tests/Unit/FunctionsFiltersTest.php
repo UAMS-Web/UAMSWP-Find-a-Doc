@@ -349,7 +349,7 @@ final class FunctionsFiltersTest extends UnitTestCase
         return [
             [1 => 'publish', 2 => 'publish', 3 => 'draft', 4 => 'publish'],
             [
-                '1:physician_resident' => true,
+                '1:physician_trainee_type' => 'resident',
                 '1:physician_region' => [10, 11],
                 '2:physician_title' => '7',
                 '2:physician_region' => [11],

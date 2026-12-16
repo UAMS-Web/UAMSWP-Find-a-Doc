@@ -165,7 +165,7 @@ function mychart_html(array $providers): string
     foreach ($providers as $id => $provider) {
         $posts[$id] = ['title' => $provider['title'] ?? 'Ann Lee', 'slug' => $provider['slug'] ?? 'ann-lee'];
         $fields['physician_pid|'.$id] = $provider['pid'] ?? null;
-        $fields['physician_resident|'.$id] = $provider['resident'] ?? null;
+        $fields['physician_trainee_type|'.$id] = ($provider['resident'] ?? false) ? 'resident' : null;
     }
 
     gmb_world(['posts' => $posts, 'fields' => $fields]);
