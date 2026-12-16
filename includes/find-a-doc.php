@@ -40,6 +40,11 @@ function files(): array
         'class.fad-dead-link-cleanup.php', // Admin screen: remove dead links and orphan custom-table rows left by earlier deletes
         'class.fad-fwp-functions.php', // FacetWP specific functions
         'class.fad-functions.php',
+        'class.fad-press-ganey.php', // Press Ganey sync (loaded by class.fad-functions.php)
+        'class.fad-ajax-load-posts.php', // Load more posts by AJAX (loaded by class.fad-functions.php)
+        'class.fad-medlineplus.php', // MedlinePlus feed (loaded by class.fad-functions.php)
+        'class.fad-ajax-provider-filters.php', // Provider and title AJAX filters (loaded by class.fad-functions.php)
+        'class.fad-ajax-location-filters.php', // Location and schedule AJAX filters (loaded by class.fad-functions.php)
         'class.fad-single-expertise.php', // Callbacks of the single-expertise template
         'class.fad-single-clinical-resource.php', // Callbacks of the single-clinical-resource template
         'class.fad-settings-pages.php',

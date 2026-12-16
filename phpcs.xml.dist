@@ -83,6 +83,9 @@
         <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-expertise-attributes-meta-box.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-location-filters.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-provider-filters.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-medlineplus.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-fwp-functions.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
@@ -138,12 +141,17 @@
     <rule ref="WordPress.Security.NonceVerification.Missing">
         <exclude-pattern>*/includes/class.fad-acf-functions.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-load-posts.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-location-filters.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-provider-filters.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
     </rule>
     <!-- Request input read without a nonce check, in front-end filters and admin handlers. Tracked in #1650. -->
     <rule ref="WordPress.Security.NonceVerification.Recommended">
         <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-location-filters.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-provider-filters.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
@@ -166,6 +174,10 @@
         <exclude-pattern>*/includes/class.fad-editor-groups.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-expertise-attributes-meta-box.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-load-posts.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-location-filters.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-provider-filters.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-press-ganey.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gmb-doximity-export.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gmb-mychart-export.php</exclude-pattern>
@@ -181,6 +193,7 @@
     <!-- Request input read without sanitizing, unslashing or an isset check. Tracked in #1650. -->
     <rule ref="WordPress.Security.ValidatedSanitizedInput.InputNotValidated">
         <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-load-posts.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
     </rule>
     <!-- Request input read without sanitizing, unslashing or an isset check. Tracked in #1650. -->
@@ -190,6 +203,9 @@
         <exclude-pattern>*/includes/class.fad-editor-groups.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-expertise-attributes-meta-box.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-load-posts.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-location-filters.php</exclude-pattern>
+        <exclude-pattern>*/includes/class.fad-ajax-provider-filters.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gmb-doximity-export.php</exclude-pattern>
         <exclude-pattern>*/includes/class.fad-gmb-mychart-export.php</exclude-pattern>
