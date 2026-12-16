@@ -277,3 +277,24 @@ test('the FacetWP markup is returned as FacetWP built it, with or without a name
 
     expect(uamswp_fad_facetwp_display('counts'))->toBe('');
 });
+
+test('a schema value is JSON-encoded without its quotes, so it cannot close the script', function (mixed $value, string $expected): void {
+    when('wp_json_encode')->alias(static fn (mixed $data, int $flags): string|false => json_encode($data, $flags));
+
+    expect(uamswp_fad_schema_text($value))->toBe($expected);
+})->with([
+    'ordinary text' => ['Little Rock Clinic', 'Little Rock Clinic'],
+    'an address' => ['https://example.test/a/b/', 'https://example.test/a/b/'],
+    'a letter with an accent' => ["Caf\u{E9}", "Caf\u{E9}"],
+    'quotes and a backslash' => ['A "B" \\ C', 'A \\"B\\" \\\\ C'],
+    'a closing script tag' => ['</script>', '\\u003C/script\\u003E'],
+    'an ampersand' => ['A & B', 'A \\u0026 B'],
+    'a number' => [12, '12'],
+    'not a scalar' => [['a'], ''],
+]);
+
+test('a schema value that cannot be encoded is empty', function (): void {
+    when('wp_json_encode')->justReturn(false);
+
+    expect(uamswp_fad_schema_text('x'))->toBe('');
+});

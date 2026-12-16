@@ -188,6 +188,10 @@ if (
     ! function_exists('ap_time_span')
 ) {
     /**
+     * A time range in AP style, such as `9 &ndash; 11 a.m.`
+     *
+     * The text is built only from the two times, so `phpcs.xml.dist` lists this function as returning safe markup.
+     *
      * @param  mixed  $start
      * @param  mixed  $end
      */

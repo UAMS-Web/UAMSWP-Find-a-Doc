@@ -53,12 +53,14 @@
         <properties>
             <property name="customEscapingFunctions" type="array">
                 <element value="uamswp_fad_rich_text"/>
+                <element value="uamswp_fad_schema_text"/>
             </property>
             <property name="customAutoEscapedFunctions" type="array">
                 <element value="uamswp_fad_archive_alpha_links"/>
                 <element value="uamswp_fad_archive_page_links"/>
                 <element value="uamswp_fad_facetwp_display"/>
                 <element value="uams_fad_cta_button_anchor"/>
+                <element value="ap_time_span"/>
             </property>
         </properties>
     </rule>

@@ -1291,3 +1291,28 @@ test('a building whose term is gone or is an error adds no line to the address',
     'no term' => [[]],
     'an error object' => [['term_errors' => [70 => true]]],
 ]);
+
+test('markup in the title, the address and an hours comment prints as text', function (): void {
+    $fields = ['location_address_1' => '1 <b>Main</b> St', 'location_city' => 'Little "Rock"', 'location_state' => 'AR', 'location_zip' => '72205'] + single_location_hours([single_location_day(comment: 'Call <i>first</i>')]);
+    $output = single_location_markup($fields, ['titles' => [0 => 'Heart <b>Clinic</b>']]);
+
+    expect($output)->toContain('<h1 class="page-title">Heart &lt;b&gt;Clinic&lt;/b&gt;</h1>')
+        ->toContain('1 &lt;b&gt;Main&lt;/b&gt; St')
+        ->toContain('Little &quot;Rock&quot;')
+        ->toContain('<span class="subtitle">Call &lt;i&gt;first&lt;/i&gt;</span>');
+});
+
+test('a script in the alert body is dropped', function (): void {
+    $output = single_location_markup(['location_parking' => 'x'], ['option' => ['location_alert_heading_system' => 'Notice', 'location_alert_body_system' => 'Text<script>x()</script>']]);
+
+    expect($output)->toContain('Text')
+        ->not->toContain('<script>x()');
+});
+
+test('the structured data keeps a name with quotes and a closing script tag inside its string', function (): void {
+    $output = single_location([], ['titles' => [0 => 'Heart "Clinic" </script>']])['single_location_output'];
+    $schema = single_location_schema([], ['titles' => [0 => 'Heart "Clinic" </script>']]);
+
+    expect($output)->toContain('"name": "Heart \"Clinic\" \u003C/script\u003E",')
+        ->and($schema['name'])->toBe('Heart "Clinic" </script>');
+});

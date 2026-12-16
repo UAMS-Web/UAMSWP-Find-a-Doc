@@ -296,3 +296,19 @@ function uamswp_fad_facetwp_display(string $type, string $name = ''): string
 {
     return uamswp_fad_str($name === '' ? facetwp_display($type) : facetwp_display($type, $name));
 }
+
+/**
+ * A value for a string in a JSON-LD script, encoded as JSON without its surrounding quotes.
+ *
+ * Quotes and backslashes are escaped, and `<`, `>` and `&` are written as `\u` escapes so that no value can close the
+ * script element. Ordinary text, slashes and non-ASCII letters are written as they are. `phpcs.xml.dist` lists this as
+ * an escaping function for that reason.
+ *
+ * @param  mixed  $value  The value: a scalar, or anything else for an empty string.
+ */
+function uamswp_fad_schema_text(mixed $value): string
+{
+    $json = wp_json_encode(uamswp_fad_str($value), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+
+    return is_string($json) ? substr($json, 1, -1) : '';
+}
