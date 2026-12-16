@@ -14,14 +14,15 @@ declare(strict_types=1);
 use UamswpFindADoc\Tests\Support\TemplateSource;
 
 /**
- * Find each flag assignment inside a published-status check and say whether `break;` follows it.
+ * Find each flag assignment inside a published-status check and say whether `break;` follows it. A flag the
+ * provider page's parts share is a property of its profile (#1693).
  *
  * @return list<array{string, bool}> The flag variable and whether the next statement is `break;`.
  */
 function published_loop_flags(string $source): array
 {
     // Loose or strict comparison, and any comment lines between the flag and the break.
-    preg_match_all('/get_post_status\((?:uamswp_fad_int\(\$\w+\)|\$\w+)\)\s*===?\s*\'publish\'\)\s*\{\s*(\$\w+_valid)\s*=\s*true;(?:\s*\/\/[^\n]*)*\s*(break;)?/', $source, $matches, PREG_SET_ORDER);
+    preg_match_all('/get_post_status\((?:uamswp_fad_int\(\$(?:profile->)?\w+\)|\$(?:profile->)?\w+)\)\s*===?\s*\'publish\'\)\s*\{\s*(\$(?:profile->)?\w+_valid)\s*=\s*true;(?:\s*\/\/[^\n]*)*\s*(break;)?/', $source, $matches, PREG_SET_ORDER);
 
     return array_map(static fn (array $match): array => [$match[1], isset($match[2])], $matches);
 }
@@ -36,7 +37,7 @@ test('each loop that looks for a published post leaves at the first match', func
     'the provider loop' => ['fwp/physician-loop.php', ['$location_valid']],
     'the resource card' => ['loops/resource-card.php', ['$resource_provider_valid', '$resource_location_valid', '$resource_condition_valid', '$resource_treatment_valid', '$resource_expertise_valid']],
     'the condition page' => ['single-condition.php', ['$location_valid']],
-    'the provider page' => ['single-physicians.php', ['$location_valid', '$expertise_valid', '$expertise_valid']],
+    'the provider page' => ['single-physicians.php', ['$profile->location_valid', '$profile->expertise_valid', '$profile->expertise_valid']],
     'the treatment page' => ['single-treatment.php', ['$location_valid']],
 ]);
 

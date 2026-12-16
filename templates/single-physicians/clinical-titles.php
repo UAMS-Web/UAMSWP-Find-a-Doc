@@ -3,14 +3,16 @@
 declare(strict_types=1);
 
 /**
- * Set by the template that includes this part, which runs in that template's scope (#1667).
+ * Set by the template that includes this part, which runs in that template's scope (#1667). The
+ * values the parts share are the properties of `$profile` (#1693).
  *
  * @var WP_Post $post
+ * @var UAMSWP_FAD_Provider_Profile $profile
  */
 
 // Get resident values
 
-$resident = uamswp_provider_is_resident($post->ID);
+$profile->resident = uamswp_provider_is_resident($post->ID);
 $resident_title_name = 'Resident Physician';
 
 // Get clinical specialty and occupation title values
@@ -20,13 +22,13 @@ $resident_title_name = 'Resident Physician';
 $provider_specialty = '';
 $provider_specialty_term = '';
 $provider_specialty_name = '';
-$provider_occupation_title = '';
+$profile->provider_occupation_title = '';
 
-if ($resident) {
+if ($profile->resident) {
 
     // Clinical Occupation Title
 
-    $provider_occupation_title = $resident_title_name;
+    $profile->provider_occupation_title = $resident_title_name;
 
 } else {
 
@@ -48,13 +50,13 @@ if ($resident) {
 
             // Get occupational title field from term
 
-            $provider_occupation_title = get_field('clinical_specialization_title', $provider_specialty_term);
+            $profile->provider_occupation_title = uamswp_fad_str(get_field('clinical_specialization_title', $provider_specialty_term));
 
             // Set occupational title from term name as a fallback
 
-            if (! $provider_occupation_title) {
+            if (! $profile->provider_occupation_title) {
 
-                $provider_occupation_title = $provider_specialty_name;
+                $profile->provider_occupation_title = $provider_specialty_name;
 
             }
 
@@ -64,25 +66,25 @@ if ($resident) {
 
 }
 
-$provider_occupation_title_attr = $provider_occupation_title ? uamswp_attr_conversion($provider_occupation_title) : '';
+$provider_occupation_title_attr = $profile->provider_occupation_title ? uamswp_attr_conversion($profile->provider_occupation_title) : '';
 
 // Defines the indefinite article to precede the clinical occupation title (a or an, based on whether clinical occupation title starts with vowel)
 
 if (
-    $provider_occupation_title !== '' &&
+    $profile->provider_occupation_title !== '' &&
     in_array(
-        strtolower($provider_occupation_title)[0],
+        strtolower($profile->provider_occupation_title)[0],
         ['a', 'e', 'i', 'o', 'u']
     )
 ) {
 
     // If the clinical title starts with a vowel, use "an"
-    $provider_occupation_title_indef_article = 'an';
+    $profile->provider_occupation_title_indef_article = 'an';
 
 } else {
 
     // If the clinical title does not start with a vowel, use "a"
-    $provider_occupation_title_indef_article = 'a';
+    $profile->provider_occupation_title_indef_article = 'a';
 
 }
 
@@ -104,7 +106,7 @@ foreach ($provider_occupation_title_indef_article_exceptions as $exception => $i
 
     if (
         substr(
-            strtolower($provider_occupation_title),
+            strtolower($profile->provider_occupation_title),
             0,
             strlen($exception)
         ) === strtolower($exception)
@@ -113,11 +115,11 @@ foreach ($provider_occupation_title_indef_article_exceptions as $exception => $i
         // If the clinical title begins with the exception key...
 
         // Use the key's value as the indefinite article
-        $provider_occupation_title_indef_article = $indef_article;
+        $profile->provider_occupation_title_indef_article = $indef_article;
 
     }
 
 }
 
-$bio = get_field('physician_clinical_bio', $post->ID);
-$eligible_appt = $resident ? 0 : get_field('physician_eligible_appointments', $post->ID);
+$profile->bio = get_field('physician_clinical_bio', $post->ID);
+$profile->eligible_appt = $profile->resident ? 0 : get_field('physician_eligible_appointments', $post->ID);

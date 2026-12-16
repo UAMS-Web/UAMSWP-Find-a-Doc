@@ -3,23 +3,20 @@
 declare(strict_types=1);
 
 /**
- * Set by the template that includes this part, which runs in that template's scope (#1667).
+ * Set by the template that includes this part, which runs in that template's scope (#1667). The
+ * values the parts share are the properties of `$profile` (#1693).
  *
- * @var string|false|null $bio
- * @var string|false|null $excerpt
- * @var string $medium_name_attr
  * @var WP_Post $post
- * @var string $provider_occupation_title
- * @var 'a'|'an' $provider_occupation_title_indef_article
+ * @var UAMSWP_FAD_Provider_Profile $profile
  */
 
 // Check for valid locations
-$locations = get_field('physician_locations', $post->ID);
-$location_valid = false;
-if (! empty($locations)) {
-    foreach ($locations as $location) {
+$profile->locations = get_field('physician_locations', $post->ID);
+$profile->location_valid = false;
+if (! empty($profile->locations)) {
+    foreach ($profile->locations as $location) {
         if (get_post_status(uamswp_fad_int($location)) === 'publish') {
-            $location_valid = true;
+            $profile->location_valid = true;
             // The flag is already set, so going on through the loop would set it again.
             // @pest-mutate-ignore: BreakToContinue
             break;
@@ -28,29 +25,29 @@ if (! empty($locations)) {
 }
 
 // Get number of valid locations
-$location_count = 0;
-if ($location_valid) {
-    foreach ($locations as $location) {
+$profile->location_count = 0;
+if ($profile->location_valid) {
+    foreach ($profile->locations as $location) {
         if (get_post_status(uamswp_fad_int($location)) === 'publish') {
-            $location_count++;
+            $profile->location_count++;
         }
     } // endforeach
 }
 
 // Get primary appointment location name
-$primary_appointment_title = '';
-$primary_appointment_title_attr = '';
+$profile->primary_appointment_title = '';
+$profile->primary_appointment_title_attr = '';
 $primary_appointment_url = '';
 $primary_appointment_city = '';
 $primary_appointment_city_attr = '';
-$location_schema = '';
+$profile->location_schema = '';
 $l = 1;
-if ($location_valid) {
-    foreach ($locations as $location) {
+if ($profile->location_valid) {
+    foreach ($profile->locations as $location) {
         if ($l < 2) {
             if (get_post_status(uamswp_fad_int($location)) === 'publish') {
-                $primary_appointment_title = get_the_title(uamswp_fad_int($location));
-                $primary_appointment_title_attr = $primary_appointment_title ? uamswp_attr_conversion($primary_appointment_title) : '';
+                $profile->primary_appointment_title = get_the_title(uamswp_fad_int($location));
+                $profile->primary_appointment_title_attr = $profile->primary_appointment_title ? uamswp_attr_conversion($profile->primary_appointment_title) : '';
                 $primary_appointment_url = get_the_permalink(uamswp_fad_int($location));
                 $primary_appointment_city = get_field('location_city', $location);
                 $primary_appointment_city_attr = $primary_appointment_city ? uamswp_attr_conversion($primary_appointment_city) : '';
@@ -62,9 +59,9 @@ if ($location_valid) {
 }
 
 // Set Areas of Expertise Variables
-$expertises = get_field('physician_expertise', $post->ID);
-if ($expertises) {
-    foreach ($expertises as $expertise) {
+$profile->expertises = get_field('physician_expertise', $post->ID);
+if ($profile->expertises) {
+    foreach ($profile->expertises as $expertise) {
         if (get_post_status(uamswp_fad_int($expertise)) === 'publish') {
             $expertise_primary_name = get_the_title(uamswp_fad_int($expertise));
             break;
@@ -74,7 +71,7 @@ if ($expertises) {
 
 // Query for whether to conditionally suppress ontology sections based on based on region and service line
 
-$hide_medical_ontology = false;
+$profile->hide_medical_ontology = false;
 $provider_region = get_field('physician_region', $post->ID);
 $provider_service_line = get_field('physician_service_line', $post->ID);
 if (have_rows('remove_ontology_criteria', 'option')) {
@@ -85,17 +82,17 @@ if (have_rows('remove_ontology_criteria', 'option')) {
         /** @var array<int, int|string>|false|null $remove_service_line */
         $remove_service_line = get_sub_field('remove_service_lines');
         if ((! empty($remove_region) && uamswp_provider_region_in_rule($provider_region, $remove_region)) && empty($remove_service_line)) {
-            $hide_medical_ontology = true;
+            $profile->hide_medical_ontology = true;
             // The flag is only ever set, so going on through the rules could not unset it.
             // @pest-mutate-ignore: BreakToContinue
             break;
         } elseif (empty($remove_region) && (! empty($remove_service_line) && in_array($provider_service_line, $remove_service_line))) {
-            $hide_medical_ontology = true;
+            $profile->hide_medical_ontology = true;
             // The flag is only ever set, so going on through the rules could not unset it.
             // @pest-mutate-ignore: BreakToContinue
             break;
         } elseif ((! empty($remove_region) && uamswp_provider_region_in_rule($provider_region, $remove_region)) && (! empty($remove_service_line) && in_array($provider_service_line, $remove_service_line))) {
-            $hide_medical_ontology = true;
+            $profile->hide_medical_ontology = true;
             // The flag is only ever set, so going on through the rules could not unset it.
             // @pest-mutate-ignore: BreakToContinue
             break;
@@ -104,16 +101,16 @@ if (have_rows('remove_ontology_criteria', 'option')) {
 }
 
 // Set meta description
-if (empty($excerpt)) {
-    if ($bio) {
-        $excerpt = mb_strimwidth(wp_strip_all_tags($bio), 0, 155, '...');
+if (empty($profile->excerpt)) {
+    if ($profile->bio) {
+        $profile->excerpt = mb_strimwidth(wp_strip_all_tags($profile->bio), 0, 155, '...');
     } else {
-        $fallback_desc = $medium_name_attr.' is '.($provider_occupation_title ? $provider_occupation_title_indef_article.' '.strtolower($provider_occupation_title) : 'a health care provider').($primary_appointment_title_attr ? ' at '.$primary_appointment_title_attr : '').' employed by UAMS Health.';
-        $excerpt = mb_strimwidth(wp_strip_all_tags($fallback_desc), 0, 155, '...');
+        $fallback_desc = $profile->medium_name_attr.' is '.($profile->provider_occupation_title ? $profile->provider_occupation_title_indef_article.' '.strtolower($profile->provider_occupation_title) : 'a health care provider').($profile->primary_appointment_title_attr ? ' at '.$profile->primary_appointment_title_attr : '').' employed by UAMS Health.';
+        $profile->excerpt = mb_strimwidth(wp_strip_all_tags($fallback_desc), 0, 155, '...');
     }
 }
 
-$schema_description = $excerpt;  // Used for Schema Data. Should ALWAYS have a value
+$profile->schema_description = $profile->excerpt;  // Used for Schema Data. Should ALWAYS have a value
 
 // Override theme's method of defining the meta description
 add_filter('seopress_titles_desc', 'sp_titles_desc');

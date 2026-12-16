@@ -33,6 +33,7 @@ function files(): array
         // 'class.fad-expertise-attributes-meta-box.php', // Not used in 2020
         'class.fad-templates.php',
         'class.fad-template-helpers.php', // Callbacks several page templates share
+        'class.fad-provider-profile.php', // Values the parts of the provider profile template share
         'class.fad-template-titles.php', // Page title filters of the page templates
         'class.fad-acf-functions.php', // ACF specific functions
         'class.fad-acf-save-profiles.php', // Profile save handlers (loaded by class.fad-acf-functions.php)
