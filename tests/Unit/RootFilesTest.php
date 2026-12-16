@@ -169,7 +169,7 @@ final class RootFilesTest extends UnitTestCase
         $onDisk = array_map(basename(...), glob($this->root().'/includes/class.fad-*.php') ?: []);
         sort($onDisk);
 
-        $this->assertSame(29, count($included));
+        $this->assertSame(31, count($included));
         $this->assertSame(array_values(array_unique($included)), $included, 'no file is included twice');
         $this->assertSame(['class.fad-physicians.php', 'class.fad-custom-post.php', 'class.fad-helper-functions.php'], array_slice($included, 0, 3), 'the post types and helpers load first');
         $this->assertSame(

@@ -17,6 +17,8 @@ function files(): array
         'class.fad-physicians.php',
         'class.fad-custom-post.php',
         'class.fad-helper-functions.php',
+        'class.fad-date-functions.php', // AP Style date and time formatting
+        'class.fad-provider-text-helpers.php', // Provider name, occupation title, pronoun and spotlight text
         'class.fad-location-address.php',
         'class.fad-settings.php',
         // 'class.fad-expertise-attributes-meta-box.php', // Not used in 2020
