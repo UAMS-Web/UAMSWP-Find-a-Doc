@@ -1,4 +1,6 @@
 <?php
+
+declare(strict_types=1);
 // Ajax Search Pro modifications
 add_filter('asp_results', 'asp_custom_link_meta_results', 1);
 /**
