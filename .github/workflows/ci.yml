@@ -119,7 +119,9 @@ jobs:
           - { name: multisite, multisite: '1' }
     services:
       mysql:
-        image: mysql:8.0
+        # The AWS public registry copy of the official image: it needs no login and is not rate-limited per shared runner
+        # address. Docker Hub refused the anonymous pull with 429 on 2026-12-16 (#1699).
+        image: public.ecr.aws/docker/library/mysql:8.0
         env:
           MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
           MYSQL_DATABASE: uamswp_find_a_doc_tests
