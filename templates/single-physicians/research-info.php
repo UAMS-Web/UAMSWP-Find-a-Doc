@@ -25,14 +25,14 @@ if ($show_research_section) { ?>
                         <div class="module-body">
                             <?php
                         if ($research_bio) {
-                            echo $research_bio;
+                            echo uamswp_fad_rich_text($research_bio);
                         }
     ?>
                             <?php
         if ($research_interests) { ?>
                                 <h3>Research Interests</h3>
                             <?php
-            echo $research_interests;
+            echo uamswp_fad_rich_text($research_interests);
         }
     ?>
                             <?php
@@ -40,7 +40,7 @@ if ($show_research_section) { ?>
                             <h3>Selected Publications</h3>
                             <ul>
                             <?php foreach ($publications as $publication) { ?>
-                                <li><?php echo uamswp_fad_str(uamswp_fad_assoc($publication)['pubmed_information'] ?? ''); ?></li>
+                                <li><?php echo uamswp_fad_rich_text(uamswp_fad_assoc($publication)['pubmed_information'] ?? ''); ?></li>
                             <?php } ?>
                             </ul>
                             <?php } ?>

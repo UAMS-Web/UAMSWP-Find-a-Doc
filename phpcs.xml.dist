@@ -54,6 +54,7 @@
             <property name="customEscapingFunctions" type="array">
                 <element value="uamswp_fad_rich_text"/>
                 <element value="uamswp_fad_schema_text"/>
+                <element value="uamswp_provider_name_html"/>
             </property>
             <property name="customAutoEscapedFunctions" type="array">
                 <element value="uamswp_fad_archive_alpha_links"/>

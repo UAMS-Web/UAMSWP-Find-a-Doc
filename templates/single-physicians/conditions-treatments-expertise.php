@@ -36,8 +36,8 @@ if ($show_conditions_section) {
         }
         $condition_schema .= '{
         "@type": "MedicalSpecialty",
-        "name": "'.$condition->post_title.'",
-        "url":"'.get_the_permalink($condition->ID).'"
+        "name": "'.uamswp_fad_schema_text($condition->post_title).'",
+        "url":"'.uamswp_fad_schema_text(get_the_permalink($condition->ID)).'"
         }';
         $i++;
     } // endforeach;
@@ -58,8 +58,8 @@ if ($show_treatments_section) {
         }
         $treatment_schema .= '{
         "@type": "MedicalSpecialty",
-        "name": "'.$treatment->post_title.'",
-        "url":"'.get_the_permalink($treatment->ID).'"
+        "name": "'.uamswp_fad_schema_text($treatment->post_title).'",
+        "url":"'.uamswp_fad_schema_text(get_the_permalink($treatment->ID)).'"
         }';
         $i++;
     } // endforeach

@@ -273,7 +273,7 @@ test('the FacetWP markup is returned as FacetWP built it, with or without a name
     expect(uamswp_fad_facetwp_display('pager'))->toBe('<div class="facetwp">pager</div>')
         ->and(uamswp_fad_facetwp_display('facet', 'alpha'))->toBe('<div class="facetwp">facet:alpha</div>');
 
-    when('facetwp_display')->justReturn(null);
+    when('facetwp_display')->justReturn();
 
     expect(uamswp_fad_facetwp_display('counts'))->toBe('');
 });

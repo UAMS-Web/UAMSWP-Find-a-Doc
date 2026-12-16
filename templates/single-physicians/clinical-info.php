@@ -49,7 +49,7 @@ if ($show_clinical_bio_section) { ?>
                             <?php } // endif
     if ($physician_clinical_bio) { ?>
                                 <h3 class="sr-only">Clinical Biography</h3>
-                                <?php echo $physician_clinical_bio;
+                                <?php echo uamswp_fad_rich_text($physician_clinical_bio);
 
     } // endif
 
@@ -81,7 +81,7 @@ if ($show_clinical_bio_section) { ?>
 
             ?>
 										<div class="alignwide">
-											<?php echo lyte_parse(str_replace(['https:', 'http:'], 'httpv:', $video)); ?>
+											<?php echo lyte_parse(str_replace(['https:', 'http:'], 'httpv:', $video)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WP YouTube Lyte builds the player markup and escapes the address in it.?>
 										</div>
 										<?php
 
@@ -89,7 +89,7 @@ if ($show_clinical_bio_section) { ?>
 
             ?>
 										<div class="alignwide wp-block-embed is-type-video embed-responsive embed-responsive-16by9">
-											<?php echo wp_oembed_get($video); ?>
+											<?php echo wp_oembed_get($video); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The embed markup comes from WordPress' oEmbed, which filters it.?>
 										</div>
 										<?php
 
@@ -105,7 +105,7 @@ if ($show_clinical_bio_section) { ?>
                             <?php } // endif?>
                             <?php if ($physician_clinical_focus) { ?>
                                 <h3 class="h4">Clinical Focus</h3>
-                                <?php echo $physician_clinical_focus; ?>
+                                <?php echo uamswp_fad_rich_text($physician_clinical_focus); ?>
                             <?php } // endif
     if ($physician_clinical_split) { ?>
                                 </div>

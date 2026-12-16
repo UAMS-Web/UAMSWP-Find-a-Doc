@@ -1130,17 +1130,17 @@ while (have_posts()) {
 					<?php if ($location_images_count === 1) { ?>
 						<picture>
 							<?php if (function_exists('bis_get_attachment_image') && ! empty($location_images[0])) { ?>
-								<source srcset="<?php echo esc_url(image_sizer($location_images[0], 630, 473, 'center', 'center', 'aspect-4-3')); ?>"
+								<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 630, 473, 'center', 'center', 'aspect-4-3'))); ?>"
 									media="(min-width: 1350px)">
-								<source srcset="<?php echo esc_url(image_sizer($location_images[0], 572, 429, 'center', 'center', 'aspect-4-3')); ?>"
+								<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 572, 429, 'center', 'center', 'aspect-4-3'))); ?>"
 									media="(min-width: 992px)">
-								<source srcset="<?php echo esc_url(image_sizer($location_images[0], 992, 558, 'center', 'center', 'aspect-16-9')); ?>"
+								<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 992, 558, 'center', 'center', 'aspect-16-9'))); ?>"
 									media="(min-width: 768px)">
-								<source srcset="<?php echo esc_url(image_sizer($location_images[0], 768, 432, 'center', 'center', 'aspect-16-9')); ?>"
+								<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 768, 432, 'center', 'center', 'aspect-16-9'))); ?>"
 									media="(min-width: 576px)">
-								<source srcset="<?php echo esc_url(image_sizer($location_images[0], 576, 324, 'center', 'center', 'aspect-16-9-small')); ?>"
+								<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 576, 324, 'center', 'center', 'aspect-16-9-small'))); ?>"
 									media="(min-width: 1px)">
-								<img src="<?php echo esc_url(image_sizer($location_images[0], 630, 473, 'center', 'center', 'aspect-4-3')); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[0])); ?>" class="single-image" />
+								<img src="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 630, 473, 'center', 'center', 'aspect-4-3'))); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[0])); ?>" class="single-image" />
 							<?php } else {  ?>
 								<img src="<?php echo esc_url((string) wp_get_attachment_image_url($location_images[0], 'large')); ?>" class="single-image">
 							<?php } // endif?>
@@ -1154,17 +1154,17 @@ while (have_posts()) {
 									<div class="carousel-item<?php echo ($location_carousel_slide === 1) ? ' active' : '' ?>">
 										<picture>
 											<?php if (function_exists('bis_get_attachment_image')) { ?>
-												<source srcset="<?php echo esc_url(image_sizer($location_images_item, 630, 473, 'center', 'center', 'aspect-4-3')); ?>"
+												<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 630, 473, 'center', 'center', 'aspect-4-3'))); ?>"
 													media="(min-width: 1350px)">
-												<source srcset="<?php echo esc_url(image_sizer($location_images_item, 572, 429, 'center', 'center', 'aspect-4-3')); ?>"
+												<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 572, 429, 'center', 'center', 'aspect-4-3'))); ?>"
 													media="(min-width: 992px)">
-												<source srcset="<?php echo esc_url(image_sizer($location_images_item, 992, 558, 'center', 'center', 'aspect-16-9')); ?>"
+												<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 992, 558, 'center', 'center', 'aspect-16-9'))); ?>"
 													media="(min-width: 768px)">
-												<source srcset="<?php echo esc_url(image_sizer($location_images_item, 768, 432, 'center', 'center', 'aspect-16-9')); ?>"
+												<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 768, 432, 'center', 'center', 'aspect-16-9'))); ?>"
 													media="(min-width: 576px)">
-												<source srcset="<?php echo esc_url(image_sizer($location_images_item, 576, 324, 'center', 'center', 'aspect-16-9-small')); ?>"
+												<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 576, 324, 'center', 'center', 'aspect-16-9-small'))); ?>"
 													media="(min-width: 1px)">
-												<img src="<?php echo esc_url(image_sizer($location_images_item, 630, 473, 'center', 'center', 'aspect-4-3')); ?>" alt="<?php echo esc_attr($location_image_alt($location_images_item)); ?>" />
+												<img src="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 630, 473, 'center', 'center', 'aspect-4-3'))); ?>" alt="<?php echo esc_attr($location_image_alt($location_images_item)); ?>" />
 											<?php } else {  ?>
 												<img src="<?php echo esc_url((string) wp_get_attachment_image_url($location_images_item, 'large')); ?>">
 											<?php } // endif?>
@@ -1188,7 +1188,7 @@ while (have_posts()) {
 								<?php for ($i = 0; $i < $location_images_count; $i++) { ?>
 									<li data-target="#location-info-carousel" data-slide-to="<?php echo esc_attr((string) $i); ?>" <?php echo $i === 0 ? 'class="active"' : ''; ?>>
 										<?php if (function_exists('bis_get_attachment_image')) { ?>
-											<img src="<?php echo esc_url(image_sizer($location_images[$i], 60, 45, 'center', 'center', 'thumbnail')); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[$i])); ?>" />
+											<img src="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[$i], 60, 45, 'center', 'center', 'thumbnail'))); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[$i])); ?>" />
 										<?php } else {  ?>
 											<img src="<?php echo esc_url((string) wp_get_attachment_image_url($location_images[$i], 'small')); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[$i])); ?>">
 										<?php } // endif?>
