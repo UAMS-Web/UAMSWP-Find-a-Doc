@@ -1435,3 +1435,5 @@ function uamswp_fad_float(mixed $value): float
 {
     return is_scalar($value) ? (float) $value : 0.0;
 }
+
+// scratch timeout control

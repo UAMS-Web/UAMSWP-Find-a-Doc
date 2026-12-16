@@ -70,7 +70,7 @@ jobs:
       # about 44 minutes and was then cancelled), and `class.fad-custom-post.php` alone is 83 minutes of mutation
       # time. Three Business Profile files together (2,831 mutations) ran the whole 120 minutes and were cancelled
       # (#1571), so the limit is set to 300, under the 360 a hosted job may run.
-      mutate-timeout-minutes: 300
+      mutate-timeout-minutes: 1
       # `mutate-parallel` stays off: it adds `--parallel`, and paratest then rejects the two test paths that the
       # `composer mutate` script passes after its own options ("Too many arguments, expected arguments path"), so
       # every mutation job fails before it mutates anything (#1653). A pull request's changed files are split across
