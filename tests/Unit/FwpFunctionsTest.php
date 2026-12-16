@@ -22,6 +22,7 @@ use function Brain\Monkey\Functions\expect;
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/acf-functions.php';
+require_once __DIR__.'/../Support/wp-classes.php';
 
 final class FwpFunctionsTest extends UnitTestCase
 {
@@ -96,8 +97,10 @@ final class FwpFunctionsTest extends UnitTestCase
             ['facetwp_assets', 10, 1],
             ['facetwp_load_a11y', 10, 1],
             ['facetwp_index_row', 10, 2],
+            ['facetwp_index_row', 10, 1],
         ], array_map(static fn (array $filter): array => [$filter[0], $filter[2], $filter[3]], self::$filters));
         $this->assertSame('__return_true', self::$filters[7][1]);
+        $this->assertSame('uamswp_fad_published_expertise_row', self::$filters[9][1]);
 
         $this->assertSame([
             ['wp_footer', 'fwp_disable_auto_refresh', 100],
@@ -502,6 +505,71 @@ final class FwpFunctionsTest extends UnitTestCase
         $this->assertSame(['facet_name' => 'specialty', 'facet_value' => '12'], $row(['facet_name' => 'specialty', 'facet_value' => '12'], null));
         $this->assertSame([], $row([], null));
         $this->assertFalse($row(false, null));
+    }
+
+    /**
+     * A post of the given type and status, for the Areas of Expertise rows.
+     */
+    private function expertise_post(int $id, string $type, string $status): \WP_Post
+    {
+        $post = new \WP_Post;
+        $post->ID = $id;
+        $post->post_type = $type;
+        $post->post_status = $status;
+
+        return $post;
+    }
+
+    /**
+     * @return array<string, array{\WP_Post|null}>
+     */
+    public static function unpublished_expertise(): array
+    {
+        return [
+            'a draft area of expertise' => ['draft'],
+            'a revision of one' => ['revision'],
+            'a provider' => ['provider'],
+            'a missing post' => ['missing'],
+        ];
+    }
+
+    #[DataProvider('unpublished_expertise')]
+    public function test_an_area_of_expertise_row_for_anything_but_a_published_area_is_dropped(string $case): void
+    {
+        $post = match ($case) {
+            'draft' => $this->expertise_post(1035439, 'expertise', 'draft'),
+            'revision' => $this->expertise_post(1035439, 'revision', 'inherit'),
+            'provider' => $this->expertise_post(1035439, 'provider', 'publish'),
+            default => null,
+        };
+        expect('get_post')->once()->with(1035439)->andReturn($post);
+
+        $this->assertFalse(\uamswp_fad_published_expertise_row(['facet_name' => 'physician_areas_of_expertise', 'facet_value' => '1035439']));
+    }
+
+    public function test_an_area_of_expertise_row_for_a_published_area_is_kept(): void
+    {
+        expect('get_post')->once()->with(61)->andReturn($this->expertise_post(61, 'expertise', 'publish'));
+        $row = ['facet_name' => 'physician_areas_of_expertise', 'facet_value' => '61', 'facet_display_value' => 'Cardiology'];
+
+        $this->assertSame($row, \uamswp_fad_published_expertise_row($row));
+    }
+
+    public function test_an_area_of_expertise_row_without_a_value_is_dropped_without_reading_the_current_post(): void
+    {
+        expect('get_post')->never();
+
+        $this->assertFalse(\uamswp_fad_published_expertise_row(['facet_name' => 'physician_areas_of_expertise', 'facet_value' => '']));
+        $this->assertFalse(\uamswp_fad_published_expertise_row(['facet_name' => 'physician_areas_of_expertise']));
+    }
+
+    public function test_rows_of_other_facets_and_dropped_rows_pass_the_expertise_filter_untouched(): void
+    {
+        expect('get_post')->never();
+
+        $this->assertSame(['facet_name' => 'resource_aoe', 'facet_value' => '12'], \uamswp_fad_published_expertise_row(['facet_name' => 'resource_aoe', 'facet_value' => '12']));
+        $this->assertFalse(\uamswp_fad_published_expertise_row(false));
+        $this->assertSame([], \uamswp_fad_published_expertise_row([]));
     }
 
     public function test_the_hourly_cron_runs_the_indexer(): void
