@@ -184,7 +184,7 @@ function uamswp_add_trench(): void
             // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
         if ((isset($trench) && $trench) || $trenchQS) {
-            $region = ($trench instanceof WP_Term ? uamswp_fad_str($trench->slug) : '') ?: htmlspecialchars(uamswp_fad_str($trenchQS));
+            $region = ($trench instanceof WP_Term ? uamswp_fad_str($trench->slug) : '') ?: uamswp_fad_str($trenchQS);
             ?>
 			<script type="text/javascript">
 				// Set cookie to expire at end of session

@@ -731,7 +731,7 @@ final class HelperFunctionsTest extends UnitTestCase
 
         $this->assertSame('kses:<p>Text.</p>', \uamswp_fad_rich_text('<p>Text.</p>'));
         $this->assertSame(['p', 'iframe'], array_keys($allowed));
-        $this->assertSame(['src', 'title', 'width', 'height', 'frameborder', 'allow', 'allowfullscreen', 'loading', 'referrerpolicy', 'class', 'style'], array_keys($allowed['iframe']));
+        $this->assertSame(array_fill_keys(['src', 'title', 'width', 'height', 'frameborder', 'allow', 'allowfullscreen', 'loading', 'referrerpolicy', 'class', 'style'], true), $allowed['iframe']);
         $this->assertSame('kses:', \uamswp_fad_rich_text(null));
     }
 }
