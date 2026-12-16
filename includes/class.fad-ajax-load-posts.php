@@ -63,16 +63,16 @@ function uamswp_load_by_ajax_callback(): void
 {
     // $ppp = (isset($_POST["ppp"])) ? $_POST["ppp"] : 6; // Set this default value
     // phpcs:disable WordPress.Security.NonceVerification.Missing -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
-    $page = $_POST['page'];
+    $page = uamswp_fad_request_int($_POST, 'page');
     // phpcs:enable WordPress.Security.NonceVerification.Missing
     // $type = (isset($_POST["posttype"])) ? $_POST["posttype"] : 'post'; // Assume its post if not set
 
     header('Content-Type: text/html');
     // if ('post' == $type) {
     // phpcs:disable WordPress.Security.NonceVerification.Missing -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
-    $ids = $_POST['postid'] ?? '';
+    $ids = uamswp_fad_request_text($_POST, 'postid');
     // phpcs:enable WordPress.Security.NonceVerification.Missing
-    $ids_array = explode(',', uamswp_fad_str($ids));
+    $ids_array = explode(',', $ids);
     $args = [
         // 'suppress_filters' => true,
         'post_type' => 'provider',

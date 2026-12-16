@@ -10,11 +10,14 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\RequestFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/gmb-page.php';
 
 beforeEach(function (): void {
+    RequestFunctions::stub();
     $this->get_backup = $_GET;
 });
 

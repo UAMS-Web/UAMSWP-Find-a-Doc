@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace UamswpFindADoc\Tests\Unit;
 
+use UamswpFindADoc\Tests\Support\RequestFunctions;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
 final class SetSessionTest extends UnitTestCase
@@ -22,6 +23,7 @@ final class SetSessionTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        RequestFunctions::stub();
 
         $this->request_before = $_REQUEST;
         ini_set('session.use_cookies', '0');
@@ -56,15 +58,26 @@ final class SetSessionTest extends UnitTestCase
         $this->assertSame(['region' => 'north'], $_SESSION);
     }
 
-    public function test_both_are_escaped_before_they_are_stored_or_echoed(): void
+    public function test_both_are_stripped_of_markup_and_escaped_before_they_are_stored_or_echoed(): void
     {
         $_REQUEST = ['variable' => 'a"b', 'value' => '<b>x</b>'];
 
-        $this->expectOutputString('Session: a&quot;b; Value: &lt;b&gt;x&lt;/b&gt;;');
+        $this->expectOutputString('Session: a&quot;b; Value: x;');
 
         $this->load();
 
-        $this->assertSame(['a&quot;b' => '&lt;b&gt;x&lt;/b&gt;'], $_SESSION);
+        $this->assertSame(['a&quot;b' => 'x'], $_SESSION);
+    }
+
+    public function test_slashes_that_wordpress_added_to_the_request_are_removed_before_they_are_stored(): void
+    {
+        $_REQUEST = ['variable' => 'region', 'value' => 'Children\\\'s'];
+
+        $this->expectOutputString('Session: region; Value: Children&#039;s;');
+
+        $this->load();
+
+        $this->assertSame(['region' => 'Children&#039;s'], $_SESSION);
     }
 
     public function test_a_request_missing_the_value_stores_and_echoes_nothing(): void

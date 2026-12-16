@@ -11,11 +11,14 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\RequestFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/gmb-page.php';
 
 beforeEach(function (): void {
+    RequestFunctions::stub();
     $this->get_backup = $_GET;
 });
 
@@ -86,6 +89,15 @@ test('an export with a bad nonce ends the request with the security message befo
     expect($run)->toBe(['exit' => 'Security check error', 'output' => '', 'headers' => []])
         ->and(WP_Query::$queries)->toBe([]);
 })->with(['Doximity' => ['doximity_csv_export'], 'MyChart' => ['mychart_csv_export']]);
+
+test('an export reads its nonce without markup or slashes', function (string $export, string $action): void {
+    $run = gmb_export_run($export, '<b>valid-'.$action.'</b>\\');
+
+    expect($run['exit'])->toBe('');
+})->with([
+    'Doximity' => ['doximity_csv_export', 'download_doximity_csv'],
+    'MyChart' => ['mychart_csv_export', 'download_mychart_csv'],
+]);
 
 test('the Doximity export ends the request with no message once the CSV is written', function (): void {
     $run = gmb_export_run('doximity_csv_export', 'valid-download_doximity_csv');

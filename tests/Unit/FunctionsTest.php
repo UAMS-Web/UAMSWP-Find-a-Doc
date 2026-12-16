@@ -17,6 +17,7 @@ use Brain\Monkey\Functions;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use UamswpFindADoc\Tests\Support\ExitCalled;
+use UamswpFindADoc\Tests\Support\RequestFunctions;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
 use function Brain\Monkey\Functions\expect;
@@ -41,6 +42,7 @@ final class FunctionsTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        RequestFunctions::stub();
 
         // See AcfBlocksTest: the ACF functions file loads first, under Brain Monkey's own hook functions.
         \uamswp_test_acf_functions();
@@ -434,6 +436,21 @@ final class FunctionsTest extends UnitTestCase
     public function test_a_failed_pubmed_request_returns_false(): void
     {
         $_POST['pmid'] = '22703441abc';
+        $requested = [];
+        when('wp_remote_get')->alias(static function (string $url) use (&$requested): \WP_Error {
+            $requested[] = $url;
+
+            return new \WP_Error('http_request_failed', 'down');
+        });
+        when('wp_remote_retrieve_body')->justReturn('');
+
+        $this->assertFalse((new \pubmed_field_on_change)->load_content_from_pubmed());
+        $this->assertSame(['http://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=22703441'], $requested);
+    }
+
+    public function test_a_pubmed_id_with_markup_or_slashes_is_requested_as_the_plain_number(): void
+    {
+        $_POST['pmid'] = '<b>22703441</b>\\';
         $requested = [];
         when('wp_remote_get')->alias(static function (string $url) use (&$requested): \WP_Error {
             $requested[] = $url;
@@ -1116,6 +1133,7 @@ final class FunctionsTest extends UnitTestCase
             'page zero' => [['post_id' => '12', 'page' => '0'], 'page=1'],
             'a negative page' => [['post_id' => '12', 'page' => '-4'], 'page=4'],
             'page two' => [['post_id' => '12', 'page' => '2'], 'page=2'],
+            'a page sent with markup and slashes' => [['post_id' => '12', 'page' => '<b>3</b>\\'], 'page=3'],
         ];
     }
 

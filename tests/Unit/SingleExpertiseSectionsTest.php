@@ -10,6 +10,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\RequestFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/functions-file.php';
@@ -29,6 +31,7 @@ const EXPERTISE_SECTION_GLOBALS = [
 ];
 
 beforeEach(function (): void {
+    RequestFunctions::stub();
     $this->request = [$_GET, $_COOKIE];
 
     foreach (EXPERTISE_SECTION_GLOBALS as $name) {
@@ -178,9 +181,9 @@ test('the providers section says so when no provider matches', function (): void
         ->not->toContain('<data');
 });
 
-test('a region filter in the query string runs the provider query again for that region and remembers it in a cookie', function (): void {
+test('a region filter in the query string runs the provider query again for that region, stripped of markup, and remembers it in a cookie', function (): void {
     expertise_section_cards(['physician_title:22' => 'MD']);
-    $_GET['_filter_region'] = 'north<b>';
+    $_GET['_filter_region'] = '<b>north</b>';
     $_COOKIE['wp_filter_region'] = 'south';
     WP_Query::$queue = [[22]];
 
@@ -194,11 +197,11 @@ test('a region filter in the query string runs the provider query again for that
         'order' => 'ASC',
         'fields' => 'ids',
         'post__in' => [21, 22],
-        'tax_query' => [['taxonomy' => 'region', 'field' => 'slug', 'terms' => 'north<b>']],
+        'tax_query' => [['taxonomy' => 'region', 'field' => 'slug', 'terms' => 'north']],
     ]])
         ->and(substr_count($output, '<div class="card">'))->toBe(1)
         ->and($output)->toContain('data-postids="22,"')
-        ->toContain('document.cookie = "wp_filter_region=north&lt;b&gt;; path=/; domain="+window.location.hostname;');
+        ->toContain('document.cookie = "wp_filter_region=north; path=/; domain="+window.location.hostname;');
 });
 
 test('a region remembered in the cookie runs the provider query for it without setting the cookie again', function (): void {
@@ -211,6 +214,16 @@ test('a region remembered in the cookie runs the provider query for it without s
     expect(WP_Query::$queries[0]['tax_query'])->toBe([['taxonomy' => 'region', 'field' => 'slug', 'terms' => 'south']])
         ->and($output)->toContain('no-results')
         ->not->toContain('<script');
+});
+
+test('quotes and ampersands in the region filter are encoded in the cookie script', function (): void {
+    expertise_section_cards(['physician_title:22' => 'MD']);
+    $_GET['_filter_region'] = 'north & "south"';
+    WP_Query::$queue = [[22]];
+
+    $output = expertise_section('uamswp_expertise_physicians', ['show_providers_section' => true, 'physicians_query' => expertise_section_query([21, 22]), 'physicians' => [21, 22], 'provider_ids' => [21, 22]]);
+
+    expect($output)->toContain('document.cookie = "wp_filter_region=north &amp; &quot;south&quot;; path=/; domain="+window.location.hostname;');
 });
 
 test('an empty region filter runs the provider query with no region', function (): void {

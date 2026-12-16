@@ -522,7 +522,7 @@ function uamswp_fad_editor_group_sync_notice(): void
         return;
     }
 
-    $synced = isset($_GET['uamswp_synced']) ? absint(uamswp_fad_str($_GET['uamswp_synced'])) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    $synced = isset($_GET['uamswp_synced']) ? uamswp_fad_request_int($_GET, 'uamswp_synced') : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
     if ($synced !== null) {
         printf(
             '<div class="notice notice-success"><p>%s</p></div>',

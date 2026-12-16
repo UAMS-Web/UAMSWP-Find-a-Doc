@@ -140,54 +140,13 @@
     </rule>
     <!-- Request input read without sanitizing, unslashing or an isset check. Tracked in #1650. -->
     <rule ref="WordPress.Security.ValidatedSanitizedInput.InputNotSanitized">
-        <exclude-pattern>*/includes/class.fad-acf-functions.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-acf-save-sync.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-acf-spotlight-fields.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-editor-groups.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-expertise-attributes-meta-box.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-load-posts.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-location-filters.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-provider-filters.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-press-ganey.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-gmb-doximity-export.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-gmb-mychart-export.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-single-expertise.php</exclude-pattern>
         <exclude-pattern>*/templates/archive-condition.php</exclude-pattern>
         <exclude-pattern>*/templates/archive-treatments.php</exclude-pattern>
         <exclude-pattern>*/templates/single-condition.php</exclude-pattern>
         <exclude-pattern>*/templates/single-treatment.php</exclude-pattern>
     </rule>
     <!-- Request input read without sanitizing, unslashing or an isset check. Tracked in #1650. -->
-    <rule ref="WordPress.Security.ValidatedSanitizedInput.InputNotValidated">
-        <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-load-posts.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
-    </rule>
-    <!-- Request input read without sanitizing, unslashing or an isset check. Tracked in #1650. -->
     <rule ref="WordPress.Security.ValidatedSanitizedInput.MissingUnslash">
-        <exclude-pattern>*/includes/class.fad-acf-functions.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-acf-save-sync.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-acf-spotlight-fields.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-editor-groups.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-expertise-attributes-meta-box.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-load-posts.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-location-filters.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-provider-filters.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-gmb-doximity-export.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-gmb-mychart-export.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-single-expertise.php</exclude-pattern>
         <exclude-pattern>*/templates/archive-condition.php</exclude-pattern>
         <exclude-pattern>*/templates/archive-treatments.php</exclude-pattern>
         <exclude-pattern>*/templates/single-condition.php</exclude-pattern>

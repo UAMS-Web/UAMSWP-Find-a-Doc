@@ -15,6 +15,7 @@ namespace UamswpFindADoc\Tests\Unit;
 
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use UamswpFindADoc\Tests\Support\RequestFunctions;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
 use function Brain\Monkey\Functions\expect;
@@ -49,8 +50,7 @@ final class FunctionsFiltersTest extends UnitTestCase
         when('esc_html')->returnArg();
         when('esc_url')->returnArg();
         when('wp_kses_post')->returnArg();
-        when('wp_unslash')->returnArg();
-        when('sanitize_text_field')->returnArg();
+        RequestFunctions::stub();
         when('absint')->alias(static fn (mixed $value): int => abs((int) (is_scalar($value) ? $value : 0)));
         when('is_wp_error')->alias(static fn (mixed $thing): bool => $thing instanceof \WP_Error);
         when('wp_json_encode')->alias(static fn (mixed $value): string|false => json_encode($value));
@@ -144,6 +144,16 @@ final class FunctionsFiltersTest extends UnitTestCase
         $this->assertStringContainsString('<span class="name">First4 Last</span>', $html);
         $this->assertStringContainsString('<span class="name">First5 Last</span>', $html);
         $this->assertStringContainsString('href="https://example.test/provider-5"', $html);
+    }
+
+    public function test_the_load_more_callback_reads_its_ids_without_markup_or_slashes(): void
+    {
+        $_POST = ['page' => '1', 'postid' => '<b>4</b>,5\\'];
+        expect('wp_die')->once();
+
+        \uamswp_load_by_ajax_callback();
+
+        $this->assertSame(['4', '5'], \WP_Query::$queries[0]['post__in']);
     }
 
     public function test_the_load_more_callback_without_ids_asks_for_an_empty_id(): void
@@ -596,6 +606,32 @@ final class FunctionsFiltersTest extends UnitTestCase
         );
     }
 
+    public function test_the_provider_callback_reads_posted_and_cookie_values_without_markup_or_slashes(): void
+    {
+        $_POST = ['provider_title' => '<b>7</b>', 'provider_region' => 'north\\\'s<i></i>', 'providers' => '<b>1</b>,2\\'];
+        $this->callbackStubs([]);
+        $this->expectOutputRegex('/no-results/');
+
+        \provider_ajax_filter_callback();
+
+        $this->assertSame(
+            ['relation' => 'AND', ['taxonomy' => 'clinical_title', 'field' => 'term_id', 'terms' => '7'], ['taxonomy' => 'region', 'field' => 'slug', 'terms' => "north's"]],
+            \WP_Query::$queries[2]['tax_query']
+        );
+        $this->assertSame(['1', '2'], \WP_Query::$queries[2]['post__in']);
+
+        $_POST = [];
+        $_COOKIE = ['_provider_title' => '<b>9</b>', 'wp_filter_region' => '<i>south</i>\\'];
+        \WP_Query::$queries = [];
+
+        \provider_ajax_filter_callback();
+
+        $this->assertSame(
+            ['relation' => 'AND', ['taxonomy' => 'clinical_title', 'field' => 'term_id', 'terms' => '9'], ['taxonomy' => 'region', 'field' => 'slug', 'terms' => 'south']],
+            \WP_Query::$queries[2]['tax_query']
+        );
+    }
+
     public function test_the_provider_callback_with_nothing_posted_prints_the_empty_result(): void
     {
         $this->callbackStubs([], [], false);
@@ -639,6 +675,18 @@ final class FunctionsFiltersTest extends UnitTestCase
             'post__in' => ['1', '2'],
             'tax_query' => ['relation' => 'AND', ['taxonomy' => 'clinical_title', 'field' => 'term_id', 'terms' => '7']],
         ]], \WP_Query::$queries);
+    }
+
+    public function test_the_title_callback_reads_its_posted_values_without_markup_or_slashes(): void
+    {
+        $_POST = ['provider_title' => '<b>7</b>\\', 'providers' => '1,<i>2</i>'];
+        when('wp_die')->justReturn();
+        $this->expectOutputRegex('/no-results/');
+
+        \provider_title_ajax_filter_callback();
+
+        $this->assertSame(['relation' => 'AND', ['taxonomy' => 'clinical_title', 'field' => 'term_id', 'terms' => '7']], \WP_Query::$queries[0]['tax_query']);
+        $this->assertSame(['1', '2'], \WP_Query::$queries[0]['post__in']);
     }
 
     public function test_the_title_callback_with_nothing_posted_filters_nothing(): void
@@ -755,6 +803,26 @@ final class FunctionsFiltersTest extends UnitTestCase
             $base,
             $base + ['tax_query' => [['taxonomy' => 'region', 'field' => 'slug', 'terms' => 'north']]],
         ], \WP_Query::$queries);
+    }
+
+    public function test_the_location_callback_reads_posted_and_cookie_values_without_markup_or_slashes(): void
+    {
+        when('wp_die')->justReturn();
+        $this->expectOutputRegex('/no-results/');
+        $_POST = ['location_region' => '<b>north</b>\\', 'locations' => '<i>1</i>,2'];
+
+        \location_ajax_filter_callback();
+
+        $this->assertSame([['taxonomy' => 'region', 'field' => 'slug', 'terms' => 'north']], \WP_Query::$queries[1]['tax_query']);
+        $this->assertSame(['1', '2'], \WP_Query::$queries[1]['post__in']);
+
+        $_POST = [];
+        $_COOKIE = ['wp_filter_region' => 'south\\\'s<b></b>'];
+        \WP_Query::$queries = [];
+
+        \location_ajax_filter_callback();
+
+        $this->assertSame([['taxonomy' => 'region', 'field' => 'slug', 'terms' => "south's"]], \WP_Query::$queries[1]['tax_query']);
     }
 
     public function test_the_location_callback_prefers_the_cookie_and_with_nothing_posted_filters_nothing(): void
@@ -1337,7 +1405,7 @@ final class FunctionsFiltersTest extends UnitTestCase
      */
     private function regionCookie(string $callback, array $server): array
     {
-        $_GET = ['_filter_region' => 'north<b>'];
+        $_GET = ['_filter_region' => 'north\\\'s<b></b>'];
         $_COOKIE = ['wp_filter_region' => 'north'];
         $backup = $_SERVER;
         unset($_SERVER['HTTP_HOST']);
@@ -1375,11 +1443,11 @@ final class FunctionsFiltersTest extends UnitTestCase
     public function test_a_region_in_the_query_string_is_kept_in_an_escaped_session_cookie_for_the_site_host(string $callback): void
     {
         $this->assertSame(
-            [['wp_filter_region', 'north&lt;b&gt;', ['expires' => 0, 'path' => '/', 'domain' => 'example.test']]],
+            [['wp_filter_region', 'north&#039;s', ['expires' => 0, 'path' => '/', 'domain' => 'example.test']]],
             $this->regionCookie($callback, ['HTTP_HOST' => 'example.test'])
         );
         $this->assertSame(
-            [['wp_filter_region', 'north&lt;b&gt;', ['expires' => 0, 'path' => '/', 'domain' => '']]],
+            [['wp_filter_region', 'north&#039;s', ['expires' => 0, 'path' => '/', 'domain' => '']]],
             $this->regionCookie($callback, []),
             'with no host the cookie names no domain'
         );
@@ -1395,7 +1463,7 @@ final class FunctionsFiltersTest extends UnitTestCase
      */
     private function regionQuery(string $callback, array $cookie): array
     {
-        $_GET = ['_filter_region' => 'north<b>'];
+        $_GET = ['_filter_region' => 'north\\\'s<b></b>'];
         $_COOKIE = $cookie;
         $this->callbackStubs([]);
         when('setcookie')->justReturn(true);
@@ -1416,7 +1484,7 @@ final class FunctionsFiltersTest extends UnitTestCase
     #[DataProvider('region_callbacks')]
     public function test_a_region_in_the_query_string_filters_the_same_request_with_or_without_a_cookie(string $callback): void
     {
-        $region = [['taxonomy' => 'region', 'field' => 'slug', 'terms' => 'north&lt;b&gt;']];
+        $region = [['taxonomy' => 'region', 'field' => 'slug', 'terms' => 'north&#039;s']];
 
         $this->assertSame($region, $this->regionQuery($callback, []), 'with no cookie yet');
         $this->assertSame($region, $this->regionQuery($callback, ['wp_filter_region' => 'south']), 'the query string wins over an older cookie');

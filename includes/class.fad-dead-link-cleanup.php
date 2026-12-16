@@ -828,11 +828,10 @@ function uamswp_dead_links_run_step(string $action, array $statuses, callable $s
 
     }
 
-    // Tied to the dry run the page was showing. A dry run's time is never 0, 1 or -1, so the default for a missing
-    // value is refused whatever it is.
-    // @pest-mutate-ignore: DecrementInteger,IncrementInteger
+    // Tied to the dry run the page was showing. A dry run's time is positive, so a missing or non-numeric value reads as 0
+    // and is refused.
     // phpcs:disable WordPress.Security.NonceVerification.Recommended -- uamswp_dead_links_guard() verified the nonce for this step before this line.
-    if (uamswp_fad_int(($_GET['run'] ?? 0)) !== uamswp_fad_int($run['scanned_at'])) {
+    if (uamswp_fad_request_int($_GET, 'run') !== uamswp_fad_int($run['scanned_at'])) {
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
         uamswp_dead_links_back('stale');
@@ -921,10 +920,8 @@ function uamswp_dead_links_screen(): void
 
     $run = uamswp_dead_links_run();
     $status = $run['status'] ?? 'none';
-    // With no notice in the query, any text that is not a message key shows no notice, as the empty string does.
-    // @pest-mutate-ignore: EmptyStringToNotEmpty
     // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Reads a notice key to choose the message, and writes nothing.
-    $notice = isset($_GET['notice']) ? sanitize_key(uamswp_fad_str(wp_unslash($_GET['notice']))) : '';
+    $notice = sanitize_key(uamswp_fad_request_text($_GET, 'notice'));
     // phpcs:enable WordPress.Security.NonceVerification.Recommended
     $messages = [
         'applied' => 'The dead links in the list were removed. Use Check what is left to confirm none remain.',

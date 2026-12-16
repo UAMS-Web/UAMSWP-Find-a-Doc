@@ -13,6 +13,7 @@ namespace UamswpFindADoc\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
+use UamswpFindADoc\Tests\Support\RequestFunctions;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
 use function Brain\Monkey\Filters\expectApplied;
@@ -660,5 +661,61 @@ final class HelperFunctionsTest extends UnitTestCase
         expect('esc_html')->once()->with(\Mockery::mustBe('42'))->andReturn('42');
 
         $this->assertSame('42', \uamswp_provider_name_html(42));
+    }
+
+    /**
+     * @return array<string, array{array<mixed>, string, string}>
+     */
+    public static function requestTextCases(): array
+    {
+        return [
+            'a plain value comes back unchanged' => [['k' => 'Central Arkansas'], 'k', 'Central Arkansas'],
+            'markup is stripped' => [['k' => '<b>north</b><br>'], 'k', 'north'],
+            'slashes that WordPress added are removed' => [['k' => 'Children\\\'s \\"q\\"'], 'k', 'Children\'s "q"'],
+            'edge whitespace and line breaks are trimmed' => [['k' => "  north\n"], 'k', 'north'],
+            'a number is read as text' => [['k' => 42], 'k', '42'],
+            'a missing key is empty' => [['other' => 'x'], 'k', ''],
+            'an array is empty, not the word Array' => [['k' => ['a', 'b']], 'k', ''],
+            'null is empty' => [['k' => null], 'k', ''],
+        ];
+    }
+
+    /**
+     * @param  array<mixed>  $source
+     */
+    #[DataProvider('requestTextCases')]
+    public function test_a_request_value_is_read_without_slashes_or_markup(array $source, string $key, string $expected): void
+    {
+        RequestFunctions::stub();
+
+        $this->assertSame($expected, \uamswp_fad_request_text($source, $key));
+    }
+
+    /**
+     * @return array<string, array{array<mixed>, int}>
+     */
+    public static function requestIntCases(): array
+    {
+        return [
+            'a number comes back unchanged' => [['k' => '1735689600'], 1735689600],
+            'a number with markup or slashes is read clean' => [['k' => '<b>12</b>\\'], 12],
+            'a negative number reads as its absolute value' => [['k' => '-5'], 5],
+            'text is zero' => [['k' => 'abc'], 0],
+            'a missing key is zero' => [[], 0],
+            'an array is zero' => [['k' => ['7']], 0],
+            'a number with text after it keeps the number' => [['k' => '42abc'], 42],
+        ];
+    }
+
+    /**
+     * @param  array<mixed>  $source
+     */
+    #[DataProvider('requestIntCases')]
+    public function test_a_request_value_is_read_as_a_non_negative_integer(array $source, int $expected): void
+    {
+        RequestFunctions::stub();
+        when('absint')->alias(static fn (mixed $value): int => abs((int) (is_scalar($value) ? $value : 0)));
+
+        $this->assertSame($expected, \uamswp_fad_request_int($source, 'k'));
     }
 }
