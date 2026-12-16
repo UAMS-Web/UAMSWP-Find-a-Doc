@@ -3646,7 +3646,7 @@ unset($uamswp_workday_id_key);
 // resident, fellow, intern or student. It is a required radio with no default,
 // so an editor must choose. physician_resident predates it and is being
 // deprecated: a provider counts as a resident when either field says so
-// (uamswp_provider_is_resident()), the resident profile and the 13 hide rules in
+// (uamswp_provider_is_resident()), the resident profile and the hide rules in
 // the provider field group follow either field, and the hooks below keep the
 // two in agreement:
 //

@@ -255,7 +255,7 @@ test('every rule that hides a field while the toggle is on also hides it for a R
     unset($hidden['field_physician_trainee_type']);
 
     expect($own)->toBeNull()
-        ->and($hidden)->toHaveCount(13);
+        ->and($hidden)->toHaveCount(14);
 
     foreach ($hidden as $key => $trainee) {
         expect($trainee)->toBe(['field' => 'field_physician_trainee_type', 'operator' => '!=', 'value' => 'resident'], $key);
