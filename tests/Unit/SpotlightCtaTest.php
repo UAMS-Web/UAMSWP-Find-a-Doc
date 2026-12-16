@@ -35,7 +35,7 @@ final class SpotlightCtaTest extends UnitTestCase
             'physician_first_name' => 'Jane',
             'physician_last_name' => 'Doe',
             'physician_degree' => [3],
-            'physician_resident' => '0',
+            'physician_trainee_type' => 'none',
             'physician_eligible_appointments' => '1',
             'physician_accepting_patients' => '1',
             'physician_referral_required' => '0',
@@ -165,7 +165,7 @@ final class SpotlightCtaTest extends UnitTestCase
             'neither' => [['physician_eligible_appointments' => '0', 'physician_accepting_patients' => '0']],
             'eligible field never saved' => [['physician_eligible_appointments' => '']],
             'accepting field never saved' => [['physician_accepting_patients' => null]],
-            'a resident who is otherwise bookable' => [['physician_resident' => '1']],
+            'a resident who is otherwise bookable' => [['physician_trainee_type' => 'resident']],
         ];
     }
 
@@ -222,7 +222,7 @@ final class SpotlightCtaTest extends UnitTestCase
 
     public function test_a_resident_gets_the_same_learn_more_line(): void
     {
-        $this->fields['physician_resident'] = '1';
+        $this->fields['physician_trainee_type'] = 'resident';
         $this->fields['physician_title'] = 7;
 
         [$heading, $body] = $this->render();
@@ -294,7 +294,7 @@ final class SpotlightCtaTest extends UnitTestCase
         return [
             'a call to schedule' => [[]],
             'the profile line' => [['clinical_resource_spotlight_phone' => '']],
-            'the learn more line' => [['physician_resident' => '1']],
+            'the learn more line' => [['physician_trainee_type' => 'resident']],
         ];
     }
 

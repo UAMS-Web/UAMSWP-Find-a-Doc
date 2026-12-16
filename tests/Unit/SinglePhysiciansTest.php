@@ -130,7 +130,7 @@ test('the clinical title falls back to the name of its term', function (): void 
 });
 
 test('a resident has the resident title and no clinical specialty', function (): void {
-    $vars = single_physician(['physician_resident' => true, 'physician_eligible_appointments' => true]);
+    $vars = single_physician(['physician_trainee_type' => 'resident', 'physician_eligible_appointments' => true]);
 
     expect($vars['provider_occupation_title'])->toBe('Resident Physician')
         ->and($vars['provider_specialty'])->toBe('')
@@ -375,7 +375,7 @@ test('the page classes name each part of the profile that has content', function
     'a research profile' => [['physician_research_profiles_link' => 'https://example.test/r'], [], ' has-research-profile'],
     'a PubMed id' => [['physician_pubmed_author_id' => '99'], [], ' has-pubmed-id'],
     'additional information' => [['physician_additional_info' => 'More.'], [], ' has-additional-info'],
-    'a resident' => [['physician_resident' => true], [], ' is-resident'],
+    'a resident' => [['physician_trainee_type' => 'resident'], [], ' is-resident'],
 ]);
 
 test('the page classes follow the order of the template', function (): void {
@@ -416,7 +416,7 @@ test('every page class is added to the ones before it', function (): void {
             'physician_research_profiles_link' => 'https://example.test/r',
             'physician_pubmed_author_id' => '99',
             'physician_additional_info' => 'More.',
-            'physician_resident' => true,
+            'physician_trainee_type' => 'resident',
         ],
         ['terms' => [3 => 'M.D.', 4 => 'Heart'], 'status' => [21 => 'publish', 30 => 'publish'], 'thumbnail' => true, 'ratings' => single_physician_rating('200', 30, 6)],
     );
@@ -454,7 +454,7 @@ test('the queries ask for the conditions, treatments and clinical resources of t
 
 test('a resident profile reads the department, chief and year terms', function (): void {
     $vars = single_physician(
-        ['physician_resident' => true, 'physician_resident_profile_group' => [
+        ['physician_trainee_type' => 'resident', 'physician_resident_profile_group' => [
             'physician_resident_academic_department' => 40,
             'physician_resident_academic_chief' => false,
             'physician_resident_academic_year' => 41,
@@ -470,7 +470,7 @@ test('a resident profile reads the department, chief and year terms', function (
 
 test('a chief resident is named by the chief title rather than the year', function (): void {
     $vars = single_physician(
-        ['physician_resident' => true, 'physician_resident_profile_group' => [
+        ['physician_trainee_type' => 'resident', 'physician_resident_profile_group' => [
             'physician_resident_academic_department' => 40,
             'physician_resident_academic_chief' => true,
             'physician_resident_academic_year' => 41,
@@ -484,7 +484,7 @@ test('a chief resident is named by the chief title rather than the year', functi
 });
 
 test('a resident without a department or year has empty names', function (): void {
-    $vars = single_physician(['physician_resident' => true, 'physician_resident_profile_group' => [
+    $vars = single_physician(['physician_trainee_type' => 'resident', 'physician_resident_profile_group' => [
         'physician_resident_academic_department' => null,
         'physician_resident_academic_chief' => null,
         'physician_resident_academic_year' => null,
@@ -496,7 +496,7 @@ test('a resident without a department or year has empty names', function (): voi
 });
 
 test('a resident with no profile group has no academic values', function (): void {
-    $vars = single_physician(['physician_resident' => true]);
+    $vars = single_physician(['physician_trainee_type' => 'resident']);
 
     expect($vars['resident_profile_group'])->toBeNull()
         ->and($vars['resident_academic_name'])->toBe('');
@@ -575,9 +575,9 @@ test('the clinical bio section needs a bio or a video', function (): void {
 });
 
 test('the academic section shows for any one of its fields', function (string $field): void {
-    expect(single_physician([$field => [1]])['show_academic_section'])->toBeTrue();
+    expect(single_physician([$field => $field === 'physician_trainee_type' ? 'resident' : [1]])['show_academic_section'])->toBeTrue();
 })->with([
-    'resident' => ['physician_resident'],
+    'resident' => ['physician_trainee_type'],
     'academic bio' => ['physician_academic_bio'],
     'academic appointment' => ['physician_academic_appointment'],
     'academic admin title' => ['physician_academic_admin_title'],
@@ -698,7 +698,7 @@ test('the short name of a provider with no prefix is the full name with the midd
 });
 
 test('a resident has no clinical specialty', function (): void {
-    $vars = single_physician(['physician_resident' => true]);
+    $vars = single_physician(['physician_trainee_type' => 'resident']);
 
     expect($vars['provider_specialty_term'])->toBe('')
         ->and($vars['provider_specialty_name'])->toBe('');

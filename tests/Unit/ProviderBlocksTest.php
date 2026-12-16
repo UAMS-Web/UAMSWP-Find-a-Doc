@@ -111,7 +111,7 @@ test('the provider card cleans quotes and the right single quote entity in the n
 });
 
 test('the provider card prints the occupation title of a resident, or of the clinical title', function (): void {
-    expect(provider_card(['physician_resident' => true, 'physician_title' => 9], ['clinical_title:9' => 'Cardiologist']))
+    expect(provider_card(['physician_trainee_type' => 'resident', 'physician_title' => 9], ['clinical_title:9' => 'Cardiologist']))
         ->toContain('<span class="subtitle">Resident Physician</span>');
 
     expect(provider_card(['physician_title' => 9], ['clinical_title:9' => 'Cardiologist']))
@@ -163,7 +163,7 @@ test('the recognition list prints a row of name and title for each provider foun
         'field_select_recognition_list' => [5],
         'physician_first_name:21' => 'Jo', 'physician_last_name:21' => 'Smith', 'physician_degree:21' => [1, 2], 'physician_pedigree:21' => 'Jr.', 'physician_middle_name:21' => 'Q',
         'physician_title:21' => 9, 'clinical_specialization_title:term:9' => 'Heart Surgeon',
-        'physician_first_name:22' => 'Al', 'physician_last_name:22' => 'Jones', 'physician_resident:22' => true,
+        'physician_first_name:22' => 'Al', 'physician_last_name:22' => 'Jones', 'physician_trainee_type:22' => 'resident',
         'physician_first_name:23' => 'Bo', 'physician_last_name:23' => 'Lee', 'physician_title:23' => 8,
     ];
     $terms = ['degree:1' => 'M.D.', 'degree:2' => 'Ph.D.', 'clinical_title:9' => 'Cardiologist', 'clinical_title:8' => 'Surgeon'];

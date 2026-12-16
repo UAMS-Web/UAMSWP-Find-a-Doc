@@ -65,8 +65,8 @@ test('provider residency metadata resolves term objects and preserves chief sele
         },
         default => null,
     });
-    when('get_field')->alias(fn (string $field, $id): bool|array|string => match ($field) {
-        'physician_resident' => $resident,
+    when('get_field')->alias(fn (string $field, $id): array|string => match ($field) {
+        'physician_trainee_type' => $resident ? 'resident' : 'none',
         'physician_resident_profile_group' => [
             'physician_resident_academic_department' => 17,
             'physician_resident_academic_chief' => $chief,
@@ -206,7 +206,7 @@ test('provider occupation and appointment eligibility distinguish residents and 
 ): void {
     // Supply a nonzero eligibility and a distinct term label and occupation.
     $this->providerFields += [
-        'physician_resident' => $resident,
+        'physician_trainee_type' => $resident ? 'resident' : 'none',
         'physician_title' => $specialty,
         'physician_eligible_appointments' => 37,
         'physician_service_line' => 29,

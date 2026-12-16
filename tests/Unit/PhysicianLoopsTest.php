@@ -109,7 +109,7 @@ test('the provider loop cleans quotes and the right single quote entity in the n
 });
 
 test('the provider loop prints the occupation title of a resident, or of the clinical title', function (): void {
-    expect(physician_loop([5], ['physician_resident' => true, 'physician_title' => 9], ['terms' => ['clinical_title:9' => 'Cardiologist']]))
+    expect(physician_loop([5], ['physician_trainee_type' => 'resident', 'physician_title' => 9], ['terms' => ['clinical_title:9' => 'Cardiologist']]))
         ->toContain('<span class="subtitle">Resident Physician</span>');
 
     expect(physician_loop([5], ['physician_title' => 9], ['terms' => ['clinical_title:9' => 'Cardiologist']]))

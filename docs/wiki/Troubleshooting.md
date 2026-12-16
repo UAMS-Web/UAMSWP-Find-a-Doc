@@ -119,7 +119,7 @@ Shown in WP-CLI as *A sync is already running. Try again when it finishes.*
 - every silo is Off, or the credentials are missing, so nothing is queued;
 - the profile is not published;
 - the profile, or its location for provider listings, is excluded by one of the *excluded from any bulk imports and updates* fields;
-- the provider is a resident (trainee type Resident, or the deprecated resident switch on), or has no published location;
+- the provider is a resident (trainee type Resident), or has no published location;
 - nothing changed since the last sync, so the job makes no call (the Recent activity list does not log a listing that already matches).
 
 **Fix:** check each in turn. `wp uamswp gbp sync --post=<id> --dry-run` prints what the sync would do for the profile and why.

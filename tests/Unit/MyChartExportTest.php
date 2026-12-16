@@ -41,7 +41,7 @@ function mychart_run(array $providers): array
     foreach ($providers as $id => $provider) {
         $posts[$id] = ['slug' => $provider['slug'], 'title' => $provider['title']];
         $fields['physician_pid|'.$id] = $provider['pid'] ?? null;
-        $fields['physician_resident|'.$id] = $provider['resident'] ?? false;
+        $fields['physician_trainee_type|'.$id] = ($provider['resident'] ?? false) ? 'resident' : 'none';
         $thumbs[$id] = $provider['thumb'] ?? 0;
     }
 
