@@ -54,7 +54,9 @@ function physician_save_post($post_id): void
     // Bail early if no data sent or not provider post type
 
     if (
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
         empty($_POST['acf'])
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
         ||
         ($post_type !== 'provider')
     ) {
@@ -317,7 +319,9 @@ function resources_save_post($post_id): void
     // Bail early if no data sent or not clinical resource post type
 
     if (
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
         empty($_POST['acf'])
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
         ||
         ($post_type !== 'clinical-resource')
     ) {
@@ -536,7 +540,9 @@ function location_save_post($post_id): void
     // Bail early if no data sent or not location post type
 
     if (
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
         empty($_POST['acf'])
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
         ||
         ($post_type !== 'location')
     ) {

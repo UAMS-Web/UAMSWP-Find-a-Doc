@@ -329,7 +329,9 @@ function uamswp_fad_assoc(mixed $value): array
  */
 function uamswp_fad_posted(string $key): mixed
 {
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
     $acf = uamswp_fad_arr($_POST['acf'] ?? null);
+    // phpcs:enable WordPress.Security.NonceVerification.Missing
 
     return $acf[$key] ?? null;
 }
@@ -339,7 +341,9 @@ function uamswp_fad_posted(string $key): mixed
  */
 function uamswp_fad_posted_has(string $key): bool
 {
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
     return array_key_exists($key, uamswp_fad_arr($_POST['acf'] ?? null));
+    // phpcs:enable WordPress.Security.NonceVerification.Missing
 }
 
 /**
@@ -347,7 +351,9 @@ function uamswp_fad_posted_has(string $key): bool
  */
 function uamswp_fad_post_set(string $key, mixed $value): void
 {
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
     $acf = uamswp_fad_arr($_POST['acf'] ?? null);
+    // phpcs:enable WordPress.Security.NonceVerification.Missing
     $acf[$key] = $value;
     $_POST['acf'] = $acf;
 }

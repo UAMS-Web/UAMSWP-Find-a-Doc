@@ -126,28 +126,7 @@
         <exclude-pattern>*/templates/fwp/physician-loop.php</exclude-pattern>
     </rule>
     <!-- Request input read without a nonce check, in front-end filters and admin handlers. Tracked in #1650. -->
-    <rule ref="WordPress.Security.NonceVerification.Missing">
-        <exclude-pattern>*/includes/class.fad-acf-functions.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-acf-save-profiles.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-acf-save-sync.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-acf-spotlight-fields.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-acf-spotlight-sync.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-load-posts.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-location-filters.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-provider-filters.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-helper-functions.php</exclude-pattern>
-    </rule>
-    <!-- Request input read without a nonce check, in front-end filters and admin handlers. Tracked in #1650. -->
     <rule ref="WordPress.Security.NonceVerification.Recommended">
-        <exclude-pattern>*/includes/class.fad-dead-link-cleanup.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-functions.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-location-filters.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-ajax-provider-filters.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-gbp-settings.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-gmb-settings-page.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-set-session.php</exclude-pattern>
-        <exclude-pattern>*/includes/class.fad-single-expertise.php</exclude-pattern>
         <exclude-pattern>*/templates/archive-condition.php</exclude-pattern>
         <exclude-pattern>*/templates/archive-locations.php</exclude-pattern>
         <exclude-pattern>*/templates/archive-physicians.php</exclude-pattern>

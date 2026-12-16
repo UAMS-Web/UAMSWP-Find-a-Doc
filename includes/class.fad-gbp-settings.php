@@ -242,6 +242,7 @@ function uamswp_fad_gbp_render_settings_page(): void
     $labels = ['uams' => 'UAMS', 'arkansas-childrens' => "Arkansas Children's", 'baptist-health' => 'Baptist Health'];
     $modes = uamswp_fad_gbp_modes();
     $production = uamswp_fad_gbp_is_production();
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads a display parameter to show the page, and writes nothing.
     $filters = uamswp_fad_gbp_log_filters(uamswp_fad_assoc($_GET));
     $stored_log = get_option('uamswp_fad_gbp_log', []);
     /** @var array<int|string, array<string, mixed>> $log_entries */
@@ -254,11 +255,11 @@ function uamswp_fad_gbp_render_settings_page(): void
     ?>
     <div class="wrap">
         <h1>Business Profile Sync</h1>
-        <?php if (isset($_GET['saved'])) { ?>
+        <?php if (isset($_GET['saved'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads a display parameter to show the page, and writes nothing.?>
             <div class="notice notice-success is-dismissible"><p>Settings saved.</p></div>
         <?php } ?>
-        <?php if (isset($_GET['queued'])) { ?>
-            <div class="notice notice-success is-dismissible"><p><?php echo esc_html(sprintf('Queued a sync for %d providers and locations.', uamswp_fad_int($_GET['queued']))); ?></p></div>
+        <?php if (isset($_GET['queued'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads a display parameter to show the page, and writes nothing.?>
+            <div class="notice notice-success is-dismissible"><p><?php echo esc_html(sprintf('Queued a sync for %d providers and locations.', uamswp_fad_int($_GET['queued']))); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads a display parameter to show the page, and writes nothing.?></p></div>
         <?php } ?>
         <p>Updates Google Business Profile listings for providers and locations when one is saved, and creates a listing when none exists. Each silo is a set of listings under one account group.</p>
 
@@ -316,7 +317,7 @@ function uamswp_fad_gbp_render_settings_page(): void
         </form>
 
         <h2>Run totals</h2>
-        <?php if (isset($_GET['counts_reset'])) { ?>
+        <?php if (isset($_GET['counts_reset'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads a display parameter to show the page, and writes nothing.?>
             <div class="notice notice-success is-dismissible"><p>Run totals reset.</p></div>
         <?php } ?>
         <p>Entries logged by each silo and mode. Unlike the activity below, these are not trimmed to the latest entries, so they hold a whole run.</p>

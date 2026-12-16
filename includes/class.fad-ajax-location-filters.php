@@ -34,8 +34,10 @@ function uamswp_location_ajax_filter_shortcode($atts): string|false
     // No region has an empty slug, so the starting value never matches one.
     // @pest-mutate-ignore: EmptyStringToNotEmpty
     $location_region = '';
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
     if (isset($_COOKIE['wp_filter_region']) || isset($_GET['_filter_region'])) {
         $location_region = $_GET['_filter_region'] ?? $_COOKIE['wp_filter_region'];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
     // location_ajax_filter_scripts();
 
@@ -85,19 +87,25 @@ function location_ajax_filter_callback(): void
 
     // Get data variables
     $location_region = '';
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
     if (isset($_GET['_filter_region'])) {
         // Filter this request by the query-string region as well: setcookie() does not add it to $_COOKIE.
         $location_region = htmlspecialchars(uamswp_fad_str($_GET['_filter_region']));
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         setcookie('wp_filter_region', $location_region, ['expires' => 0, 'path' => '/', 'domain' => uamswp_fad_str($_SERVER['HTTP_HOST'] ?? '')]);
     } elseif (isset($_COOKIE['wp_filter_region'])) {
         $location_region = $_COOKIE['wp_filter_region'];
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
     } elseif (isset($_POST['location_region'])) {
         $location_region = sanitize_text_field(uamswp_fad_str($_POST['location_region']));
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     $locations = [];
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
     if (isset($_POST['locations'])) {
         $locations = sanitize_text_field(uamswp_fad_str($_POST['locations']));
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
         $locations = explode(',', $locations);
     }
 
@@ -170,8 +178,10 @@ function uamswp_add_trench(): void
     if (is_page()) {
         $trench = get_field('page_filter_region');
         $trenchQS = '';
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- A visitor's request reads public content and writes nothing, and a nonce would break cached pages.
         if (isset($_GET['_filter_region'])) {
             $trenchQS = $_GET['_filter_region'];
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
         if ((isset($trench) && $trench) || $trenchQS) {
             $region = ($trench instanceof WP_Term ? uamswp_fad_str($trench->slug) : '') ?: htmlspecialchars(uamswp_fad_str($trenchQS));
