@@ -392,3 +392,7 @@ function uamswp_fad_float(mixed $value): float
 {
     return is_scalar($value) ? (float) $value : 0.0;
 }
+
+// The functions split out of this file load with it, so every caller of the original still finds them.
+require_once __DIR__.'/class.fad-date-functions.php';
+require_once __DIR__.'/class.fad-provider-text-helpers.php';
