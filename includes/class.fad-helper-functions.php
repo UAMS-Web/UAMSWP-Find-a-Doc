@@ -329,9 +329,9 @@ function uamswp_fad_assoc(mixed $value): array
  */
 function uamswp_fad_posted(string $key): mixed
 {
-    // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
+    // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted. They are read as ACF posted them, slashes included, because a value written back through uamswp_fad_post_set() has its slashes removed by ACF's own save.
     $acf = uamswp_fad_arr($_POST['acf'] ?? null);
-    // phpcs:enable WordPress.Security.NonceVerification.Missing
+    // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 
     return $acf[$key] ?? null;
 }
@@ -341,9 +341,9 @@ function uamswp_fad_posted(string $key): mixed
  */
 function uamswp_fad_posted_has(string $key): bool
 {
-    // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
+    // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted. They are read as ACF posted them, slashes included, because a value written back through uamswp_fad_post_set() has its slashes removed by ACF's own save.
     return array_key_exists($key, uamswp_fad_arr($_POST['acf'] ?? null));
-    // phpcs:enable WordPress.Security.NonceVerification.Missing
+    // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 }
 
 /**
@@ -351,9 +351,9 @@ function uamswp_fad_posted_has(string $key): bool
  */
 function uamswp_fad_post_set(string $key, mixed $value): void
 {
-    // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted.
+    // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- ACF verifies its nonce before it validates or saves a submission, and this reads the fields ACF posted. They are read as ACF posted them, slashes included, because a value written back through uamswp_fad_post_set() has its slashes removed by ACF's own save.
     $acf = uamswp_fad_arr($_POST['acf'] ?? null);
-    // phpcs:enable WordPress.Security.NonceVerification.Missing
+    // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
     $acf[$key] = $value;
     $_POST['acf'] = $acf;
 }
@@ -399,6 +399,35 @@ function uamswp_fad_int(mixed $value): int
 function uamswp_fad_float(mixed $value): float
 {
     return is_scalar($value) ? (float) $value : 0.0;
+}
+
+/**
+ * One request value as text: with the slashes WordPress added removed, stripped of tags and extra whitespace, and empty
+ * when it is absent or not a scalar.
+ *
+ * The caller passes the whole request array (`$_GET`, `$_POST`, `$_COOKIE`) and a key, so the value is read and cleaned
+ * in this one place. WordPress adds slashes to all three arrays, so a value with a quote reaches the handler escaped
+ * until `wp_unslash()` removes them here.
+ *
+ * @param  array<mixed>  $source  A request array, such as `$_GET`.
+ * @param  string  $key  The key to read.
+ */
+function uamswp_fad_request_text(array $source, string $key): string
+{
+    $value = $source[$key] ?? '';
+
+    return is_scalar($value) ? sanitize_text_field(wp_unslash((string) $value)) : '';
+}
+
+/**
+ * One request value as a non-negative integer: 0 when it is absent, not a scalar or not a number.
+ *
+ * @param  array<mixed>  $source  A request array, such as `$_GET`.
+ * @param  string  $key  The key to read.
+ */
+function uamswp_fad_request_int(array $source, string $key): int
+{
+    return absint(uamswp_fad_request_text($source, $key));
 }
 
 // The functions split out of this file load with it, so every caller of the original still finds them.

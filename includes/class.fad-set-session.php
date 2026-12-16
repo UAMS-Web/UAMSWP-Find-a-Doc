@@ -10,9 +10,9 @@ defined('ABSPATH') || exit("You can't access this file directly.");
 
 // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Stores a visitor's own preference in that visitor's session and writes no site data, and a nonce would break cached pages.
 if (isset($_REQUEST['variable']) && isset($_REQUEST['value'])) {
-    $variable = htmlspecialchars(uamswp_fad_str($_REQUEST['variable']));
-    $value = htmlspecialchars(uamswp_fad_str($_REQUEST['value']));
+    $variable = htmlspecialchars(uamswp_fad_request_text($_REQUEST, 'variable'));
+    $value = htmlspecialchars(uamswp_fad_request_text($_REQUEST, 'value'));
     // phpcs:enable WordPress.Security.NonceVerification.Recommended
     $_SESSION[$variable] = $value;
-    echo 'Session: '.$variable.'; Value: '.$_SESSION[$variable].';';
+    echo 'Session: '.$variable.'; Value: '.$value.';';
 }

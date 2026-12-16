@@ -17,10 +17,8 @@ function doximity_csv_export(): false
     }
 
     // Nonce Check
-    // A request with no nonce fails the check whatever the default is, so any string here gives the same refusal.
-    // @pest-mutate-ignore: EmptyStringToNotEmpty
-    $nonce = $_GET['_wpnonce'] ?? '';
-    if (! wp_verify_nonce(uamswp_fad_str($nonce), 'download_doximity_csv')) {
+    $nonce = uamswp_fad_request_text($_GET, '_wpnonce'); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This reads the nonce itself, and the next statement verifies it.
+    if (! wp_verify_nonce($nonce, 'download_doximity_csv')) {
         uamswp_fad_exit('Security check error');
     }
 

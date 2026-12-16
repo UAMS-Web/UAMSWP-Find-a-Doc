@@ -14,10 +14,12 @@ declare(strict_types=1);
 
 use UamswpFindADoc\Tests\Support\DeadLinksDb;
 use UamswpFindADoc\Tests\Support\ExitCalled;
+use UamswpFindADoc\Tests\Support\RequestFunctions;
 
 use function Brain\Monkey\Functions\when;
 
 beforeEach(function (): void {
+    RequestFunctions::stub();
     $this->get_backup = $_GET;
 });
 
@@ -135,6 +137,15 @@ test('a step that leaves the run unfinished redirects to the next step and ends 
     'a removal' => ['uamswp_dead_links_apply', 'scanned', 'applying'],
     'an undo' => ['uamswp_dead_links_undo', 'applied', 'undoing'],
 ]);
+
+test('a step reads the dry run it was shown without markup or slashes', function (): void {
+    [$db, $redirects] = dead_links_admin();
+    $db->option_values[UAMSWP_DEAD_LINKS_RUN_OPTION] = serialize(dead_links_stored_run('scanned'));
+    $_GET['run'] = '<b>1700000000</b>\\';
+
+    expect(fn () => uamswp_dead_links_run_step('uamswp_dead_links_apply', ['scanned'], static fn (array $run): array => ['status' => 'applying'] + $run, 'done'))->toThrow(ExitCalled::class)
+        ->and($redirects->getArrayCopy())->toBe(['https://example.test/wp-admin/admin-post.php?action=uamswp_dead_links_apply&run=1700000000&_wpnonce=uamswp_dead_links_apply']);
+});
 
 test('a step that finishes or fails the run goes back to the screen instead of the next step', function (string $status, string $notice): void {
     [$db, $redirects] = dead_links_admin();
@@ -1195,7 +1206,7 @@ test('a step from a page showing another dry run is refused as out of date', fun
 
     expect(fn () => uamswp_dead_links_run_step('uamswp_dead_links_apply', ['scanned'], static fn (array $run): array => throw new LogicException('ran'), 'applied'))->toThrow(ExitCalled::class)
         ->and($redirects->getArrayCopy())->toBe(['https://example.test/wp-admin/admin.php?page=uamswp-dead-links&notice=stale']);
-})->with(['no run named' => [null], 'an older run' => ['1699999999']]);
+})->with(['no run named' => [null], 'an older run' => ['1699999999'], 'text, which reads as 0' => ['abc'], 'markup around an older time' => ['<b>1699999999</b>']]);
 
 test('a step while another holds the lock is refused as busy', function (): void {
     [$db, $redirects] = dead_links_admin();
@@ -1368,6 +1379,7 @@ test('the screen names each notice, as an error or a success, and ignores one it
     'undone' => ['undone', '<div class="notice notice-success"><p>The removal was undone.</p></div>'],
     'checked' => ['checked', '<div class="notice notice-success"><p>Checked. The result is under Last run; the removal and its undo are unchanged.</p></div>'],
     'nothing' => ['nothing', '<div class="notice notice-success"><p>There was nothing to do for that step.</p></div>'],
+    'a notice named inside markup' => ['<b>nothing</b>', '<div class="notice notice-success"><p>There was nothing to do for that step.</p></div>'],
     'stale' => ['stale', '<div class="notice notice-error"><p>That page was out of date: the list changed after it was shown. Review the list below and start again from it.</p></div>'],
     'busy' => ['busy', '<div class="notice notice-error"><p>Another step is running. Wait for it to finish.</p></div>'],
     'noacf' => ['noacf', '<div class="notice notice-error"><p>Advanced Custom Fields is not available, so nothing can be removed or restored.</p></div>'],

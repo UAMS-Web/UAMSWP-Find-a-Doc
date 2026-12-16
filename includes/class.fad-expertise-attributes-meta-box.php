@@ -110,7 +110,7 @@ class UAMS_Expertise_Attributes_Meta_Box
         if (isset($_POST['sidebar_name'])) {
             if (check_admin_referer('sidebar_nonce', 'sidebar_name')) {
                 if (isset($_POST['sidebarcheck'])) {
-                    update_post_meta($post_ID, 'sidebar', $_POST['sidebarcheck']);
+                    update_post_meta($post_ID, 'sidebar', uamswp_fad_request_text($_POST, 'sidebarcheck'));
                 } else {
                     update_post_meta($post_ID, 'sidebar', null);
                 }
@@ -120,7 +120,7 @@ class UAMS_Expertise_Attributes_Meta_Box
         if (isset($_POST['parent_name'])) {
             if (check_admin_referer('parent_nonce', 'parent_name')) {
                 if (isset($_POST['parentcheck'])) {
-                    update_post_meta($post_ID, 'parent', $_POST['parentcheck']);
+                    update_post_meta($post_ID, 'parent', uamswp_fad_request_text($_POST, 'parentcheck'));
                 } else {
                     update_post_meta($post_ID, 'parent', null);
                 }

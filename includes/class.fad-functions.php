@@ -115,7 +115,7 @@ class pubmed_field_on_change
         }
 
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- Only logged-in editors reach this action (wp_ajax_ without nopriv), and it reads PubMed and writes nothing.
-        $idstr = intval(uamswp_fad_str($_POST['pmid'])); // '22703441';
+        $idstr = uamswp_fad_request_int($_POST, 'pmid'); // '22703441';
         // phpcs:enable WordPress.Security.NonceVerification.Missing
 
         // make json api call

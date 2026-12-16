@@ -296,8 +296,8 @@ function pg_ajax_api(): void
 {
     check_ajax_referer('pg_pagination_posts', 'nonce');
 
-    $post_id = isset($_POST['post_id']) ? absint(uamswp_fad_str(wp_unslash($_POST['post_id']))) : 0;
-    $current_page = isset($_POST['page']) ? max(1, absint(uamswp_fad_str(wp_unslash($_POST['page'])))) : 1;
+    $post_id = uamswp_fad_request_int($_POST, 'post_id');
+    $current_page = max(1, uamswp_fad_request_int($_POST, 'page'));
 
     // Only published providers have public reviews; the NPI is read server-side so the caller cannot choose it.
     if (! $post_id || get_post_type($post_id) !== 'provider' || get_post_status($post_id) !== 'publish') {

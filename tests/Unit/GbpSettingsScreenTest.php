@@ -9,10 +9,12 @@
 declare(strict_types=1);
 
 use UamswpFindADoc\Tests\Support\ExitCalled;
+use UamswpFindADoc\Tests\Support\RequestFunctions;
 
 use function Brain\Monkey\Functions\when;
 
 beforeEach(function (): void {
+    RequestFunctions::stub();
     $this->request = [$_GET, $_POST];
 });
 
@@ -149,6 +151,13 @@ test('the page confirms a save, and a queue with how many were queued', function
     $_GET = [];
 
     expect(gbp_screen())->not->toContain('notice');
+});
+
+test('the queue count is read without markup or slashes', function (): void {
+    gbp_screen_world();
+    $_GET = ['queued' => '<b>12</b>\\'];
+
+    expect(gbp_screen_squeeze(gbp_screen()))->toContain('<p>Queued a sync for 12 providers and locations.</p>');
 });
 
 test('the activity filters offer each action and silo, with the filtered ones selected', function (): void {

@@ -52,6 +52,7 @@ function uamswp_fad_gbp_save_modes(bool $exit = true): void
 
     check_admin_referer('uamswp_fad_gbp_modes');
 
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- uamswp_fad_gbp_sanitize_modes() keeps only the known silos and modes.
     $posted = isset($_POST['modes']) && is_array($_POST['modes']) ? wp_unslash($_POST['modes']) : [];
 
     update_option('uamswp_fad_gbp_modes', uamswp_fad_gbp_sanitize_modes(uamswp_fad_assoc($posted)), false);
@@ -259,7 +260,7 @@ function uamswp_fad_gbp_render_settings_page(): void
             <div class="notice notice-success is-dismissible"><p>Settings saved.</p></div>
         <?php } ?>
         <?php if (isset($_GET['queued'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads a display parameter to show the page, and writes nothing.?>
-            <div class="notice notice-success is-dismissible"><p><?php echo esc_html(sprintf('Queued a sync for %d providers and locations.', uamswp_fad_int($_GET['queued']))); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads a display parameter to show the page, and writes nothing.?></p></div>
+            <div class="notice notice-success is-dismissible"><p><?php echo esc_html(sprintf('Queued a sync for %d providers and locations.', uamswp_fad_request_int($_GET, 'queued'))); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads a display parameter to show the page, and writes nothing.?></p></div>
         <?php } ?>
         <p>Updates Google Business Profile listings for providers and locations when one is saved, and creates a listing when none exists. Each silo is a set of listings under one account group.</p>
 

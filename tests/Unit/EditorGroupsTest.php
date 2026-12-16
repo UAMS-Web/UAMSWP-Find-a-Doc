@@ -15,6 +15,7 @@ namespace UamswpFindADoc\Tests\Unit;
 
 use Brain\Monkey\Functions;
 use UamswpFindADoc\Tests\Support\ExitCalled;
+use UamswpFindADoc\Tests\Support\RequestFunctions;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
 use function Brain\Monkey\Functions\expect;
@@ -31,6 +32,7 @@ final class EditorGroupsTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        RequestFunctions::stub();
 
         // The ACF functions file is loaded once per process under Brain Monkey's own hook functions, and it
         // changes what it does when ACF functions exist. Load it before this file defines any, so a test
@@ -631,6 +633,18 @@ final class EditorGroupsTest extends UnitTestCase
         $html = (string) ob_get_clean();
 
         $this->assertStringStartsWith('<div class="notice notice-success"><p>3 providers and locations had their service line editor group updated.</p></div><div class="notice notice-info">', $html);
+    }
+
+    public function test_the_sync_notice_reads_its_count_without_markup_or_slashes(): void
+    {
+        $this->notice_world(true);
+        $_GET['uamswp_synced'] = '<b>3</b>\\';
+
+        ob_start();
+        \uamswp_fad_editor_group_sync_notice();
+        $html = (string) ob_get_clean();
+
+        $this->assertStringStartsWith('<div class="notice notice-success"><p>3 providers and locations had their service line editor group updated.</p></div>', $html);
     }
 
     public function test_the_sync_notice_is_hidden_from_users_who_cannot_manage_options(): void

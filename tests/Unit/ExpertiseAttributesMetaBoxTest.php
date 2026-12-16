@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace UamswpFindADoc\Tests\Unit;
 
+use UamswpFindADoc\Tests\Support\RequestFunctions;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
 use function Brain\Monkey\Functions\expect;
@@ -29,6 +30,7 @@ final class ExpertiseAttributesMetaBoxTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        RequestFunctions::stub();
 
         $this->post_before = $_POST;
 
@@ -266,6 +268,18 @@ final class ExpertiseAttributesMetaBoxTest extends UnitTestCase
         expect('check_admin_referer')->once()->with('parent_nonce', 'parent_name')->andReturn(true);
         expect('update_post_meta')->once()->with(12, 'parent', 'yes');
         $_POST = ['parent_name' => 'n', 'parentcheck' => 'yes'];
+
+        $this->box()->save_postdata(12);
+    }
+
+    public function test_a_checked_box_is_stored_without_markup_or_slashes(): void
+    {
+        when('get_post_type')->justReturn('expertise');
+        when('get_post_status')->justReturn('publish');
+        when('check_admin_referer')->justReturn(true);
+        expect('update_post_meta')->once()->with(12, 'sidebar', 'on');
+        expect('update_post_meta')->once()->with(12, 'parent', 'yes');
+        $_POST = ['sidebar_name' => 'n', 'sidebarcheck' => '<b>on</b>\\', 'parent_name' => 'n', 'parentcheck' => '<i>yes</i>'];
 
         $this->box()->save_postdata(12);
     }
