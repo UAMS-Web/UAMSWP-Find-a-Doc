@@ -153,3 +153,13 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** A baseline or a path-scoped ignore: it records the errors instead of declaring the contract and stops catching a mistyped variable in the parts. Converting to a typed context during the split: the 106 shared variables make it a rewrite of every part in one change, with no way to show the output unchanged. Splitting only the code that needs no shared variables: it leaves most of the file in place, and the mutation run over the one large file is the cost this ticket removes.
 
 **Companion.** [UAMS-Web/UAMSWP-Find-a-Doc#1667](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1667) (its `## Decision` section).
+
+## 2026-12-16 Split the location template the same way, keeping the code before the header in the frame (#1713)
+
+**Decision.** `templates/single-locations.php` follows the provider decision above: eight parts in `templates/single-locations/`, each included at the position its code held and each opening with a `@var` docblock whose types PHPStan reported. The template declares no strict types, so neither do its parts, and the code that runs before `get_header()` (about 370 lines with no markup) stays in the frame. The long hours-group shape is declared once as the `LocationHoursGroup` alias in `phpstan.neon.dist`.
+
+**Why.** Pint's `declare_strict_types` rule adds `declare(strict_types=1);` to a file that is all PHP, and leaves a file with markup alone. A part holding only the code before the header, or only the values set at the top of the loop, would gain strict types, which turns a value PHP now coerces into a `TypeError` and makes the `@pest-mutate-ignore` notes that rely on coercion untrue. Each part therefore holds markup, which is why the values set at the top of the loop share a part with the location header.
+
+**Rejected.** Declaring strict types in the parts: a behavior change, outside a split that must leave the output unchanged. Excluding the all-PHP parts from Pint: it widens an exclusion to keep a layout. Ending each all-PHP part with markup it does not need: output the original never printed, or a tag pair that only defeats the rule.
+
+**Companion.** [UAMS-Web/UAMSWP-Find-a-Doc#1713](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1713).

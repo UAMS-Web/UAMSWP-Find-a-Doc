@@ -7,6 +7,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\TemplateSource;
+
 require_once __DIR__.'/../Support/single-location.php';
 require_once __DIR__.'/../Support/acf-blocks.php';
 
@@ -718,7 +720,7 @@ test('a location has no directions button without coordinates and no warning for
 });
 
 test('the template no longer carries the news block that could never run', function (): void {
-    expect(file_get_contents(UAMS_FAD_PATH.'templates/single-locations.php'))->not->toContain('true == false');
+    expect(TemplateSource::read(UAMS_FAD_PATH.'templates/single-locations.php'))->not->toContain('true == false');
 });
 
 test('a holiday row reads its own opening time, not the last row of typical hours', function (): void {

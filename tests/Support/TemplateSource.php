@@ -50,7 +50,8 @@ final class TemplateSource
     }
 
     /**
-     * One part's code: no opening tag and strict-types line, no docblock of variables, and no final newline.
+     * One part's code: no opening tag and strict-types line (a part of a template without strict types has none),
+     * no docblock of variables, and no final newline.
      */
     private static function part(string $path): string
     {
@@ -58,11 +59,12 @@ final class TemplateSource
             throw new RuntimeException('The template part could not be read: '.$path);
         }
 
-        $code = (string) preg_replace('/\A<\?php\n\ndeclare\(strict_types=1\);\n\n/', '', (string) file_get_contents($path));
+        $code = (string) preg_replace('/\A<\?php\n\n(?:declare\(strict_types=1\);\n\n)?/', '', (string) file_get_contents($path));
         $code = (string) preg_replace('/\A\/\*\*\n \* Set by the template.*? \*\/\n+/s', '', $code, 1);
 
-        // The part after one that ends in markup opens with a closing tag and the indent of the opening tag that followed it.
-        $code = (string) preg_replace('/\A\?>([ \t]*<\?php\n)/', "\n$1", $code);
+        // The part after one that ends in markup opens with a closing tag and the indent of the opening tag that followed
+        // it, which a comment may follow on the same line.
+        $code = (string) preg_replace('/\A\?>([ \t]*<\?php[ \n])/', "\n$1", $code);
 
         return rtrim($code, "\n");
     }
