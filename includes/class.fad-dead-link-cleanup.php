@@ -994,7 +994,7 @@ function uamswp_dead_links_screen(): void
 
     foreach ($run['items'] as $item) {
 
-        echo '<tr><td>'.uamswp_dead_links_post_label($item['post']).'</td><td><code>'.esc_html($item['field']).'</code></td><td>'.esc_html(implode(', ', $item['dead'])).'</td><td>'.esc_html($item['state']).'</td></tr>';
+        echo '<tr><td>'.uamswp_dead_links_post_label($item['post']).'</td><td><code>'.esc_html($item['field']).'</code></td><td>'.esc_html(implode(', ', $item['dead'])).'</td><td>'.esc_html($item['state']).'</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- uamswp_dead_links_post_label() escapes the label and the link.
 
     }
 

@@ -15,6 +15,7 @@ namespace UamswpFindADoc\Tests\Unit;
 
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 use UamswpFindADoc\Tests\Support\RequestFunctions;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
@@ -46,10 +47,7 @@ final class FunctionsFiltersTest extends UnitTestCase
         \WP_Query::$queries = [];
         \WP_Query::$current = 0;
 
-        when('esc_attr')->returnArg();
-        when('esc_html')->returnArg();
-        when('esc_url')->returnArg();
-        when('wp_kses_post')->returnArg();
+        EscapeFunctions::stub();
         RequestFunctions::stub();
         when('absint')->alias(static fn (mixed $value): int => abs((int) (is_scalar($value) ? $value : 0)));
         when('is_wp_error')->alias(static fn (mixed $thing): bool => $thing instanceof \WP_Error);
@@ -392,6 +390,22 @@ final class FunctionsFiltersTest extends UnitTestCase
         $this->assertStringContainsString('<option value="c" disabled>Region C</option>', $html, 'a region no listed provider serves is disabled');
         $this->assertStringContainsString('value="1,2,3,4"', $html);
         $this->assertStringNotContainsString('provider-ajax-filter-message', $html);
+    }
+
+    public function test_markup_in_a_title_or_region_name_prints_as_text_in_the_provider_filter(): void
+    {
+        $this->providers(
+            [1 => 'publish'],
+            ['1:physician_title' => '7', '1:physician_region' => [10]],
+            [7 => (object) ['name' => 'Heart <b>Care</b>']],
+            [],
+            [(object) ['slug' => 'a"b', 'term_id' => 10, 'name' => 'Region <i>A</i>']]
+        );
+
+        $html = \uamswp_provider_ajax_filter_shortcode(['providers' => '1']);
+
+        $this->assertStringContainsString('<option value="7">Heart &lt;b&gt;Care&lt;/b&gt;</option>', $html);
+        $this->assertStringContainsString('<option value="a&quot;b">Region &lt;i&gt;A&lt;/i&gt;</option>', $html);
     }
 
     public function test_providers_with_the_same_title_list_it_once_and_those_without_a_name_list_nothing(): void
@@ -757,6 +771,15 @@ final class FunctionsFiltersTest extends UnitTestCase
         $this->assertSame([['taxonomy' => 'region', 'orderby' => 'name', 'hide_empty' => 0]], $this->termsArgs);
     }
 
+    public function test_markup_in_a_region_name_prints_as_text_in_the_location_filter(): void
+    {
+        $this->locations([1 => 'publish'], ['1:location_region' => [10]], [(object) ['slug' => 'a"b', 'term_id' => 10, 'name' => 'Region <i>A</i>']]);
+
+        $html = \uamswp_location_ajax_filter_shortcode(['locations' => '1']);
+
+        $this->assertStringContainsString('<option value="a&quot;b">Region &lt;i&gt;A&lt;/i&gt;</option>', $html);
+    }
+
     public function test_the_location_region_menu_can_be_hidden_and_the_selection_is_marked(): void
     {
         $this->locations([1 => 'publish'], ['1:location_region' => [10, 11]], $this->regionTerms());
@@ -1110,7 +1133,7 @@ final class FunctionsFiltersTest extends UnitTestCase
         $html = (string) ob_get_clean();
         $this->assertStringContainsString('<h3 class="sr-only module-inner-title">Book online</h3>', $html);
         $this->assertMatchesRegularExpression('#<p class="note">\s*<b>Intro</b>\s*</p>#', $html);
-        $this->assertStringContainsString('src="https://mychart.example.org/MyChart/SignupAndSchedule/EmbeddedSchedule?id=S%201&dept=D%261&vt=V&linksource=partner"', $html);
+        $this->assertStringContainsString('src="https://mychart.example.org/MyChart/SignupAndSchedule/EmbeddedSchedule?id=S%201&#038;dept=D%261&#038;vt=V&#038;linksource=partner"', $html);
         $this->assertStringContainsString('<script src="https://mychart.example.org/MyChart/Content/EmbeddedWidgetController.js" type="text/javascript"></script>', $html);
         $this->assertStringContainsString("'hostname': \"https:\\/\\/mychart.example.org\",", $html);
         $this->assertMatchesRegularExpression('#<div class="more">\s*<i>Call us</i>\s*</div>#', $html);
@@ -1131,7 +1154,7 @@ final class FunctionsFiltersTest extends UnitTestCase
 
         $html = (string) ob_get_clean();
         $this->assertStringContainsString('Schedule an Appointment Online</h3>', $html);
-        $this->assertStringContainsString('EmbeddedSchedule?id=&dept=&vt=&linksource=uamshealth.com"', $html);
+        $this->assertStringContainsString('EmbeddedSchedule?id=&#038;dept=&#038;vt=&#038;linksource=uamshealth.com"', $html);
         $this->assertStringNotContainsString('class="note"', $html);
         $this->assertStringNotContainsString('class="more"', $html);
     }

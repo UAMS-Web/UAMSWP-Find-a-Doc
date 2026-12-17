@@ -12,16 +12,16 @@ function uamswp_add_gmb_export_page(): void
 function uamswp_fad_gmb_export_page(): void
 {
     ?>
-    <h1><?php echo uamswp_fad_str($GLOBALS['title']) ?></h1>
+    <h1><?php echo esc_html(uamswp_fad_str($GLOBALS['title'])) ?></h1>
     <p>These will take a little time to generate, please be patient.</p>
     <h2 id="csv-header-doximity">U.S. News Doctor Finder Profiles and Doximity Profiles</h2>
     <p>Generate a spreadsheet for updating U.S. News Doctor Finder Profiles and Doximity Profiles.</p>
     <p>Copy the data from the generated CSV into the <a href="https://app.box.com/s/sufb1jpvhzcw1stzez0ch0t7i88teovi" title="Doximity Template" target="_blank" download>U.S. News & Doximity upload template</a>. Email that populated template file to <a href="mailto:hospitals@doximity.com">hospitals@doximity.com</a> to have the profiles updated.</p>
-    <p><a aria-describedby="csv-header-doximity" class="button button-primary" href="<?php echo admin_url('admin.php?page=uamswp-gmb-export') ?>&action=download_doximity_csv&_wpnonce=<?php echo wp_create_nonce('download_doximity_csv')?>" class="page-title-action"><?php _e('Export to CSV', 'uamswp-find-a-doc'); ?></a></p>
+    <p><a aria-describedby="csv-header-doximity" class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=uamswp-gmb-export')) ?>&action=download_doximity_csv&_wpnonce=<?php echo esc_attr(wp_create_nonce('download_doximity_csv'))?>" class="page-title-action"><?php esc_html_e('Export to CSV', 'uamswp-find-a-doc'); ?></a></p>
     <h2 id="csv-header-mychart">MyChart Provider List</h2>
     <p>Generate a spreadsheet for the MyChart team to use when associating provider profile URLs with the relevant providers in Epic/MyChart, so that users can click through to the provider's profile from within MyChart.</p>
     <p>Each URL is automatically tagged using a UTM structure crafted to indicate that the web traffic came from the specific provider's record within MyChart without passing through any protected health information (PHI).</p>
-    <p><a aria-describedby="csv-header-mychart" class="button button-primary" href="<?php echo admin_url('admin.php?page=uamswp-gmb-export') ?>&action=download_mychart_csv&_wpnonce=<?php echo wp_create_nonce('download_mychart_csv')?>" class="page-title-action"><?php _e('Export to CSV', 'uamswp-find-a-doc'); ?></a></p>
+    <p><a aria-describedby="csv-header-mychart" class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=uamswp-gmb-export')) ?>&action=download_mychart_csv&_wpnonce=<?php echo esc_attr(wp_create_nonce('download_mychart_csv'))?>" class="page-title-action"><?php esc_html_e('Export to CSV', 'uamswp-find-a-doc'); ?></a></p>
     <?php
 }
 

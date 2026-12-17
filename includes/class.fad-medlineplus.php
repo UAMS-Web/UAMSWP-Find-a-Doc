@@ -85,7 +85,7 @@ function display_medline_api_data($code, $type): void
         // echo '<br>';
         $summary = uamswp_fad_arr($entry['summary'] ?? null);
         $href = uamswp_fad_str(uamswp_fad_arr($entry['link'] ?? null)['href'] ?? '');
-        echo '<p>'.uamswp_fad_str($summary['_value'] ?? '').'</p>';
+        echo '<p>'.wp_kses_post(uamswp_fad_str($summary['_value'] ?? '')).'</p>';
         echo '<div class="cite">';
         echo '<p><em>Courtesy of <a href="https://medlineplus.gov/">MedlinePlus</a> from the <a href="https://www.nlm.nih.gov/">National Library of Medicine</a>.</em></p>';
         echo '<p><strong>Syndicated Content Details:</strong><br />';
@@ -102,10 +102,10 @@ function display_medline_api_data($code, $type): void
             $href = uamswp_fad_str(uamswp_fad_arr($item['link'] ?? null)['href'] ?? '');
             if (str_contains($href, 'medlineplus.gov')) {
                 if ($a) {
-                    echo '<h2>'.uamswp_fad_str(uamswp_fad_arr($item['title'] ?? null)['_value'] ?? '').'</h2>'; // Add heading if there is more than one
+                    echo '<h2>'.esc_html(uamswp_fad_str(uamswp_fad_arr($item['title'] ?? null)['_value'] ?? '')).'</h2>'; // Add heading if there is more than one
                 }
 
-                echo '<p>'.uamswp_fad_str(uamswp_fad_arr($item['summary'] ?? null)['_value'] ?? '').'</p>';
+                echo '<p>'.wp_kses_post(uamswp_fad_str(uamswp_fad_arr($item['summary'] ?? null)['_value'] ?? '')).'</p>';
                 echo '<div class="cite">';
                 echo '<p><em>Courtesy of <a href="https://medlineplus.gov/">MedlinePlus</a> from the <a href="https://www.nlm.nih.gov/">National Library of Medicine</a>.</em></p>';
                 echo '<p><strong>Syndicated Content Details:</strong><br />';

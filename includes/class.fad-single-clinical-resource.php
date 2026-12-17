@@ -36,13 +36,13 @@ function uamswp_resource_post_title(): void
     $supertitle = $is_provider_spotlight ? $resource_type_label : $resource_archive_title;
 
     echo '<h1 class="entry-title" itemprop="headline">';
-    echo '<span class="supertitle">'.$supertitle.'</span><span class="sr-only">:</span> ';
+    echo '<span class="supertitle">'.esc_html(uamswp_fad_str($supertitle)).'</span><span class="sr-only">:</span> ';
     // Neutralize any markup that may have been stored in the title before the
     // save-time sanitizer existed. wp_strip_all_tags() removes tags while
     // preserving the wptexturize entities the_title filter already produced
     // (e.g. &#8217; for an apostrophe), so esc_html() is avoided here to
     // prevent double-encoding legitimate titles.
-    echo wp_strip_all_tags(get_the_title());
+    echo wp_strip_all_tags(get_the_title()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The comment above says why this is not esc_html().
     echo '</h1>';
 }
 
@@ -61,9 +61,9 @@ function uamswp_resource_text(): void
     $is_text = $resource_type_value == 'text';
 
     if ($is_text && $text && ! $nci_query) { // $show_text_section ) {
-        echo $text;
+        echo uamswp_fad_rich_text($text);
     } elseif ($is_text && $nci_query && $nci_embed) {
-        echo $nci_embed;
+        echo $nci_embed; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- An embed code an editor pastes from the NCI; its script is the content.
     }
 }
 
@@ -83,7 +83,7 @@ function uamswp_resource_infographic(): void
     if ($resource_type_value == 'infographic' && $infographic) {
         if ($infographic_descr) {
             echo '<h2 class="sr-only">Description</h2>';
-            echo $infographic_descr;
+            echo uamswp_fad_rich_text($infographic_descr);
         }
 
         echo '<h2 class="sr-only">Infographic</h2>';
@@ -93,7 +93,7 @@ function uamswp_resource_infographic(): void
 
         if ($infographic_transcript) {
             echo '<h2>Transcript</h2>';
-            echo $infographic_transcript;
+            echo uamswp_fad_rich_text($infographic_transcript);
         }
     }
 }
@@ -133,7 +133,7 @@ function uamswp_resource_document(): void
     // The type is a string from the template, so == and === agree.
     // @pest-mutate-ignore: EqualToIdentical
     if ($resource_type_value == 'doc' && have_rows('clinical_resource_document')) {
-        echo $document_descr;
+        echo uamswp_fad_rich_text($document_descr);
         echo '<hr />';
         echo '<h2>Attachments</h2>';
         echo '<ul class="attachments">';
@@ -149,7 +149,7 @@ function uamswp_resource_document(): void
 
             $icon_file = $icons[$document_url_extension] ?? $icon_file;
             ?>
-            <li><a class="attachment-link" href="<?php echo esc_url($document_url); ?>" title="<?php echo esc_attr($document_title); ?>" target="_blank"><span class="<?php echo $icon_file; ?> fa-fw"></span><span class="attachment-label"><?php echo esc_html($document_title); ?></span></a></li>
+            <li><a class="attachment-link" href="<?php echo esc_url($document_url); ?>" title="<?php echo esc_attr($document_title); ?>" target="_blank"><span class="<?php echo esc_attr(uamswp_fad_str($icon_file)); ?> fa-fw"></span><span class="attachment-label"><?php echo esc_html($document_title); ?></span></a></li>
         <?php }
         echo '</ul>';
     }
@@ -190,7 +190,7 @@ function uamswp_resource_physicians(): void
                         </div>
                         <!-- <?php if ($postsPerPage !== -1) { ?>
                         <div class="more">
-                            <button class="loadmore btn btn-primary" data-posttype="post" data-postids="<?php echo implode(',', $physicians); ?>" data-ppp="<?php echo $postsPerPage; ?>" data-postcount="<?php echo $physicians_query->found_posts; ?>" aria-label="Load more providers">Load More</button>
+                            <button class="loadmore btn btn-primary" data-posttype="post" data-postids="<?php echo esc_attr(implode(',', $physicians)); ?>" data-ppp="<?php echo esc_attr(uamswp_fad_str($postsPerPage)); ?>" data-postcount="<?php echo esc_attr(uamswp_fad_str($physicians_query->found_posts)); ?>" aria-label="Load more providers">Load More</button>
                         </div>
                         <?php } ?> -->
                         <div class="ajax-filter-load-more">
@@ -225,21 +225,21 @@ function uamswp_resource_video(): void
     if ($resource_type_value == 'video' && $video) { ?>
         <?php if ($video_descr) {
             echo '<h2 class="sr-only">Description</h2>';
-            echo $video_descr;
+            echo uamswp_fad_rich_text($video_descr);
         }
         echo '<h2 class="sr-only">Video Player</h2>';
         if (function_exists('lyte_preparse') && $video_source === 'youtube') {
             echo '<div class="alignwide">';
-            echo lyte_parse(str_replace(['https:', 'http:'], 'httpv:', $video));
+            echo lyte_parse(str_replace(['https:', 'http:'], 'httpv:', $video)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WP YouTube Lyte builds the player markup and escapes the address in it.
             echo '</div>';
         } else {
             echo '<div class="alignwide wp-block-embed is-type-video embed-responsive embed-responsive-16by9">';
-            echo wp_oembed_get($video);
+            echo wp_oembed_get($video); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The embed markup comes from WordPress' oEmbed, which filters it.
             echo '</div>';
         }
         if ($video_transcript) {
             echo '<h2>Transcript</h2>';
-            echo $video_transcript;
+            echo uamswp_fad_rich_text($video_transcript);
         }
     }
 }
@@ -452,7 +452,7 @@ function uamswp_resource_appointment(): void
         // On a Provider Spotlight, the provider-specific CTA replaces the
         // generic "Make an Appointment" band in this same slot.
         if ($is_provider_spotlight && $spotlight_provider) {
-            echo uamswp_spotlight_appointment_cta($spotlight_provider);
+            echo uamswp_spotlight_appointment_cta($spotlight_provider); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The section is built from escaped parts.
 
             return;
         }
@@ -465,7 +465,7 @@ function uamswp_resource_appointment(): void
                 <div class="row">
                     <div class="col-xs-12">
                         <h2>Make an Appointment</h2>
-                        <p>Request an appointment by <a href="<?php echo $appointment_location_url; ?>" data-itemtitle="Contact a clinic directly">contacting a clinic directly</a> or by calling the UAMS&nbsp;Health appointment line at <a href="tel:501-686-8000" class="no-break" data-itemtitle="Call the UAMS Health appointment line">(501) 686-8000</a>.</p>
+                        <p>Request an appointment by <a href="<?php echo esc_url($appointment_location_url); ?>" data-itemtitle="Contact a clinic directly">contacting a clinic directly</a> or by calling the UAMS&nbsp;Health appointment line at <a href="tel:501-686-8000" class="no-break" data-itemtitle="Call the UAMS Health appointment line">(501) 686-8000</a>.</p>
                     </div>
                 </div>
             </div>
@@ -499,7 +499,7 @@ function uamswp_resource_provider_spotlight(): void
 
     if ($intro) {
         echo '<h2 class="sr-only">Description</h2>';
-        echo $intro;
+        echo $intro; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The introduction is built from escaped parts.
     }
 
     // Questions and answers, wrapped so the portrait float is contained and the
@@ -545,7 +545,7 @@ function uamswp_resource_provider_spotlight(): void
             }
             ?>
                 <h3><?php echo esc_html($question); ?></h3>
-                <div class="answer"><?php echo $answer; ?></div>
+                <div class="answer"><?php echo uamswp_fad_rich_text($answer); ?></div>
                 <?php
         }
         ?>

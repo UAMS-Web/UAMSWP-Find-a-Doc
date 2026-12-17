@@ -43,7 +43,7 @@ final class ExpertiseAttributesMetaBoxTest extends UnitTestCase
             self::$loaded = true;
         }
 
-        when('_e')->alias(static function (string $text): void {
+        when('esc_html_e')->alias(static function (string $text): void {
             echo $text;
         });
         when('__')->returnArg();
@@ -133,7 +133,7 @@ final class ExpertiseAttributesMetaBoxTest extends UnitTestCase
         $this->assertStringNotContainsString('Need help?', $html);
     }
 
-    public function test_a_stored_sidebar_flag_checks_the_box_and_is_echoed(): void
+    public function test_a_stored_sidebar_flag_checks_the_box_and_is_echoed_escaped(): void
     {
         when('get_post_type_object')->justReturn();
         expect('get_post_meta')->once()->with(5, 'sidebar', true)->andReturn('on');
@@ -141,7 +141,7 @@ final class ExpertiseAttributesMetaBoxTest extends UnitTestCase
         $html = $this->render((object) ['ID' => 5, 'post_type' => 'expertise', 'post_parent' => 0, 'menu_order' => 0]);
 
         $this->assertStringContainsString('checked="checked"', $html);
-        $this->assertStringContainsString('checked="checked" on />', $html);
+        $this->assertStringContainsString('checked="checked" esc(on) />', $html);
     }
 
     public function test_a_hierarchical_post_type_shows_the_parent_dropdown(): void

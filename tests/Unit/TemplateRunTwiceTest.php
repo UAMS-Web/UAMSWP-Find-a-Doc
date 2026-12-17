@@ -7,9 +7,15 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
+
+beforeEach(function (): void {
+    EscapeFunctions::stub();
+});
 
 test('the clinical resources archive renders twice in one process with the same output', function (): void {
     when('get_header')->justReturn();

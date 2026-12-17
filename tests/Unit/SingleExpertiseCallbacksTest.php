@@ -7,6 +7,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/functions-file.php';
@@ -22,9 +24,7 @@ require_once __DIR__.'/../../includes/class.fad-single-expertise.php';
 function expertise_callback_output(string $callback, array $fields = []): string
 {
     when('get_field')->alias(static fn (string $name): mixed => $fields[$name] ?? null);
-    when('esc_url')->returnArg();
-    when('esc_attr')->returnArg();
-    when('esc_html')->returnArg();
+    EscapeFunctions::stub();
 
     ob_start();
     $callback();
@@ -157,4 +157,42 @@ test('the header keywords drop commas from each alternate name and join them wit
     expect($output)->toBe('<meta name="keywords" content="Eye ear, Vision" />')
         ->and(expertise_callback_output('uamswp_expertise_header_metadata', ['expertise_alternate_names' => [[]]]))->toBe('<meta name="keywords" content="" />')
         ->and(expertise_callback_output('uamswp_expertise_header_metadata'))->toBe('');
+});
+
+test('markup in the title prints as text, and an entity already in it is kept', function (): void {
+    $GLOBALS['page_title'] = 'Eye <b>Care</b> &#8217;24';
+    $GLOBALS['expertise_single_name'] = 'Area <i>of</i> Expertise';
+    $GLOBALS['parent_expertise'] = true;
+    $GLOBALS['parent_title'] = '<em>Medicine</em>';
+    $GLOBALS['parent_title_attr'] = 'Medicine';
+    $GLOBALS['parent_url'] = 'https://example.test/medicine/';
+
+    $output = expertise_callback_output('uamswp_expertise_post_title');
+
+    expect($output)->toContain('<span class="supertitle">Area &lt;i&gt;of&lt;/i&gt; Expertise</span>')
+        ->toContain('</span> Eye &lt;b&gt;Care&lt;/b&gt; &#8217;24<span class="subtitle">')
+        ->toContain('data-categorytitle="Parent Name">&lt;em&gt;Medicine&lt;/em&gt;</a>');
+});
+
+test('markup in a call to action heading or phone prints as text, and a script in its body is dropped', function (): void {
+    $output = expertise_callback_output('uamswp_expertise_cta', ['expertise_cta' => [expertise_cta_row([
+        'cta_bar_heading' => 'Get "Help"',
+        'cta_bar_body' => '<p>Body.</p><script>alert(1)</script>',
+        'cta_bar_action_type' => 'phone',
+        'cta_bar_phone_prepend' => '<b>Dial</b>',
+        'cta_bar_phone' => '501"555',
+    ])]]);
+
+    expect($output)->toContain('aria-label="Get &quot;Help&quot;"')
+        ->toContain('<h2>Get &quot;Help&quot;</h2>')
+        ->toContain('<p>Body.</p>')
+        ->not->toContain('<script>')
+        ->toContain('<a href="tel:501&quot;555" data-moduletitle="Get &quot;Help&quot;">&lt;b&gt;Dial&lt;/b&gt; <span class="no-break">501&quot;555</span></a>');
+});
+
+test('markup in an alternate name prints as text in the callout and the keywords', function (): void {
+    expect(expertise_callback_output('uamswp_expertise_keywords', ['expertise_alternate_names' => [['text' => '<b>Eye</b>']]]))
+        ->toBe('<p class="text-callout text-callout-info">Also called: &lt;b&gt;Eye&lt;/b&gt;</p>')
+        ->and(expertise_callback_output('uamswp_expertise_header_metadata', ['expertise_alternate_names' => [['text' => 'Eye "care"']]]))
+        ->toBe('<meta name="keywords" content="Eye &quot;care&quot;" />');
 });

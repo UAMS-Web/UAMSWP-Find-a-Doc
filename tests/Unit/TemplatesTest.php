@@ -11,8 +11,8 @@ declare(strict_types=1);
 
 namespace UamswpFindADoc\Tests\Unit;
 
-use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 use UamswpFindADoc\Tests\Support\ExitCalled;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
@@ -32,6 +32,7 @@ final class TemplatesTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        EscapeFunctions::stub();
 
         if (! defined('WP_PLUGIN_DIR')) {
             define('WP_PLUGIN_DIR', dirname(__DIR__, 3));
@@ -238,7 +239,7 @@ final class TemplatesTest extends UnitTestCase
             }
         };
         when('is_404')->justReturn(true);
-        expect('wp_redirect')->never();
+        expect('wp_safe_redirect')->never();
 
         try {
             (self::$actions[3][1])();
@@ -261,7 +262,7 @@ final class TemplatesTest extends UnitTestCase
             }
         };
         when('is_404')->justReturn(false);
-        expect('wp_redirect')->never();
+        expect('wp_safe_redirect')->never();
 
         try {
             (self::$actions[3][1])();
@@ -301,7 +302,7 @@ final class TemplatesTest extends UnitTestCase
         when('uamswp_fad_str')->returnArg();
         expect('get_post_type_archive_link')->once()->with($type)->andReturn($archive);
         $redirects = [];
-        when('wp_redirect')->alias(static function (string $location, int $status) use (&$redirects): bool {
+        when('wp_safe_redirect')->alias(static function (string $location, int $status) use (&$redirects): bool {
             $redirects[] = [$location, $status];
 
             return true;
@@ -317,7 +318,16 @@ final class TemplatesTest extends UnitTestCase
         }
     }
 
-    public function test_a_type_with_no_archive_page_is_redirected_to_an_empty_address_and_the_request_ends(): void
+    /**
+     * @return array<string, array{false|string}>
+     */
+    public static function no_archive_links(): array
+    {
+        return ['no archive' => [false], 'an empty address' => ['']];
+    }
+
+    #[DataProvider('no_archive_links')]
+    public function test_a_type_with_no_archive_page_keeps_its_404_page(false|string $link): void
     {
         global $wp_query;
         $previous = $wp_query;
@@ -330,17 +340,16 @@ final class TemplatesTest extends UnitTestCase
         };
         when('is_404')->justReturn(true);
         when('uamswp_fad_str')->returnArg();
-        when('get_post_type_archive_link')->justReturn(false);
-        // The address is cast to a string, so a type without an archive reaches wp_redirect() as '' and not as false.
-        expect('wp_redirect')->once()->with(Mockery::mustBe(''), 301)->andReturn(true);
+        when('get_post_type_archive_link')->justReturn($link);
+        // wp_safe_redirect() sends an empty or refused address to the admin, so no redirect is made and the request goes on.
+        expect('wp_safe_redirect')->never();
 
         try {
             (self::$actions[3][1])();
-            $this->fail('The request did not end after the redirect.');
-        } catch (ExitCalled) {
-            $this->addToAssertionCount(1);
         } finally {
             $wp_query = $previous;
         }
+
+        $this->addToAssertionCount(1);
     }
 }

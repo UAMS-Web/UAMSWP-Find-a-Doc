@@ -56,14 +56,14 @@ class UAMS_Expertise_Attributes_Meta_Box
              */
             $dropdown_args = apply_filters('page_attributes_dropdown_pages_args', $dropdown_args, $post);
 
-            $pages = wp_dropdown_pages($dropdown_args);
+            $pages = wp_dropdown_pages($dropdown_args); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The arguments set echo to 0, so this returns the menu and prints nothing.
 
             if (! empty($pages)) { ?>
 
-            <p><strong><?php _e('Parent') ?></strong></p>
-            <label class="screen-reader-text" for="parent_id"><?php _e('Parent') ?></label>
+            <p><strong><?php esc_html_e('Parent') ?></strong></p>
+            <label class="screen-reader-text" for="parent_id"><?php esc_html_e('Parent') ?></label>
 
-            <?php echo $pages;
+            <?php echo $pages; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_dropdown_pages() escapes each page title and value in the menu it builds.
                 wp_nonce_field('parent_nonce', 'parent_name');
                 ?>
 
@@ -75,18 +75,18 @@ class UAMS_Expertise_Attributes_Meta_Box
         wp_nonce_field('sidebar_nonce', 'sidebar_name');
         ?>
 
-    <p><strong><?php _e('Sidebar') ?></strong></p>
+    <p><strong><?php esc_html_e('Sidebar') ?></strong></p>
 
-    <label class="screen-reader-text" for="sidebar"><?php _e('Sidebar') ?></label>
+    <label class="screen-reader-text" for="sidebar"><?php esc_html_e('Sidebar') ?></label>
 
-    <p><input type="checkbox" id="sidebar_id" name="sidebarcheck" value="on" <?php if (! empty($sidebar)) { ?>checked="checked"<?php } ?> <?php echo uamswp_fad_str($sidebar); ?> /><?php _e('No Sidebar') ?></p>
+    <p><input type="checkbox" id="sidebar_id" name="sidebarcheck" value="on" <?php if (! empty($sidebar)) { ?>checked="checked"<?php } ?> <?php echo esc_attr(uamswp_fad_str($sidebar)); ?> /><?php esc_html_e('No Sidebar') ?></p>
 
-    <p><strong><?php _e('Order') ?></strong></p>
+    <p><strong><?php esc_html_e('Order') ?></strong></p>
 
-    <p><label class="screen-reader-text" for="menu_order"><?php _e('Order') ?></label><input name="menu_order" type="text" size="4" id="menu_order" value="<?php echo esc_attr((string) $post->menu_order) ?>" /></p>
+    <p><label class="screen-reader-text" for="menu_order"><?php esc_html_e('Order') ?></label><input name="menu_order" type="text" size="4" id="menu_order" value="<?php echo esc_attr(uamswp_fad_str($post->menu_order)) ?>" /></p>
 
     <p><?php if ($post->post_type === 'page') {
-        _e('Need help? Use the Help tab in the upper right of your screen.');
+        esc_html_e('Need help? Use the Help tab in the upper right of your screen.');
     } ?></p>
 
     <?php

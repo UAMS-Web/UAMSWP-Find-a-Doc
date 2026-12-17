@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace UamswpFindADoc\Tests\Unit;
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
 use function Brain\Monkey\Functions\expect;
@@ -23,6 +24,7 @@ final class PhysiciansSettingsTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        EscapeFunctions::stub();
 
         if (self::$loaded) {
             return;

@@ -7,6 +7,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/gmb-page.php';
@@ -31,9 +33,7 @@ test("the export page prints its title and a link to each export with that expor
     $GLOBALS['title'] = 'UAMSWP CSV Export';
     when('admin_url')->alias(static fn (string $path): string => 'https://example.test/wp-admin/'.$path);
     when('wp_create_nonce')->alias(static fn (string $action): string => 'nonce-'.$action);
-    when('_e')->alias(static function (string $text): void {
-        echo $text;
-    });
+    EscapeFunctions::stub();
 
     ob_start();
     try {
@@ -46,4 +46,23 @@ test("the export page prints its title and a link to each export with that expor
     expect($html)->toContain('<h1>UAMSWP CSV Export</h1>')
         ->and($html)->toContain('href="https://example.test/wp-admin/admin.php?page=uamswp-gmb-export&action=download_doximity_csv&_wpnonce=nonce-download_doximity_csv" class="page-title-action">Export to CSV</a>')
         ->and($html)->toContain('href="https://example.test/wp-admin/admin.php?page=uamswp-gmb-export&action=download_mychart_csv&_wpnonce=nonce-download_mychart_csv" class="page-title-action">Export to CSV</a>');
+});
+
+test('the export page prints a title with markup in it as text', function (): void {
+    uamswp_test_gmb_page();
+    $title = $GLOBALS['title'] ?? null;
+    $GLOBALS['title'] = 'CSV <b>Export</b>';
+    when('admin_url')->alias(static fn (string $path): string => 'https://example.test/wp-admin/'.$path);
+    when('wp_create_nonce')->alias(static fn (string $action): string => 'nonce-'.$action);
+    EscapeFunctions::stub();
+
+    ob_start();
+    try {
+        uamswp_fad_gmb_export_page();
+    } finally {
+        $html = (string) ob_get_clean();
+        $GLOBALS['title'] = $title;
+    }
+
+    expect($html)->toContain('<h1>CSV &lt;b&gt;Export&lt;/b&gt;</h1>');
 });

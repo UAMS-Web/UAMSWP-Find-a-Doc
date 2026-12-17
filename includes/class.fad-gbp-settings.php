@@ -144,7 +144,7 @@ function uamswp_fad_gbp_render_run_counts(array $stored, array $labels): void
             <tr>
                 <td><?php echo esc_html($label); ?></td>
                 <td>-</td>
-                <?php echo str_repeat('<td>0</td>', count($outcomes)); ?>
+                <?php echo str_repeat('<td>0</td>', count($outcomes)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup, repeated once per outcome.?>
             </tr>
         <?php } ?>
         </tbody>

@@ -53,7 +53,7 @@ function uamswp_location_ajax_filter_shortcode($atts): string|false
 						<option value="">Any Region</option>
 						<?php $regions = get_terms(['taxonomy' => 'region', 'orderby' => 'name', 'hide_empty' => 0]);
     foreach ((is_wp_error($regions) ? [] : $regions) as $region) { ?>
-							<option value="<?php echo $region->slug; ?>"<?php echo in_array((string) $region->term_id, $location_regions_ids, true) ? '' : ' disabled'; ?><?php echo ($region->slug === $location_region) ? ' selected' : ''; ?>><?php echo $region->name; ?></option>
+							<option value="<?php echo esc_attr($region->slug); ?>"<?php echo in_array((string) $region->term_id, $location_regions_ids, true) ? '' : ' disabled'; ?><?php echo ($region->slug === $location_region) ? ' selected' : ''; ?>><?php echo esc_html($region->name); ?></option>
 						<?php } ?>
                     </select>
                 </div>
@@ -166,7 +166,7 @@ function location_ajax_filter_callback(): void
             $id = get_the_ID();
             include UAMS_FAD_PATH.'/templates/loops/location-card.php';
         }
-        echo '<data id="location_ids" data-postids="'.implode(',', $location_ids).'," data-regions="'.implode(',', $region_list).',"></data>';
+        echo '<data id="location_ids" data-postids="'.esc_attr(implode(',', $location_ids)).'," data-regions="'.esc_attr(implode(',', $region_list)).',"></data>';
     } else {
         echo '<span class="no-results">Sorry, there are no locations matching your filter criteria. Please adjust your filter options or reset the filters.</span>';
     }
@@ -184,11 +184,11 @@ function uamswp_add_trench(): void
             // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
         if ((isset($trench) && $trench) || $trenchQS) {
-            $region = ($trench instanceof WP_Term ? uamswp_fad_str($trench->slug) : '') ?: htmlspecialchars(uamswp_fad_str($trenchQS));
+            $region = ($trench instanceof WP_Term ? uamswp_fad_str($trench->slug) : '') ?: uamswp_fad_str($trenchQS);
             ?>
 			<script type="text/javascript">
 				// Set cookie to expire at end of session
-    			document.cookie = "wp_filter_region=<?php echo uamswp_fad_str($region); ?>; path=/; domain="+window.location.hostname;
+    			document.cookie = "wp_filter_region=<?php echo esc_js(uamswp_fad_str($region)); ?>; path=/; domain="+window.location.hostname;
 			</script>
 		<?php
         }

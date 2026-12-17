@@ -153,7 +153,10 @@ add_action('template_redirect', function (): void {
     $post_type = $wp_query->get('post_type');
     if (in_array($post_type, ['provider', 'location'], true) && is_404()) {
         $redirectLink = get_post_type_archive_link(uamswp_fad_str($post_type));
-        wp_redirect((string) $redirectLink, 301);
-        uamswp_fad_exit();
+        // Without an archive, wp_safe_redirect() would send the visitor to the admin, so the 404 page stays.
+        if (is_string($redirectLink) && $redirectLink !== '') {
+            wp_safe_redirect($redirectLink, 301);
+            uamswp_fad_exit();
+        }
     }
 });

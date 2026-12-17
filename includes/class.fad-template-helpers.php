@@ -110,7 +110,7 @@ function uamswp_keyword_hook_header(): void
             $i++;
         }
 
-        echo '<meta name="keywords" content="'.$keyword_text.'" />';
+        echo '<meta name="keywords" content="'.esc_attr($keyword_text).'" />';
     }
 }
 
