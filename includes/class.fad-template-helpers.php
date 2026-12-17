@@ -252,21 +252,31 @@ function wpdocs_custom_excerpt_length($length): int
 /**
  * Replace the last breadcrumb of a provider page with the provider's name.
  *
+ * The name is read from the `$profile` the provider template builds (#1709); with no profile the crumb Genesis
+ * built is kept.
+ *
  * @param  string  $crumb  The breadcrumb Genesis built.
  * @param  array<string, mixed>  $args  The breadcrumb arguments.
  */
 function be_remove_title_from_single_crumb($crumb, $args): string // Because BE is the man
 {
-    /** @var string $full_name */
-    global $full_name;
+    /** @var mixed $profile */
+    global $profile;
+
+    if (! $profile instanceof UAMSWP_FAD_Provider_Profile) {
+        return uamswp_fad_str($crumb);
+    }
 
     // Genesis outputs the filtered crumb as raw HTML, so escape the provider
     // name (a plain-text ACF field, not kses-filtered).
-    return substr($crumb, 0, (int) strrpos($crumb, uamswp_fad_str($args['sep']))).uamswp_fad_str($args['sep']).uamswp_provider_name_html($full_name);
+    return substr($crumb, 0, (int) strrpos($crumb, uamswp_fad_str($args['sep']))).uamswp_fad_str($args['sep']).uamswp_provider_name_html($profile->full_name);
 }
 
 /**
  * Replace the last SEOPress breadcrumb of a provider page with the provider's name and permalink.
+ *
+ * The name is read from the `$profile` the provider template builds (#1709); with no profile the breadcrumbs
+ * SEOPress built are kept.
  *
  * @param  array<int, mixed>  $crumbs  The breadcrumbs SEOPress built.
  * @return array<int, mixed>
@@ -274,10 +284,15 @@ function be_remove_title_from_single_crumb($crumb, $args): string // Because BE 
 // SEOPress Breadcrumbs Fix
 function sp_change_title_from_provider_crumb($crumbs) // SEOPress
 {
-    /** @var string $full_name */
-    global $full_name;
+    /** @var mixed $profile */
+    global $profile;
+
+    if (! $profile instanceof UAMSWP_FAD_Provider_Profile) {
+        return $crumbs;
+    }
+
     array_pop($crumbs);
-    $provider_name = [$full_name, get_permalink()];
+    $provider_name = [$profile->full_name, get_permalink()];
     $crumbs[] = $provider_name;
 
     return $crumbs;

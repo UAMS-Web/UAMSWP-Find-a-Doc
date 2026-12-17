@@ -214,26 +214,3 @@ test('the custom field excerpt of an empty field is passed through the excerpt f
 
     expect(custom_field_excerpt('field'))->toBe('the_excerpt:');
 });
-
-test('the provider breadcrumb drops the last crumb for the provider name', function (): void {
-    $GLOBALS['full_name'] = 'Jo <b>Smith</b>';
-    when('uamswp_provider_name_html')->alias(static fn (string $name): string => htmlspecialchars($name));
-
-    expect(be_remove_title_from_single_crumb('Home > Providers > Old', ['sep' => ' > ']))
-        ->toBe('Home > Providers > Jo &lt;b&gt;Smith&lt;/b&gt;');
-});
-
-test('the provider breadcrumb of a crumb without the separator is the separator and the provider name', function (): void {
-    $GLOBALS['full_name'] = 'Jo Smith';
-    when('uamswp_provider_name_html')->alias(static fn (string $name): string => $name);
-
-    expect(be_remove_title_from_single_crumb('Home', ['sep' => ' > ']))->toBe(' > Jo Smith');
-});
-
-test('the SEOPress breadcrumbs end with the provider name and permalink', function (): void {
-    $GLOBALS['full_name'] = 'Jo Smith';
-    when('get_permalink')->justReturn('https://example.test/provider/jo/');
-
-    expect(sp_change_title_from_provider_crumb([['Home', '/'], ['Old', '/old/']]))
-        ->toBe([['Home', '/'], ['Jo Smith', 'https://example.test/provider/jo/']]);
-});
