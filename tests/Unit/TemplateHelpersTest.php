@@ -101,7 +101,11 @@ function template_helper_registrations(): array
         ],
         'sp_titles_desc' => [
             'registration' => "add_filter('seopress_titles_desc', 'sp_titles_desc');",
-            'templates' => ['single-condition', 'single-locations', 'single-physicians', 'single-treatment'],
+            'templates' => ['single-condition', 'single-locations', 'single-treatment'],
+        ],
+        'uamswp_fad_description_single_physicians' => [
+            'registration' => "add_filter('seopress_titles_desc', 'uamswp_fad_description_single_physicians');",
+            'templates' => ['single-physicians'],
         ],
         'child_dequeue_skip_links' => [
             'registration' => "add_action('wp_enqueue_scripts', 'child_dequeue_skip_links');",

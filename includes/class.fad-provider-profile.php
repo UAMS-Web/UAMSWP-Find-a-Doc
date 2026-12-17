@@ -84,6 +84,9 @@ final class UAMSWP_FAD_Provider_Profile
     /** @var string|false|null */
     public $excerpt;
 
+    /** @var string */
+    public $expertise_primary_name;
+
     /** @var bool */
     public $expertise_valid;
 
@@ -166,6 +169,9 @@ final class UAMSWP_FAD_Provider_Profile
     public $prefix;
 
     /** @var string */
+    public $primary_appointment_city_attr;
+
+    /** @var string */
     public $primary_appointment_title;
 
     /** @var string */
@@ -176,6 +182,9 @@ final class UAMSWP_FAD_Provider_Profile
 
     /** @var string */
     public $provider_occupation_title;
+
+    /** @var string */
+    public $provider_occupation_title_attr;
 
     /** @var 'a'|'an' */
     public $provider_occupation_title_indef_article;

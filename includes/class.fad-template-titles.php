@@ -196,49 +196,91 @@ function uamswp_fad_title_single_locations($html): string
 /**
  * The page title for the single-physicians template.
  *
- * @param  string  $html  The title the theme built; replaced.
+ * The template runs at global scope and keeps the values it computes on `$profile` (#1693), so the
+ * title is read from there. Outside a provider page there is no profile, and the title SEOPress
+ * built is kept.
+ *
+ * @param  string  $html  The title the theme built; returned when there is no provider profile.
  * @param  mixed  $context  The second argument the title filter passes; unused.
  */
 function uamswp_fad_title_single_physicians($html, $context = null): string
 {
-    /** @var string $full_name_attr */
-    global $full_name_attr;
-    /** @var string $provider_occupation_title_attr */
-    global $provider_occupation_title_attr;
-    /** @var string $primary_appointment_city_attr */
-    global $primary_appointment_city_attr;
-    /** @var string $expertise_primary_name */
-    global $expertise_primary_name;
+    /** @var mixed $profile */
+    global $profile;
 
+    if (! $profile instanceof UAMSWP_FAD_Provider_Profile) {
+        return uamswp_fad_str($html);
+    }
+
+    return uamswp_fad_provider_meta_title(
+        uamswp_fad_str($profile->full_name_attr),
+        uamswp_fad_str($profile->provider_occupation_title_attr),
+        uamswp_fad_str($profile->primary_appointment_city_attr),
+        uamswp_fad_str($profile->expertise_primary_name),
+        get_bloginfo('name'),
+    );
+}
+
+/**
+ * Build a provider page title, adding parts only while the whole title fits in 60 characters.
+ *
+ * The forms, longest first: "{name} | {clinical title} | {primary area of expertise} | {city} |
+ * {site}", then without the area of expertise, then without the city, then "{name} | {site}".
+ * A form that needs an empty area of expertise or city is skipped.
+ *
+ * @param  string  $name  The provider's full display name, attribute-safe.
+ * @param  string  $occupation_title  The clinical title, attribute-safe.
+ * @param  string  $city  The city of the primary location, attribute-safe.
+ * @param  string  $expertise  The name of the primary area of expertise.
+ * @param  string  $site_name  The site name.
+ */
+function uamswp_fad_provider_meta_title(string $name, string $occupation_title, string $city, string $expertise, string $site_name): string
+{
     $meta_title_chars_max = 60; // The recommended length for meta titles is 50-60 characters. Sets the max to 60.
     $meta_title_separator = ' | '; // Characters separating components of the meta title
 
-    // Base meta title ("{Full display name} | UAMS Health")
-    $meta_title_base = $full_name_attr.$meta_title_separator.get_bloginfo('name'); // Construct the meta title
-
-    // Base meta title ("{Full display name} | {Clinical title} | UAMS Health")
-    $meta_title_enhanced = $full_name_attr.$meta_title_separator.$provider_occupation_title_attr.$meta_title_separator.get_bloginfo('name'); // Construct the meta title
-    $meta_title_enhanced_chars = strlen($meta_title_enhanced); // Count the characters in the meta title
-
-    // Enhanced meta title level 1 ("{Full display name} | {Clinical title} | {City of primary location} | UAMS Health")
-    $meta_title_enhanced_x2 = $full_name_attr.$meta_title_separator.$provider_occupation_title_attr.$meta_title_separator.$primary_appointment_city_attr.$meta_title_separator.get_bloginfo('name'); // Construct the meta title
-    $meta_title_enhanced_x2_chars = strlen($meta_title_enhanced_x2); // Count the characters in the meta title
-
-    // Enhanced meta title level 2 ("{Full display name} | {Clinical title} | {Primary area of expertise} | {City of primary location} | UAMS Health")
-    $meta_title_enhanced_x3 = $full_name_attr.$meta_title_separator.$provider_occupation_title_attr.$meta_title_separator.$expertise_primary_name.$meta_title_separator.$primary_appointment_city_attr.$meta_title_separator.get_bloginfo('name'); // Construct the meta title
-    $meta_title_enhanced_x3_chars = strlen($meta_title_enhanced_x3); // Count the characters in the meta title
-
-    if ($expertise_primary_name && ($meta_title_enhanced_x3_chars <= $meta_title_chars_max)) {
-        $html = $meta_title_enhanced_x3;
-    } elseif ($primary_appointment_city_attr && ($meta_title_enhanced_x2_chars <= $meta_title_chars_max)) {
-        $html = $meta_title_enhanced_x2;
-    } elseif ($meta_title_enhanced_chars <= $meta_title_chars_max) {
-        $html = $meta_title_enhanced;
-    } else {
-        $html = $meta_title_base;
+    // "{Full display name} | {Clinical title} | {Primary area of expertise} | {City of primary location} | UAMS Health"
+    $with_expertise = implode($meta_title_separator, [$name, $occupation_title, $expertise, $city, $site_name]);
+    if ($expertise && strlen($with_expertise) <= $meta_title_chars_max) {
+        return $with_expertise;
     }
 
-    return $html;
+    // "{Full display name} | {Clinical title} | {City of primary location} | UAMS Health"
+    $with_city = implode($meta_title_separator, [$name, $occupation_title, $city, $site_name]);
+    if ($city && strlen($with_city) <= $meta_title_chars_max) {
+        return $with_city;
+    }
+
+    // "{Full display name} | {Clinical title} | UAMS Health"
+    $with_title = implode($meta_title_separator, [$name, $occupation_title, $site_name]);
+    if (strlen($with_title) <= $meta_title_chars_max) {
+        return $with_title;
+    }
+
+    // "{Full display name} | UAMS Health"
+    return $name.$meta_title_separator.$site_name;
+}
+
+/**
+ * The meta description for the single-physicians template: the excerpt the template put on `$profile`.
+ *
+ * SEOPress also builds `og:description` and `twitter:description` from this description when the
+ * post sets no social description of its own. Outside a provider page, or with an empty excerpt,
+ * the description SEOPress built is kept.
+ *
+ * @param  mixed  $html  The description SEOPress built.
+ * @return mixed
+ */
+function uamswp_fad_description_single_physicians($html)
+{
+    /** @var mixed $profile */
+    global $profile;
+
+    if (! $profile instanceof UAMSWP_FAD_Provider_Profile || ! is_string($profile->excerpt) || $profile->excerpt === '') {
+        return $html;
+    }
+
+    return $profile->excerpt;
 }
 
 /**

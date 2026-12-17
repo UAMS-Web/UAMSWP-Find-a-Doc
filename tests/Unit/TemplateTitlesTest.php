@@ -12,13 +12,30 @@ use function Brain\Monkey\Functions\when;
 require_once __DIR__.'/../Support/acf-functions.php';
 require_once __DIR__.'/../../includes/class.fad-template-helpers.php';
 require_once __DIR__.'/../../includes/class.fad-template-titles.php';
+require_once __DIR__.'/../../includes/class.fad-helper-functions.php';
+require_once __DIR__.'/../../includes/class.fad-provider-profile.php';
+
+/**
+ * A provider profile holding the values the provider template puts on it before the page head.
+ */
+function titles_test_profile(string $name, string $occupation = '', string $city = '', string $expertise = '', ?string $excerpt = null): UAMSWP_FAD_Provider_Profile
+{
+    $profile = new UAMSWP_FAD_Provider_Profile;
+    $profile->full_name_attr = $name;
+    $profile->provider_occupation_title_attr = $occupation;
+    $profile->primary_appointment_city_attr = $city;
+    $profile->expertise_primary_name = $expertise;
+    $profile->excerpt = $excerpt;
+
+    return $profile;
+}
 
 beforeEach(function (): void {
     when('get_bloginfo')->justReturn('UAMS Health');
 });
 
 afterEach(function (): void {
-    foreach (['condition_title', 'treatment_title', 'page_title_attr', 'condition_title_attr', 'resource_archive_title_attr', 'expertise_single_name_attr', 'treatment_title_attr', 'location_city', 'full_name_attr', 'provider_occupation_title_attr', 'primary_appointment_city_attr', 'expertise_primary_name', 'full_name', 'keywords', 'post'] as $name) {
+    foreach (['condition_title', 'treatment_title', 'page_title_attr', 'condition_title_attr', 'resource_archive_title_attr', 'expertise_single_name_attr', 'treatment_title_attr', 'location_city', 'full_name_attr', 'provider_occupation_title_attr', 'primary_appointment_city_attr', 'expertise_primary_name', 'full_name', 'keywords', 'post', 'profile', 'excerpt'] as $name) {
         unset($GLOBALS[$name]);
     }
 });
@@ -76,37 +93,17 @@ test('a single page title keeps the second part at exactly 60 characters and dro
 ]);
 
 test('a provider title grows from the name through the clinical title, city and area of expertise while it fits', function (): void {
-    $GLOBALS['full_name_attr'] = 'Jo Smith';
-    $GLOBALS['provider_occupation_title_attr'] = 'Cardiologist';
-    $GLOBALS['primary_appointment_city_attr'] = 'Little Rock';
-    $GLOBALS['expertise_primary_name'] = '';
+    $title = fn (string $city, string $expertise, string $occupation = 'Cardiologist'): string => uamswp_fad_provider_meta_title('Jo Smith', $occupation, $city, $expertise, 'UAMS Health');
 
-    expect(uamswp_fad_title_single_physicians('x'))->toBe('Jo Smith | Cardiologist | Little Rock | UAMS Health');
-
-    $GLOBALS['expertise_primary_name'] = 'Heart';
-
-    expect(uamswp_fad_title_single_physicians('x'))->toBe('Jo Smith | Cardiologist | Heart | Little Rock | UAMS Health');
-
-    $GLOBALS['expertise_primary_name'] = 'Heart and vascular medicine';
-
-    expect(uamswp_fad_title_single_physicians('x'))->toBe('Jo Smith | Cardiologist | Little Rock | UAMS Health');
-
-    $GLOBALS['primary_appointment_city_attr'] = '';
-
-    expect(uamswp_fad_title_single_physicians('x'))->toBe('Jo Smith | Cardiologist | UAMS Health');
-
-    $GLOBALS['provider_occupation_title_attr'] = str_repeat('t', 50);
-
-    expect(uamswp_fad_title_single_physicians('x'))->toBe('Jo Smith | UAMS Health');
+    expect($title('Little Rock', ''))->toBe('Jo Smith | Cardiologist | Little Rock | UAMS Health')
+        ->and($title('Little Rock', 'Heart'))->toBe('Jo Smith | Cardiologist | Heart | Little Rock | UAMS Health')
+        ->and($title('Little Rock', 'Heart and vascular medicine'))->toBe('Jo Smith | Cardiologist | Little Rock | UAMS Health')
+        ->and($title('', 'Heart and vascular medicine'))->toBe('Jo Smith | Cardiologist | UAMS Health')
+        ->and($title('', '', str_repeat('t', 50)))->toBe('Jo Smith | UAMS Health');
 });
 
 test('a provider title keeps each longer form at exactly 60 characters and drops to the next form at 61', function (string $occupation, string $city, string $expertise, string $expected): void {
-    $GLOBALS['full_name_attr'] = 'A';
-    $GLOBALS['provider_occupation_title_attr'] = $occupation;
-    $GLOBALS['primary_appointment_city_attr'] = $city;
-    $GLOBALS['expertise_primary_name'] = $expertise;
-
-    expect(uamswp_fad_title_single_physicians('x'))->toBe($expected);
+    expect(uamswp_fad_provider_meta_title('A', $occupation, $city, $expertise, 'UAMS Health'))->toBe($expected);
 })->with(function (): array {
     $site = 'UAMS Health';
     $sep = ' | ';
@@ -124,6 +121,42 @@ test('a provider title keeps each longer form at exactly 60 characters and drops
         'clinical title form at 61 falls to the name form' => [str_repeat('t', 43), '', '', 'A'.$sep.$site],
     ];
 });
+
+test('the provider page title is read from the profile, with none of the old title globals set', function (): void {
+    foreach (['full_name_attr', 'provider_occupation_title_attr', 'primary_appointment_city_attr', 'expertise_primary_name'] as $name) {
+        unset($GLOBALS[$name]);
+    }
+
+    $GLOBALS['profile'] = titles_test_profile('Jo Smith', 'Cardiologist', 'Little Rock', 'Heart');
+
+    expect(uamswp_fad_title_single_physicians('SEOPress title'))->toBe('Jo Smith | Cardiologist | Heart | Little Rock | UAMS Health');
+});
+
+test('the provider page title keeps the title SEOPress built when there is no provider profile', function (mixed $profile): void {
+    $GLOBALS['profile'] = $profile;
+
+    expect(uamswp_fad_title_single_physicians('SEOPress title'))->toBe('SEOPress title');
+})->with([
+    'no profile' => [null],
+    'something else named profile' => [new stdClass],
+]);
+
+test('the provider meta description is the excerpt on the profile, with no excerpt global set', function (): void {
+    unset($GLOBALS['excerpt']);
+    $GLOBALS['profile'] = titles_test_profile('Jo Smith', excerpt: 'Jo Smith is a cardiologist at Heart Clinic employed by UAMS Health.');
+
+    expect(uamswp_fad_description_single_physicians('SEOPress description'))->toBe('Jo Smith is a cardiologist at Heart Clinic employed by UAMS Health.');
+});
+
+test('the provider meta description keeps the description SEOPress built without a profile or an excerpt', function (mixed $profile): void {
+    $GLOBALS['profile'] = $profile;
+
+    expect(uamswp_fad_description_single_physicians('SEOPress description'))->toBe('SEOPress description');
+})->with([
+    'no profile' => [null],
+    'an empty excerpt' => [fn () => titles_test_profile('Jo Smith', excerpt: '')],
+    'no excerpt' => [fn () => titles_test_profile('Jo Smith')],
+]);
 
 test('the archive excerpt length is 35 words', function (): void {
     expect(wpdocs_custom_excerpt_length(55))->toBe(35);
