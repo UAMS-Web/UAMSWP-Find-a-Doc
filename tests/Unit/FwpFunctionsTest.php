@@ -555,6 +555,14 @@ final class FwpFunctionsTest extends UnitTestCase
         $this->assertSame($row, \uamswp_fad_published_expertise_row($row));
     }
 
+    public function test_an_area_of_expertise_row_for_post_1_is_read_like_any_other(): void
+    {
+        expect('get_post')->once()->with(1)->andReturn($this->expertise_post(1, 'expertise', 'publish'));
+        $row = ['facet_name' => 'physician_areas_of_expertise', 'facet_value' => '1'];
+
+        $this->assertSame($row, \uamswp_fad_published_expertise_row($row));
+    }
+
     public function test_an_area_of_expertise_row_without_a_value_is_dropped_without_reading_the_current_post(): void
     {
         expect('get_post')->never();
