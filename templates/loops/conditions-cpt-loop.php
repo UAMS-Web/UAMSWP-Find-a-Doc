@@ -66,7 +66,7 @@ if ($condition_context === 'single-provider') {
                     $condition_posts = $conditions_cpt_query->posts;
 foreach ($condition_posts as $condition) { ?>
                         <li>
-                            <a href="<?php echo esc_url((string) get_the_permalink($condition->ID)); ?>" aria-label="Go to Condition page for <?php echo esc_attr(uamswp_fad_str($condition->post_title)); ?>" class="btn btn-outline-primary">
+                            <a href="<?php echo esc_url(uamswp_fad_str(get_the_permalink($condition->ID))); ?>" aria-label="Go to Condition page for <?php echo esc_attr(uamswp_fad_str($condition->post_title)); ?>" class="btn btn-outline-primary">
                                 <?php
                 echo esc_html($condition->post_title);
     ?>

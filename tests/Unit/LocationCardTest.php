@@ -706,6 +706,16 @@ test('the location card labels the closure alert with the title, its quote entit
     expect($output)->toContain('aria-label="Learn more about the closure of Mom&#039;s A &amp; B." class="alert-link"');
 });
 
+test('the location card keeps accented letters in the closure alert label as letters, not entities', function (): void {
+    $output = location_card([
+        'location_closing:ID' => true,
+        'location_closing_length:ID' => 'permanent',
+        'location_closing_date:ID' => location_card_date('-10 days'),
+    ], ['titles' => [location_card_next_id() + 1 => 'Clínica Niño']]);
+
+    expect($output)->toContain('aria-label="Learn more about the closure of Clínica Niño." class="alert-link"');
+});
+
 test('the location card asks for each image as a lazy card photo labeled with the title', function (): void {
     $want = static fn (int $id): array => [$id, 'aspect-16-9-small', ['class' => 'card-img-top', 'data-categorytitle' => 'Photo', 'data-itemtitle' => 'Clinic A', 'loading' => 'lazy']];
 

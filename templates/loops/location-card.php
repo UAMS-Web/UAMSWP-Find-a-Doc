@@ -115,7 +115,7 @@ $location_zip = uamswp_fad_str(get_field('location_zip', $location_source_ids['s
     <?php } ?>
     <div class="card-body">
         <h3 class="card-title h5">
-            <span class="name"><a href="<?php echo esc_url((string) get_permalink($card_id)); ?>" target="_self" data-categorytitle="Name" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>"><?php echo esc_html(uamswp_fad_str($location_title)); ?></a></span>
+            <span class="name"><a href="<?php echo esc_url(uamswp_fad_str(get_permalink($card_id))); ?>" target="_self" data-categorytitle="Name" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>"><?php echo esc_html(uamswp_fad_str($location_title)); ?></a></span>
             <?php if ($parent_location && ! $child_location_list) { ?>
                 <span class="subtitle"><span class="sr-only">(</span>Part of <?php echo esc_html(uamswp_fad_str($parent_title_prepend)); ?><a href="<?php echo esc_url(uamswp_fad_str($parent_url)); ?>" data-categorytitle="Parent Name" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>"><?php echo esc_html(uamswp_fad_str($parent_title)); ?></a><span class="sr-only">)</span></span>
             <?php } // endif?>
@@ -252,7 +252,7 @@ if ($location_closing_display || $location_modified_hours_display) {
                         This location's hours will be temporarily modified beginning on <?php echo esc_html(uamswp_fad_str($location_modified_hours_start)); ?>.
                     <?php } // endif
                 } // endif?>
-                <p><a href="<?php echo esc_url((string) get_permalink($card_id)); ?>" aria-label="<?php echo esc_attr(uamswp_fad_str($alert_label_attr)); ?>" class="alert-link" data-categorytitle="Alert" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>">Learn more</a></p>
+                <p><a href="<?php echo esc_url(uamswp_fad_str(get_permalink($card_id))); ?>" aria-label="<?php echo esc_attr(uamswp_fad_str($alert_label_attr)); ?>" class="alert-link" data-categorytitle="Alert" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>">Learn more</a></p>
             </div>
         <?php } // endif?>
         <?php $map = uamswp_fad_assoc(get_field('location_map', $location_source_ids['map'])); ?>
@@ -269,7 +269,7 @@ include UAMS_FAD_PATH.'/templates/blocks/locations-phone.php';
     </div><!-- .card-body -->
     <div class="btn-container">
         <div class="inner-container">
-            <a href="<?php echo esc_url((string) get_permalink($card_id)); ?>" class="btn btn-primary" aria-label="View location page for <?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>" data-categorytitle="View Location" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>">View Location</a>
+            <a href="<?php echo esc_url(uamswp_fad_str(get_permalink($card_id))); ?>" class="btn btn-primary" aria-label="View location page for <?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>" data-categorytitle="View Location" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>">View Location</a>
             <?php if ($map !== []) { ?>
             <a class="btn btn-outline-primary" href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($map['lat'] ?? null)); ?>,<?php echo esc_attr(uamswp_fad_str($map['lng'] ?? null)); ?>" target="_blank" aria-label="Get Directions to <?php echo esc_attr(uamswp_fad_str($location_title)); ?>" data-categorytitle="Get Directions" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>">Get Directions</a>
             <?php } ?>

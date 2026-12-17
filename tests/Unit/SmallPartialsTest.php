@@ -79,6 +79,12 @@ test('the resource list item puts a plain space in the label for a non-breaking 
     expect(uamswp_test_include_partial('loops/resource-list-item', ['id' => 7]))->toContain('aria-label="View Clinical Resource page for A B"');
 });
 
+test('the resource list item keeps accented letters in the label as letters, not entities', function (): void {
+    small_partials_resource(['clinical_resource_title_short' => '', 'clinical_resource_type' => ['value' => 'guide', 'label' => 'Guide']], 'Guía para niños', 'An excerpt.');
+
+    expect(uamswp_test_include_partial('loops/resource-list-item', ['id' => 7]))->toContain('aria-label="View Clinical Resource page for Guía para niños"');
+});
+
 test('the resource list item takes the text of the content when there is no excerpt', function (): void {
     small_partials_resource(['clinical_resource_type' => ['value' => 'guide', 'label' => 'Guide']], 'Title', '', '<b>From content</b>');
 

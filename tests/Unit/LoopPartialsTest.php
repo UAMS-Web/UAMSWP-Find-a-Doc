@@ -355,6 +355,18 @@ test('the area of expertise card asks for its thumbnail as a lazy card image wit
     expect($GLOBALS['loop_partials_thumbnail'])->toBe(['class' => 'card-img-top', 'alt' => '', 'loading' => 'lazy']);
 });
 
+test('the area of expertise card labels keep accented letters as letters, not entities', function (): void {
+    $parent = (object) ['ID' => 2, 'post_title' => 'Señor Care'];
+    loop_partials_expertise('Café Niño', 'Text.', [1 => 2], [2 => $parent]);
+
+    $output = uamswp_test_include_partial('loops/expertise-card', ['id' => 1]);
+
+    expect($output)->toContain('data-itemtitle="Café Niño"')
+        ->and($output)->toContain('aria-label="Go to Area of Expertise page for Señor Care"')
+        ->and($output)->not->toContain('&eacute;')
+        ->and($output)->not->toContain('&ntilde;');
+});
+
 test('the area of expertise card labels turn a non-breaking space into a space and keep an ampersand as one', function (): void {
     $parent = (object) ['ID' => 2, 'post_title' => "Mom&#8217;s A&nbsp;B\u{A0}C & D"];
     loop_partials_expertise("Mom&#8217;s A&nbsp;B\u{A0}C & D", 'Text.', [1 => 2], [2 => $parent]);

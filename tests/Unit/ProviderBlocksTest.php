@@ -462,6 +462,12 @@ test('the providers block button label turns a non-breaking space into a space a
     expect($output)->toContain('aria-label="Mom&#039;s A B C &amp; D"');
 });
 
+test('the provider card label keeps accented letters as letters, not entities', function (): void {
+    $output = provider_card(['physician_first_name' => 'José', 'physician_last_name' => 'Muñoz']);
+
+    expect($output)->toContain('aria-label="View profile for José Muñoz"');
+});
+
 test('the provider card label turns a non-breaking space into a space and keeps an ampersand as one', function (): void {
     $output = provider_card(['physician_first_name' => "Mom&#8217;s A&nbsp;B\u{A0}C & D", 'physician_last_name' => 'Lee']);
 

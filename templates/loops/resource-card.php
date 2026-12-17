@@ -66,6 +66,9 @@ $resource_button_text_attr = htmlentities(str_replace('&nbsp;', ' ', $resource_b
 // The button text is one of the fixed strings above, none with a quote or a non-breaking space.
 // @pest-mutate-ignore: UnwrapStrReplace
 $resource_button_text_attr = str_replace('&nbsp;', ' ', $resource_button_text_attr); // Convert non-breaking space with normal space
+// The button text is one of the fixed strings above, whose only entity is the ampersand in "Q&A", and esc_attr()
+// prints an ampersand and its entity the same, so leaving out the decoding gives the same label.
+// @pest-mutate-ignore: UnwrapHtmlEntityDecode
 $resource_button_text_attr = html_entity_decode($resource_button_text_attr); // Convert HTML entities to their corresponding characters
 $resource_label = $resource_button_text_attr.', '.$resource_title_attr;
 
@@ -223,7 +226,7 @@ if ($resource_is_archive) { ?>
             <div class="item">
                 <div class="row">
                     <div class="col image">
-                        <a href="<?php echo esc_url((string) get_permalink($resource_id)); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="Photo" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>">
+                        <a href="<?php echo esc_url(uamswp_fad_str(get_permalink($resource_id))); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="Photo" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>">
                             <picture>
                                 <?php if (has_post_thumbnail() && function_exists('bis_get_attachment_image')) { ?>
                                     <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_square, 243, 243, 'center', 'center', 'aspect-1-1'))); ?>"
@@ -268,13 +271,13 @@ if ($resource_is_archive) { ?>
                         <div class="row">
                             <div class="col-12 primary">
                                 <h3 class="h4">
-                                    <a href="<?php echo esc_url((string) get_permalink($resource_id)); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="Name" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>">
+                                    <a href="<?php echo esc_url(uamswp_fad_str(get_permalink($resource_id))); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="Name" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>">
                                         <span class="name"><?php echo esc_html($resource_title); ?></span>
                                     </a>
                                     <span class="subtitle"><span class="sr-only"> (</span><?php echo esc_html($resource_type_label); ?><span class="sr-only">)</span></span>
                                 </h3>
                                 <p><?php echo esc_html(uamswp_fad_str($resource_excerpt)); ?></p>
-                                <a class="btn btn-primary" href="<?php echo esc_url((string) get_permalink($resource_id)); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="View Clinical Resource" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo esc_html(uamswp_fad_str($resource_button_text)); ?></a>
+                                <a class="btn btn-primary" href="<?php echo esc_url(uamswp_fad_str(get_permalink($resource_id))); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="View Clinical Resource" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo esc_html(uamswp_fad_str($resource_button_text)); ?></a>
                             </div>
                             <div class="col-12 secondary">
 								<h4 class="h5">Related Content</h4>
@@ -307,7 +310,7 @@ if ($resource_is_archive) { ?>
                                                     $associate_title_attr = str_replace('&nbsp;', ' ', $associate_title_attr); // Convert non-breaking space with normal space
                                                     $associate_title_attr = html_entity_decode($associate_title_attr); // Convert HTML entities to their corresponding characters
 
-                                                    echo '<a href="'.esc_url((string) get_permalink($associate)).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
+                                                    echo '<a href="'.esc_url(uamswp_fad_str(get_permalink($associate))).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
                                                     $resource_i++;
                                                     if (
                                                         ($resource_count > $resource_related_max && $resource_i < $resource_related_max)
@@ -351,7 +354,7 @@ if ($resource_is_archive) { ?>
                                                     $associate_title_attr = str_replace('&nbsp;', ' ', $associate_title_attr); // Convert non-breaking space with normal space
                                                     $associate_title_attr = html_entity_decode($associate_title_attr); // Convert HTML entities to their corresponding characters
 
-                                                    echo '<a href="'.esc_url((string) get_permalink($associate)).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
+                                                    echo '<a href="'.esc_url(uamswp_fad_str(get_permalink($associate))).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
                                                     $resource_i++;
                                                     if (
                                                         ($resource_count > $resource_related_max && $resource_i < $resource_related_max)
@@ -395,7 +398,7 @@ if ($resource_is_archive) { ?>
                                                     $associate_title_attr = str_replace('&nbsp;', ' ', $associate_title_attr); // Convert non-breaking space with normal space
                                                     $associate_title_attr = html_entity_decode($associate_title_attr); // Convert HTML entities to their corresponding characters
 
-                                                    echo '<a href="'.esc_url((string) get_permalink($associate)).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
+                                                    echo '<a href="'.esc_url(uamswp_fad_str(get_permalink($associate))).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
                                                     $resource_i++;
                                                     if (
                                                         ($resource_count > $resource_related_max && $resource_i < $resource_related_max)
@@ -439,7 +442,7 @@ if ($resource_is_archive) { ?>
                                                     $associate_title_attr = str_replace('&nbsp;', ' ', $associate_title_attr); // Convert non-breaking space with normal space
                                                     $associate_title_attr = html_entity_decode($associate_title_attr); // Convert HTML entities to their corresponding characters
 
-                                                    echo '<a href="'.esc_url((string) get_permalink($associate)).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
+                                                    echo '<a href="'.esc_url(uamswp_fad_str(get_permalink($associate))).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
                                                     $resource_i++;
                                                     if (
                                                         ($resource_count > $resource_related_max && $resource_i < $resource_related_max)
@@ -483,7 +486,7 @@ if ($resource_is_archive) { ?>
                                                     $associate_title_attr = str_replace('&nbsp;', ' ', $associate_title_attr); // Convert non-breaking space with normal space
                                                     $associate_title_attr = html_entity_decode($associate_title_attr); // Convert HTML entities to their corresponding characters
 
-                                                    echo '<a href="'.esc_url((string) get_permalink($associate)).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
+                                                    echo '<a href="'.esc_url(uamswp_fad_str(get_permalink($associate))).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
                                                     $resource_i++;
                                                     if (
                                                         ($resource_count > $resource_related_max && $resource_i < $resource_related_max)
@@ -507,7 +510,7 @@ if ($resource_is_archive) { ?>
                                     <?php } // endif
     ?>
                                 </dl>
-								<a class="btn btn-primary" href="<?php echo esc_url((string) get_permalink($resource_id)); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="View Clinical Resource" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo esc_html(uamswp_fad_str($resource_button_text)); ?></a>
+								<a class="btn btn-primary" href="<?php echo esc_url(uamswp_fad_str(get_permalink($resource_id))); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="View Clinical Resource" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo esc_html(uamswp_fad_str($resource_button_text)); ?></a>
 							</div>
                         </div>
                     </div>
@@ -555,7 +558,7 @@ if ($resource_is_archive) { ?>
                 <div class="card-body">
                     <h3 class="card-title h5"><?php echo esc_html($resource_title); ?> <span class="subtitle"><span class="sr-only">(</span><?php echo esc_html($resource_type_label); ?><span class="sr-only">)</span></span></h3>
                     <p class="card-text"><?php echo esc_html(uamswp_fad_str($resource_excerpt)); ?></p>
-                    <a href="<?php echo esc_url((string) get_permalink($resource_id)); ?>" class="btn btn-primary stretched-link" aria-label="<?php echo esc_attr($resource_label); ?>" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo esc_html(uamswp_fad_str($resource_button_text)); ?></a>
+                    <a href="<?php echo esc_url(uamswp_fad_str(get_permalink($resource_id))); ?>" class="btn btn-primary stretched-link" aria-label="<?php echo esc_attr($resource_label); ?>" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo esc_html(uamswp_fad_str($resource_button_text)); ?></a>
                 </div>
             </div>
         </div>

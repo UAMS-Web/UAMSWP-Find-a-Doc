@@ -394,7 +394,7 @@ test('the resource title is cleaned for the labels and attributes, and printed e
         ->and($output)->toContain('<h3 class="card-title h5">'.htmlspecialchars(resource_card_tricky_name(), ENT_QUOTES, 'UTF-8', false).' <span class="subtitle">');
 });
 
-test('the button text of a Q&A is decoded again before it goes into the label', function (): void {
+test('the button text of a Q&A prints its ampersand once in the label', function (): void {
     expect(resource_card(['clinical_resource_type' => ['value' => 'provider_spotlight', 'label' => 'Q&A']]))
         ->toContain('aria-label="Read the Q&amp;A, Title 7"');
 });
