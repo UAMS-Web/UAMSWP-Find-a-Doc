@@ -5,7 +5,7 @@
     "license": "GPL-2.0-or-later",
     "require": {
         "php": ">=8.2",
-        "uams-web/patches-patchwork": "^1.0",
+        "uams-web/patches-antecedent-patchwork": "^1.2",
         "uams-web/patches-pest-plugin-mutate": "^1.4"
     },
     "require-dev": {
@@ -78,19 +78,5 @@
             "UamswpFindADoc\\PhpStan\\": "phpstan/",
             "UamswpFindADoc\\Tests\\": "tests/"
         }
-    },
-    "repositories": [
-        {
-            "name": "patches-pest-plugin-mutate",
-            "type": "vcs",
-            "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git",
-            "no-api": true
-        },
-        {
-            "name": "patches-patchwork",
-            "type": "vcs",
-            "url": "https://github.com/UAMS-Web/patches-patchwork.git",
-            "no-api": true
-        }
-    ]
+    }
 }
