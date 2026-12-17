@@ -11,6 +11,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\TemplateSource;
+
 /**
  * Find each htmlentities() call that does not have the `&nbsp;` replacement on the same variable before it.
  *
@@ -39,6 +41,8 @@ function nbsp_cleanup_gaps(string $source): array
 }
 
 /**
+ * A template split into parts is read with its parts in place (#1713), so a part is not listed on its own.
+ *
  * @return list<string> The templates that call htmlentities(), relative to the templates folder.
  */
 function nbsp_cleanup_templates(): array
@@ -47,7 +51,11 @@ function nbsp_cleanup_templates(): array
     $directory = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(UAMS_FAD_PATH.'templates', FilesystemIterator::SKIP_DOTS));
 
     foreach ($directory as $file) {
-        if ($file->getExtension() === 'php' && str_contains((string) file_get_contents($file->getPathname()), 'htmlentities(')) {
+        if ($file->getExtension() !== 'php' || is_file($file->getPath().'.php')) {
+            continue;
+        }
+
+        if (str_contains(TemplateSource::read($file->getPathname()), 'htmlentities(')) {
             $found[] = substr(str_replace('\\', '/', $file->getPathname()), strlen(str_replace('\\', '/', UAMS_FAD_PATH.'templates/')));
         }
     }
@@ -58,7 +66,7 @@ function nbsp_cleanup_templates(): array
 }
 
 test('every use of the label cleanup replaces the non-breaking space entity before it encodes', function (string $template): void {
-    expect(nbsp_cleanup_gaps((string) file_get_contents(UAMS_FAD_PATH.'templates/'.$template)))->toBe([]);
+    expect(nbsp_cleanup_gaps(TemplateSource::read(UAMS_FAD_PATH.'templates/'.$template)))->toBe([]);
 })->with(array_combine(nbsp_cleanup_templates(), array_map(static fn (string $template): array => [$template], nbsp_cleanup_templates())));
 
 test('the reader finds the templates that use the cleanup', function (): void {
