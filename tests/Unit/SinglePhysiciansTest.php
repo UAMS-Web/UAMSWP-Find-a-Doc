@@ -205,7 +205,7 @@ test('the primary area of expertise is the first published one', function (): vo
 test('a physician with no published area of expertise has no primary name', function (): void {
     $vars = single_physician(['physician_expertise' => [30]], ['status' => [30 => 'draft']]);
 
-    expect(isset($vars['expertise_primary_name']))->toBeFalse();
+    expect($vars['expertise_primary_name'])->toBe('');
 });
 
 test('the medical ontology stays visible when no rule applies', function (): void {
@@ -317,7 +317,7 @@ test('the template overrides the theme titles and breadcrumbs', function (): voi
     single_physician();
 
     expect(uamswp_test_render_hooks()['add_filter'])->toBe([
-        ['seopress_titles_desc', 'sp_titles_desc'],
+        ['seopress_titles_desc', 'uamswp_fad_description_single_physicians'],
         ['seopress_titles_title', 'uamswp_fad_title_single_physicians', 15, 2],
         ['genesis_single_crumb', 'be_remove_title_from_single_crumb', 10, 2],
         ['seopress_pro_breadcrumbs_crumbs', 'sp_change_title_from_provider_crumb', 20],
