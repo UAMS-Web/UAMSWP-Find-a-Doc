@@ -66,7 +66,7 @@ if ($profile->resident) {
 
 }
 
-$provider_occupation_title_attr = $profile->provider_occupation_title ? uamswp_attr_conversion($profile->provider_occupation_title) : '';
+$profile->provider_occupation_title_attr = $profile->provider_occupation_title ? uamswp_attr_conversion($profile->provider_occupation_title) : '';
 
 // Defines the indefinite article to precede the clinical occupation title (a or an, based on whether clinical occupation title starts with vowel)
 

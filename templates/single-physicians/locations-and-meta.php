@@ -39,7 +39,7 @@ $profile->primary_appointment_title = '';
 $profile->primary_appointment_title_attr = '';
 $primary_appointment_url = '';
 $primary_appointment_city = '';
-$primary_appointment_city_attr = '';
+$profile->primary_appointment_city_attr = '';
 $profile->location_schema = '';
 $l = 1;
 if ($profile->location_valid) {
@@ -50,7 +50,7 @@ if ($profile->location_valid) {
                 $profile->primary_appointment_title_attr = $profile->primary_appointment_title ? uamswp_attr_conversion($profile->primary_appointment_title) : '';
                 $primary_appointment_url = get_the_permalink(uamswp_fad_int($location));
                 $primary_appointment_city = get_field('location_city', $location);
-                $primary_appointment_city_attr = $primary_appointment_city ? uamswp_attr_conversion($primary_appointment_city) : '';
+                $profile->primary_appointment_city_attr = $primary_appointment_city ? uamswp_attr_conversion($primary_appointment_city) : '';
 
                 $l++;
             }
@@ -59,11 +59,12 @@ if ($profile->location_valid) {
 }
 
 // Set Areas of Expertise Variables
+$profile->expertise_primary_name = '';
 $profile->expertises = get_field('physician_expertise', $post->ID);
 if ($profile->expertises) {
     foreach ($profile->expertises as $expertise) {
         if (get_post_status(uamswp_fad_int($expertise)) === 'publish') {
-            $expertise_primary_name = get_the_title(uamswp_fad_int($expertise));
+            $profile->expertise_primary_name = get_the_title(uamswp_fad_int($expertise));
             break;
         }
     }
@@ -113,7 +114,7 @@ if (empty($profile->excerpt)) {
 $profile->schema_description = $profile->excerpt;  // Used for Schema Data. Should ALWAYS have a value
 
 // Override theme's method of defining the meta description
-add_filter('seopress_titles_desc', 'sp_titles_desc');
+add_filter('seopress_titles_desc', 'uamswp_fad_description_single_physicians');
 
 // add_filter('seopress_titles_title', 'uamswp_fad_title_single_physicians', 20, 2);
 add_filter('seopress_titles_title', 'uamswp_fad_title_single_physicians', 15, 2);
