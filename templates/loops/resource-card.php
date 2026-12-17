@@ -66,6 +66,9 @@ $resource_button_text_attr = htmlentities(str_replace('&nbsp;', ' ', $resource_b
 // The button text is one of the fixed strings above, none with a quote or a non-breaking space.
 // @pest-mutate-ignore: UnwrapStrReplace
 $resource_button_text_attr = str_replace('&nbsp;', ' ', $resource_button_text_attr); // Convert non-breaking space with normal space
+// The button text is one of the fixed strings above, whose only entity is the ampersand in "Q&A", and esc_attr()
+// prints an ampersand and its entity the same, so leaving out the decoding gives the same label.
+// @pest-mutate-ignore: UnwrapHtmlEntityDecode
 $resource_button_text_attr = html_entity_decode($resource_button_text_attr); // Convert HTML entities to their corresponding characters
 $resource_label = $resource_button_text_attr.', '.$resource_title_attr;
 
@@ -223,24 +226,24 @@ if ($resource_is_archive) { ?>
             <div class="item">
                 <div class="row">
                     <div class="col image">
-                        <a href="<?php echo get_permalink($resource_id); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="Photo" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>">
+                        <a href="<?php echo esc_url(uamswp_fad_str(get_permalink($resource_id))); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="Photo" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>">
                             <picture>
                                 <?php if (has_post_thumbnail() && function_exists('bis_get_attachment_image')) { ?>
-                                    <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_square, 243, 243, 'center', 'center', 'aspect-1-1')); ?>"
+                                    <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_square, 243, 243, 'center', 'center', 'aspect-1-1'))); ?>"
                                         media="(min-width: 2054px)">
-                                    <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_square, 184, 184, 'center', 'center', 'thumbnail')); ?>"
+                                    <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_square, 184, 184, 'center', 'center', 'thumbnail'))); ?>"
                                         media="(min-width: 1784px)">
-                                    <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_square, 243, 243, 'center', 'center', 'aspect-1-1')); ?>"
+                                    <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_square, 243, 243, 'center', 'center', 'aspect-1-1'))); ?>"
                                         media="(min-width: 1200px)">
-                                    <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_square, 184, 184, 'center', 'center', 'aspect-1-1')); ?>"
+                                    <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_square, 184, 184, 'center', 'center', 'aspect-1-1'))); ?>"
                                         media="(min-width: 930px)">
-                                    <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_wide, 580, 326, 'center', 'center', 'aspect-16-9-small')); ?>"
+                                    <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_wide, 580, 326, 'center', 'center', 'aspect-16-9-small'))); ?>"
                                         media="(min-width: 768px)">
-                                    <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_square, 95, 95, 'center', 'center', 'thumbnail')); ?>"
+                                    <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_square, 95, 95, 'center', 'center', 'thumbnail'))); ?>"
                                         media="(min-width: 576px)">
-                                    <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_wide, 510, 286, 'center', 'center', 'aspect-16-9-small')); ?>"
+                                    <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_wide, 510, 286, 'center', 'center', 'aspect-16-9-small'))); ?>"
                                         media="(min-width: 1px)">
-                                    <img src="<?php echo uamswp_fad_str(image_sizer($resource_image_wide, 510, 286, 'center', 'center', 'aspect-16-9-small')); ?>" alt="<?php echo uamswp_fad_str($resource_image_alt); ?>" role="presentation" />
+                                    <img src="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_wide, 510, 286, 'center', 'center', 'aspect-16-9-small'))); ?>" alt="<?php echo esc_attr(uamswp_fad_str($resource_image_alt)); ?>" role="presentation" />
                                 <?php } elseif (has_post_thumbnail()) { ?>
                                     <?php
                                     // Reached only on a site without the image plugin. The Unit suite defines bis_get_attachment_image() once
@@ -268,19 +271,19 @@ if ($resource_is_archive) { ?>
                         <div class="row">
                             <div class="col-12 primary">
                                 <h3 class="h4">
-                                    <a href="<?php echo get_permalink($resource_id); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="Name" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>">
+                                    <a href="<?php echo esc_url(uamswp_fad_str(get_permalink($resource_id))); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="Name" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>">
                                         <span class="name"><?php echo esc_html($resource_title); ?></span>
                                     </a>
                                     <span class="subtitle"><span class="sr-only"> (</span><?php echo esc_html($resource_type_label); ?><span class="sr-only">)</span></span>
                                 </h3>
-                                <p><?php echo $resource_excerpt; ?></p>
-                                <a class="btn btn-primary" href="<?php echo get_permalink($resource_id); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="View Clinical Resource" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo $resource_button_text; ?></a>
+                                <p><?php echo esc_html(uamswp_fad_str($resource_excerpt)); ?></p>
+                                <a class="btn btn-primary" href="<?php echo esc_url(uamswp_fad_str(get_permalink($resource_id))); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="View Clinical Resource" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo esc_html(uamswp_fad_str($resource_button_text)); ?></a>
                             </div>
                             <div class="col-12 secondary">
 								<h4 class="h5">Related Content</h4>
                                 <dl>
                                     <?php if ($resource_providers && $resource_provider_valid) { ?>
-                                        <dt><?php echo $resource_provider_label; ?></dt>
+                                        <dt><?php echo esc_html(uamswp_fad_str($resource_provider_label)); ?></dt>
                                         <dd>
                                             <?php
                                         $resource_i = 0;
@@ -307,7 +310,7 @@ if ($resource_is_archive) { ?>
                                                     $associate_title_attr = str_replace('&nbsp;', ' ', $associate_title_attr); // Convert non-breaking space with normal space
                                                     $associate_title_attr = html_entity_decode($associate_title_attr); // Convert HTML entities to their corresponding characters
 
-                                                    echo '<a href="'.get_permalink($associate).'" data-categorytitle="Related Location" data-typetitle="'.$associate_title_attr.'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.$associate_title.'</a>';
+                                                    echo '<a href="'.esc_url(uamswp_fad_str(get_permalink($associate))).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
                                                     $resource_i++;
                                                     if (
                                                         ($resource_count > $resource_related_max && $resource_i < $resource_related_max)
@@ -331,7 +334,7 @@ if ($resource_is_archive) { ?>
                                     <?php } // endif
     ?>
                                     <?php if ($resource_locations && $resource_location_valid) { ?>
-                                        <dt><?php echo $resource_location_label; ?></dt>
+                                        <dt><?php echo esc_html(uamswp_fad_str($resource_location_label)); ?></dt>
                                         <dd>
                                             <?php
             $resource_i = 0;
@@ -351,7 +354,7 @@ if ($resource_is_archive) { ?>
                                                     $associate_title_attr = str_replace('&nbsp;', ' ', $associate_title_attr); // Convert non-breaking space with normal space
                                                     $associate_title_attr = html_entity_decode($associate_title_attr); // Convert HTML entities to their corresponding characters
 
-                                                    echo '<a href="'.get_permalink($associate).'" data-categorytitle="Related Location" data-typetitle="'.$associate_title_attr.'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.$associate_title.'</a>';
+                                                    echo '<a href="'.esc_url(uamswp_fad_str(get_permalink($associate))).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
                                                     $resource_i++;
                                                     if (
                                                         ($resource_count > $resource_related_max && $resource_i < $resource_related_max)
@@ -375,7 +378,7 @@ if ($resource_is_archive) { ?>
                                     <?php } // endif
     ?>
                                     <?php if ($resource_conditions && $resource_condition_valid) { ?>
-                                        <dt><?php echo $resource_condition_label; ?></dt>
+                                        <dt><?php echo esc_html(uamswp_fad_str($resource_condition_label)); ?></dt>
                                         <dd>
                                             <?php
             $resource_i = 0;
@@ -395,7 +398,7 @@ if ($resource_is_archive) { ?>
                                                     $associate_title_attr = str_replace('&nbsp;', ' ', $associate_title_attr); // Convert non-breaking space with normal space
                                                     $associate_title_attr = html_entity_decode($associate_title_attr); // Convert HTML entities to their corresponding characters
 
-                                                    echo '<a href="'.get_permalink($associate).'" data-categorytitle="Related Location" data-typetitle="'.$associate_title_attr.'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.$associate_title.'</a>';
+                                                    echo '<a href="'.esc_url(uamswp_fad_str(get_permalink($associate))).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
                                                     $resource_i++;
                                                     if (
                                                         ($resource_count > $resource_related_max && $resource_i < $resource_related_max)
@@ -419,7 +422,7 @@ if ($resource_is_archive) { ?>
                                     <?php } // endif
     ?>
                                     <?php if ($resource_treatments && $resource_treatment_valid) { ?>
-                                        <dt><?php echo $resource_treatment_label; ?></dt>
+                                        <dt><?php echo esc_html(uamswp_fad_str($resource_treatment_label)); ?></dt>
                                         <dd>
                                             <?php
             $resource_i = 0;
@@ -439,7 +442,7 @@ if ($resource_is_archive) { ?>
                                                     $associate_title_attr = str_replace('&nbsp;', ' ', $associate_title_attr); // Convert non-breaking space with normal space
                                                     $associate_title_attr = html_entity_decode($associate_title_attr); // Convert HTML entities to their corresponding characters
 
-                                                    echo '<a href="'.get_permalink($associate).'" data-categorytitle="Related Location" data-typetitle="'.$associate_title_attr.'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.$associate_title.'</a>';
+                                                    echo '<a href="'.esc_url(uamswp_fad_str(get_permalink($associate))).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
                                                     $resource_i++;
                                                     if (
                                                         ($resource_count > $resource_related_max && $resource_i < $resource_related_max)
@@ -463,7 +466,7 @@ if ($resource_is_archive) { ?>
                                     <?php } // endif
     ?>
                                     <?php if ($resource_expertises && $resource_expertise_valid) { ?>
-                                        <dt><?php echo $resource_expertise_label; ?></dt>
+                                        <dt><?php echo esc_html(uamswp_fad_str($resource_expertise_label)); ?></dt>
                                         <dd>
                                             <?php
             $resource_i = 0;
@@ -483,7 +486,7 @@ if ($resource_is_archive) { ?>
                                                     $associate_title_attr = str_replace('&nbsp;', ' ', $associate_title_attr); // Convert non-breaking space with normal space
                                                     $associate_title_attr = html_entity_decode($associate_title_attr); // Convert HTML entities to their corresponding characters
 
-                                                    echo '<a href="'.get_permalink($associate).'" data-categorytitle="Related Location" data-typetitle="'.$associate_title_attr.'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.$associate_title.'</a>';
+                                                    echo '<a href="'.esc_url(uamswp_fad_str(get_permalink($associate))).'" data-categorytitle="Related Location" data-typetitle="'.esc_attr(uamswp_fad_str($associate_title_attr)).'" data-itemtitle="'.esc_attr($resource_title_attr).'">'.esc_html(uamswp_fad_str($associate_title)).'</a>';
                                                     $resource_i++;
                                                     if (
                                                         ($resource_count > $resource_related_max && $resource_i < $resource_related_max)
@@ -507,7 +510,7 @@ if ($resource_is_archive) { ?>
                                     <?php } // endif
     ?>
                                 </dl>
-								<a class="btn btn-primary" href="<?php echo get_permalink($resource_id); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="View Clinical Resource" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo $resource_button_text; ?></a>
+								<a class="btn btn-primary" href="<?php echo esc_url(uamswp_fad_str(get_permalink($resource_id))); ?>" aria-label="<?php echo esc_attr($resource_label); ?>" data-categorytitle="View Clinical Resource" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo esc_html(uamswp_fad_str($resource_button_text)); ?></a>
 							</div>
                         </div>
                     </div>
@@ -520,18 +523,18 @@ if ($resource_is_archive) { ?>
                 <div class="card-img-top">
                     <picture>
                         <?php if (has_post_thumbnail($resource_id) && function_exists('bis_get_attachment_image')) { ?>
-                            <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_wide, 455, 256, 'center', 'center', 'aspect-16-9-small')); ?>"
+                            <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_wide, 455, 256, 'center', 'center', 'aspect-16-9-small'))); ?>"
                                 media="(min-width: 1921px)">
-                            <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_wide, 433, 244, 'center', 'center', 'aspect-16-9-small')); ?>"
+                            <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_wide, 433, 244, 'center', 'center', 'aspect-16-9-small'))); ?>"
                                 media="(min-width: 1500px)">
-                            <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_wide, 455, 256, 'center', 'center', 'aspect-16-9-small')); ?>"
+                            <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_wide, 455, 256, 'center', 'center', 'aspect-16-9-small'))); ?>"
                                 media="(min-width: 992px)">
-                            <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_wide, 433, 244, 'center', 'center', 'aspect-16-9-small')); ?>"
+                            <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_wide, 433, 244, 'center', 'center', 'aspect-16-9-small'))); ?>"
                                 media="(min-width: 768px)">
-                            <source srcset="<?php echo uamswp_fad_str(image_sizer($resource_image_wide, 455, 256, 'center', 'center', 'aspect-16-9-small')); ?>"
+                            <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_wide, 455, 256, 'center', 'center', 'aspect-16-9-small'))); ?>"
                                 media="(min-width: 1px)">
                             <!-- Fallback -->
-                            <img src="<?php echo uamswp_fad_str(image_sizer($resource_image_wide, 455, 256, 'center', 'center', 'aspect-16-9-small')); ?>" alt="<?php echo uamswp_fad_str($resource_image_alt); ?>" role="presentation" />
+                            <img src="<?php echo esc_url(uamswp_fad_str(image_sizer($resource_image_wide, 455, 256, 'center', 'center', 'aspect-16-9-small'))); ?>" alt="<?php echo esc_attr(uamswp_fad_str($resource_image_alt)); ?>" role="presentation" />
                         <?php } elseif (has_post_thumbnail($resource_id)) { ?>
                             <!-- Fallback -->
                             <?php
@@ -554,8 +557,8 @@ if ($resource_is_archive) { ?>
                 </div>
                 <div class="card-body">
                     <h3 class="card-title h5"><?php echo esc_html($resource_title); ?> <span class="subtitle"><span class="sr-only">(</span><?php echo esc_html($resource_type_label); ?><span class="sr-only">)</span></span></h3>
-                    <p class="card-text"><?php echo $resource_excerpt; ?></p>
-                    <a href="<?php echo get_permalink($resource_id); ?>" class="btn btn-primary stretched-link" aria-label="<?php echo esc_attr($resource_label); ?>" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo $resource_button_text; ?></a>
+                    <p class="card-text"><?php echo esc_html(uamswp_fad_str($resource_excerpt)); ?></p>
+                    <a href="<?php echo esc_url(uamswp_fad_str(get_permalink($resource_id))); ?>" class="btn btn-primary stretched-link" aria-label="<?php echo esc_attr($resource_label); ?>" data-itemtitle="<?php echo esc_attr($resource_title_attr); ?>"><?php echo esc_html(uamswp_fad_str($resource_button_text)); ?></a>
                 </div>
             </div>
         </div>

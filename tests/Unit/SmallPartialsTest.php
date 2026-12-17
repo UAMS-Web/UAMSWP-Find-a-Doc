@@ -7,6 +7,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
@@ -49,8 +51,7 @@ function small_partials_resource(array $fields, string $title, string $excerpt, 
     when('wp_strip_all_tags')->alias(static fn (string $text): string => strip_tags($text));
     when('wp_trim_words')->alias(static fn (string $text, int $words, string $more): string => 'TRIMMED'.$more);
     when('get_permalink')->justReturn('https://example.test/resource/7/');
-    when('esc_attr')->alias(static fn (string $text): string => htmlspecialchars($text));
-    when('esc_html')->alias(static fn (string $text): string => htmlspecialchars($text));
+    EscapeFunctions::stub();
 }
 
 test('the resource list item uses the short title and the type label', function (): void {
@@ -69,13 +70,19 @@ test('the resource list item falls back to the full title and cleans it for the 
     $output = uamswp_test_include_partial('loops/resource-list-item', ['id' => 7]);
 
     expect($output)->toContain('aria-label="View Clinical Resource page for Mom&#039;s &#039;best&#039; guide"')
-        ->and($output)->toContain('>Mom&amp;#8217;s &quot;best&quot; guide</a>');
+        ->and($output)->toContain('>Mom&#8217;s &quot;best&quot; guide</a>');
 });
 
 test('the resource list item puts a plain space in the label for a non-breaking space entity in the title', function (): void {
     small_partials_resource(['clinical_resource_title_short' => '', 'clinical_resource_type' => ['value' => 'guide', 'label' => 'Guide']], 'A&nbsp;B', 'An excerpt.');
 
     expect(uamswp_test_include_partial('loops/resource-list-item', ['id' => 7]))->toContain('aria-label="View Clinical Resource page for A B"');
+});
+
+test('the resource list item keeps accented letters in the label as letters, not entities', function (): void {
+    small_partials_resource(['clinical_resource_title_short' => '', 'clinical_resource_type' => ['value' => 'guide', 'label' => 'Guide']], 'Guía para niños', 'An excerpt.');
+
+    expect(uamswp_test_include_partial('loops/resource-list-item', ['id' => 7]))->toContain('aria-label="View Clinical Resource page for Guía para niños"');
 });
 
 test('the resource list item takes the text of the content when there is no excerpt', function (): void {

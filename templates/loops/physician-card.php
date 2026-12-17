@@ -98,9 +98,9 @@ if ($physician_resident) {
 	<div class="card">
 		<picture>
 			<?php if (has_post_thumbnail() && function_exists('bis_get_attachment_image')) { ?>
-				<source srcset="<?php echo uamswp_fad_str(image_sizer(get_post_thumbnail_id($card_post_id), 253, 337, 'center', 'center', 'portrait-3-4')); ?>"
+				<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id($card_post_id), 253, 337, 'center', 'center', 'portrait-3-4'))); ?>"
 					media="(min-width: 1px)">
-				<img src="<?php echo uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 253, 337, 'center', 'center', 'portrait-3-4')); ?>" itemprop="image" class="card-img-top" alt="<?php echo $full_name_attr; ?>" loading="lazy" />
+				<img src="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 253, 337, 'center', 'center', 'portrait-3-4'))); ?>" itemprop="image" class="card-img-top" alt="<?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>" loading="lazy" />
 			<?php } elseif (has_post_thumbnail()) { ?>
 				<?php
                 // Reached only without the image sizing function, which the Unit suite defines once and cannot undefine.
@@ -122,12 +122,12 @@ if ($physician_resident) {
 		</picture>
 		<div class="card-body">
 				<h3 class="card-title h6">
-					<span class="name"><?php echo $full_name; ?></span>
+					<span class="name"><?php echo esc_html(uamswp_fad_str($full_name)); ?></span>
 					<?php
 
                 if ($provider_occupation_title) {
                     ?>
-						<span class="subtitle"><?php echo $provider_occupation_title; ?></span>
+						<span class="subtitle"><?php echo esc_html(uamswp_fad_str($provider_occupation_title)); ?></span>
 						<?php
 
                 }
@@ -137,7 +137,7 @@ if ($physician_resident) {
 		</div>
 		<div class="btn-container">
 			<div class="inner-container">
-				<a href="<?php the_permalink($card_post_id); ?>" class="btn btn-primary stretched-link" aria-label="View profile for <?php echo $full_name_attr; ?>" data-itemtitle="<?php echo $full_name_attr; ?>">View Profile</a>
+				<a href="<?php the_permalink($card_post_id); ?>" class="btn btn-primary stretched-link" aria-label="View profile for <?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($full_name_attr)); ?>">View Profile</a>
 			</div>
 		</div>
 	</div>

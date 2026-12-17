@@ -7,6 +7,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
@@ -43,9 +45,7 @@ function provider_blocks_world(array $fields = [], array $terms = [], array $opt
     when('image_sizer')->alias(static fn (mixed $image, int $width, int $height, string $x, string $y, string $class): string => 'sized-'.$image.'-'.$width.'x'.$height.'-'.$class);
     when('__')->returnArg();
     when('esc_html__')->returnArg();
-    when('esc_url')->returnArg();
-    when('esc_attr')->alias(static fn (mixed $text): string => htmlspecialchars((string) $text));
-    when('esc_html')->alias(static fn (mixed $text): string => htmlspecialchars((string) $text));
+    EscapeFunctions::stub();
     when('sanitize_title_with_dashes')->alias(static fn (string $text): string => strtolower(str_replace(' ', '-', $text)));
     $GLOBALS['provider_blocks_resets'] = 0;
     when('wp_reset_postdata')->alias(static function (): void {
@@ -107,7 +107,7 @@ test('the provider card leaves out the degrees when there are none', function ()
 test('the provider card cleans quotes and the right single quote entity in the name for the label', function (): void {
     $output = provider_card(['physician_first_name' => 'Jo "J"', 'physician_last_name' => 'O&#8217;Neil']);
 
-    expect($output)->toContain('aria-label="View profile for Jo \'J\' O\'Neil"');
+    expect($output)->toContain('aria-label="View profile for Jo &#039;J&#039; O&#039;Neil"');
 });
 
 test('the provider card prints the occupation title of a resident, or of the clinical title', function (): void {
@@ -462,10 +462,16 @@ test('the providers block button label turns a non-breaking space into a space a
     expect($output)->toContain('aria-label="Mom&#039;s A B C &amp; D"');
 });
 
+test('the provider card label keeps accented letters as letters, not entities', function (): void {
+    $output = provider_card(['physician_first_name' => 'José', 'physician_last_name' => 'Muñoz']);
+
+    expect($output)->toContain('aria-label="View profile for José Muñoz"');
+});
+
 test('the provider card label turns a non-breaking space into a space and keeps an ampersand as one', function (): void {
     $output = provider_card(['physician_first_name' => "Mom&#8217;s A&nbsp;B\u{A0}C & D", 'physician_last_name' => 'Lee']);
 
-    expect($output)->toContain('aria-label="View profile for Mom\'s A B C & D Lee"');
+    expect($output)->toContain('aria-label="View profile for Mom&#039;s A B C &amp; D Lee"');
 });
 
 test('the providers block closes every div it opens, with or without its link button', function (array $fields): void {

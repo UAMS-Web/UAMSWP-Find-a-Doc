@@ -24,7 +24,7 @@ declare(strict_types=1);
 // we will use the first term to load ACF data from
 if ($show_conditions_section) {
     $condition_context = 'single-provider';
-    $condition_heading_related_name = uamswp_provider_name_html($short_name); // To what is it related? (escaped: the loop echoes it raw)
+    $condition_heading_related_name = uamswp_provider_name_html($short_name); // To what is it related? (escaped here; the loop escapes the heading again, which leaves these entities as they are)
 
     include UAMS_FAD_PATH.'/templates/loops/conditions-cpt-loop.php';
     // $condition_schema .= ',"medicalSpecialty": [';
@@ -47,7 +47,7 @@ if ($show_conditions_section) {
 // Treatments CPT
 if ($show_treatments_section) {
     $treatment_context = 'single-provider';
-    $treatment_heading_related_name = uamswp_provider_name_html($short_name); // To what is it related? (escaped: the loop echoes it raw)
+    $treatment_heading_related_name = uamswp_provider_name_html($short_name); // To what is it related? (escaped here; the loop escapes the heading again, which leaves these entities as they are)
     include UAMS_FAD_PATH.'/templates/loops/treatments-cpt-loop.php';
     // $treatment_schema .= ',"medicalSpecialty": [';
     $i = 0;

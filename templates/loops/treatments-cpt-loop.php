@@ -57,9 +57,9 @@ if ($treatment_context === 'single-provider') {
     <div class="container-fluid">
         <div class="row">
             <div class="col-xs-12">
-                <h2 class="module-title"><span class="title"><?php echo $treatment_heading; ?></span></h2>
+                <h2 class="module-title"><span class="title"><?php echo esc_html(uamswp_fad_str($treatment_heading)); ?></span></h2>
                 <?php if ($treatment_disclaimer) { ?>
-                    <p class="note"><?php echo $treatment_disclaimer_text; ?></p>
+                    <p class="note"><?php echo esc_html(uamswp_fad_str($treatment_disclaimer_text)); ?></p>
                 <?php } ?>
                 <div class="list-container list-container-rows">
                     <ul class="list">
@@ -67,7 +67,7 @@ if ($treatment_context === 'single-provider') {
                     $treatment_posts = $treatments_cpt_query->posts;
 foreach ($treatment_posts as $treatment) { ?>
                         <li>
-                            <a href="<?php echo get_the_permalink($treatment->ID); ?>" aria-label="Go to Treatment page for <?php echo $treatment->post_title; ?>" class="btn btn-outline-primary"><?php echo $treatment->post_title; ?></a>
+                            <a href="<?php echo esc_url(uamswp_fad_str(get_the_permalink($treatment->ID))); ?>" aria-label="Go to Treatment page for <?php echo esc_attr(uamswp_fad_str($treatment->post_title)); ?>" class="btn btn-outline-primary"><?php echo esc_html(uamswp_fad_str($treatment->post_title)); ?></a>
                         </li>
                     <?php } ?>
                     </ul>

@@ -91,9 +91,6 @@ function location_card_world(array $fields, array $options = []): void
     when('get_the_ID')->alias(static fn (): int => WP_Query::$current);
     when('__')->returnArg();
     when('esc_html__')->returnArg();
-    when('esc_url')->returnArg();
-    when('esc_attr')->alias(static fn (mixed $text): string => htmlspecialchars((string) $text));
-    when('esc_html')->alias(static fn (mixed $text): string => htmlspecialchars((string) $text));
     when('sanitize_title_with_dashes')->alias(static fn (string $text): string => strtolower(str_replace(' ', '-', $text)));
     $GLOBALS['location_card_resets'] = 0;
     when('wp_reset_postdata')->alias(static function (): void {
@@ -189,7 +186,7 @@ test('the location card prints its own featured image', function (): void {
 test('the location card names the quotes and entities in the title safely in its labels', function (): void {
     $output = location_card([], ['titles' => [location_card_next_id() + 1 => 'Mom&#8217;s "Clinic"']]);
 
-    expect($output)->toContain('aria-label="View location page for Mom\'s \'Clinic\'"');
+    expect($output)->toContain('aria-label="View location page for Mom&#039;s &#039;Clinic&#039;"');
 
     // The entity text is replaced before the title is encoded, so the label carries a plain space.
     expect(location_card([], ['titles' => [location_card_next_id() + 1 => 'A&nbsp;B']]))->toContain('aria-label="View location page for A B"');
@@ -204,7 +201,7 @@ test('the location card shows the parent as the subtitle and uses its image', fu
         $id,
     );
 
-    expect($output)->toContain('<span class="subtitle"><span class="sr-only">(</span>Part of the <a href="https://example.test/location/7001/" data-categorytitle="Parent Name" data-itemtitle="Clinic A">Main "Hospital"</a><span class="sr-only">)</span></span>')
+    expect($output)->toContain('<span class="subtitle"><span class="sr-only">(</span>Part of the <a href="https://example.test/location/7001/" data-categorytitle="Parent Name" data-itemtitle="Clinic A">Main &quot;Hospital&quot;</a><span class="sr-only">)</span></span>')
         ->and($output)->toContain('[thumbnail 7001 aspect-16-9-small Clinic A]');
 });
 
@@ -696,7 +693,7 @@ test('the locations block button label turns a non-breaking space into a space a
 test('the location card cleans the title for its attributes: quotes, a non-breaking space either way, and an ampersand', function (): void {
     $output = location_card([], ['titles' => [location_card_next_id() + 1 => "A \"B\" C&nbsp;D\u{A0}E & F"]]);
 
-    expect($output)->toContain('target="_self" data-categorytitle="Name" data-itemtitle="A \'B\' C D E & F">');
+    expect($output)->toContain('target="_self" data-categorytitle="Name" data-itemtitle="A &#039;B&#039; C D E &amp; F">');
 });
 
 test('the location card labels the closure alert with the title, its quote entity turned into an apostrophe', function (): void {
@@ -706,7 +703,17 @@ test('the location card labels the closure alert with the title, its quote entit
         'location_closing_date:ID' => location_card_date('-10 days'),
     ], ['titles' => [location_card_next_id() + 1 => 'Mom&#8217;s A & B']]);
 
-    expect($output)->toContain('aria-label="Learn more about the closure of Mom\'s A & B." class="alert-link"');
+    expect($output)->toContain('aria-label="Learn more about the closure of Mom&#039;s A &amp; B." class="alert-link"');
+});
+
+test('the location card keeps accented letters in the closure alert label as letters, not entities', function (): void {
+    $output = location_card([
+        'location_closing:ID' => true,
+        'location_closing_length:ID' => 'permanent',
+        'location_closing_date:ID' => location_card_date('-10 days'),
+    ], ['titles' => [location_card_next_id() + 1 => 'Clínica Niño']]);
+
+    expect($output)->toContain('aria-label="Learn more about the closure of Clínica Niño." class="alert-link"');
 });
 
 test('the location card asks for each image as a lazy card photo labeled with the title', function (): void {
@@ -756,3 +763,10 @@ test('the locations block closes every div it opens, with or without its link bu
     'without the button' => [[]],
     'with the button' => [['block_fad_locations_more' => true, 'block_fad_locations_more_text' => 'Want more?', 'block_fad_locations_more_button_text' => 'See all', 'block_fad_locations_more_button_url' => ['url' => 'https://example.test/locations/', 'target' => '']]],
 ]);
+
+test('markup in the location card title and address prints as text', function (): void {
+    $output = location_card(['location_address_1' => '1 <b>Main</b> St'], ['titles' => [location_card_next_id() + 1 => 'Heart <b>Clinic</b>']]);
+
+    expect($output)->toContain('>Heart &lt;b&gt;Clinic&lt;/b&gt;</a></span>')
+        ->and($output)->toContain('<p class="card-text">1 &lt;b&gt;Main&lt;/b&gt; St<br/>');
+});
