@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "00f041d1f4f82cf86f83fda2c8acfc42",
+    "content-hash": "18f9a6c439beaedddb652daa99fddab4",
     "packages": [
         {
             "name": "antecedent/patchwork",
@@ -828,16 +828,16 @@
             "time": "2026-10-04T05:51:14+00:00"
         },
         {
-            "name": "uams-web/patches-patchwork",
+            "name": "uams-web/patches-antecedent-patchwork",
             "version": "v1.2.0",
             "source": {
                 "type": "git",
-                "url": "https://github.com/UAMS-Web/patches-patchwork.git",
+                "url": "https://github.com/UAMS-Web/patches-antecedent-patchwork.git",
                 "reference": "0af400df7bb9c7bd2081c2ecd1d1118da85d2a78"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/patches-patchwork/zipball/0af400df7bb9c7bd2081c2ecd1d1118da85d2a78",
+                "url": "https://api.github.com/repos/UAMS-Web/patches-antecedent-patchwork/zipball/0af400df7bb9c7bd2081c2ecd1d1118da85d2a78",
                 "reference": "0af400df7bb9c7bd2081c2ecd1d1118da85d2a78",
                 "shasum": ""
             },
@@ -845,6 +845,7 @@
                 "antecedent/patchwork": "2.2.6"
             },
             "type": "library",
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -858,7 +859,8 @@
                 "issues": "https://github.com/UAMS-Web/patches-patchwork/issues",
                 "source": "https://github.com/UAMS-Web/patches-patchwork"
             },
-            "time": "2026-12-03T00:09:27+00:00"
+            "time": "2026-12-03T00:09:27+00:00",
+            "published-time": "2026-12-15T16:57:31+00:00"
         },
         {
             "name": "uams-web/patches-pest-plugin-mutate",
