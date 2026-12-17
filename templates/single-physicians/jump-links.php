@@ -44,7 +44,7 @@ declare(strict_types=1);
 ?>
 
 <div class="content-sidebar-wrap">
-    <main class="doctor-item<?php echo esc_attr($provider_field_classes); ?>" id="genesis-content"<?php echo has_post_thumbnail() ? ' data-image-age="'.esc_attr((string) $image_age).'"' : ''; ?><?php echo $service_line ? ' data-service-line="'.esc_attr(uamswp_fad_term_name($service_line, 'service_line')).'"' : ''; ?>>
+    <main class="doctor-item<?php echo esc_attr($provider_field_classes); ?>" id="genesis-content"<?php echo has_post_thumbnail() ? ' data-image-age="'.esc_attr(uamswp_fad_str($image_age)).'"' : ''; ?><?php echo $service_line ? ' data-service-line="'.esc_attr(uamswp_fad_term_name($service_line, 'service_line')).'"' : ''; ?>>
         <section class="container-fluid p-0 p-xs-8 p-sm-10 doctor-info bg-white">
             <div class="row mx-0 mx-xs-n4 mx-sm-n8">
                 <div class="col-12 col-xs p-4 py-xs-0 px-xs-4 px-sm-8 order-2 text">
@@ -153,7 +153,7 @@ if ($location_valid) { ?>
                                         include UAMS_FAD_PATH.'/templates/blocks/locations-phone.php';
                                         ?>
                                 <div class="btn-container">
-                                    <a class="btn btn-primary" href="<?php echo esc_url((string) get_the_permalink(uamswp_fad_int($location))); ?>" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($primary_appointment_title_attr)); ?>" data-categorytitle="View Location">
+                                    <a class="btn btn-primary" href="<?php echo esc_url(uamswp_fad_str(get_the_permalink(uamswp_fad_int($location)))); ?>" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($primary_appointment_title_attr)); ?>" data-categorytitle="View Location">
                                         View Location
                                     </a>
                                     <?php if ($location_count > 1) { ?>
@@ -187,7 +187,7 @@ if ($expertises && ! $hide_medical_ontology) {
                         <dt>Area<?php echo count($expertises) > 1 ? 's' : ''; ?> of Expertise</dt>
                         <?php foreach ($expertises as $expertise) {
                             if (get_post_status(uamswp_fad_int($expertise)) === 'publish' && $expertise !== 0) {
-                                echo '<dd><a href="'.esc_url((string) get_permalink(uamswp_fad_int($expertise))).'" target="_self" data-sectiontitle="Overview" data-categorytitle="View Area of Expertise">'.esc_html(get_the_title(uamswp_fad_int($expertise))).'</a></dd>';
+                                echo '<dd><a href="'.esc_url(uamswp_fad_str(get_permalink(uamswp_fad_int($expertise)))).'" target="_self" data-sectiontitle="Overview" data-categorytitle="View Area of Expertise">'.esc_html(get_the_title(uamswp_fad_int($expertise))).'</a></dd>';
                             }
                         } ?>
                         <?php }
@@ -238,7 +238,7 @@ if ($pg_rating_valid && is_object($pg_rating_data)) {
     $avg_rating_dec = $pg_rating_data->data->entities[0]->overallRating->value;
     $review_count = $pg_rating_data->data->entities[0]->totalRatingCount;
     $comment_count = $pg_rating_data->data->entities[0]->totalCommentCount;
-    echo '<div class="star-ratings-sprite"><div class="star-ratings-sprite-percentage" style="width: '.esc_attr((string) ((float) $avg_rating_dec / 5 * 100)).'%;"></div></div>';
+    echo '<div class="star-ratings-sprite"><div class="star-ratings-sprite-percentage" style="width: '.esc_attr(uamswp_fad_str(uamswp_fad_float($avg_rating_dec) / 5 * 100)).'%;"></div></div>';
     echo '<div class="ratings-score">'.esc_html(uamswp_fad_str($avg_rating)).'<span class="sr-only"> out of 5</span></div>';
     echo '<div class="w-100"></div>';
     echo '<a href="#ratings" aria-label="Jump to Patient Ratings and Reviews" data-sectiontitle="Overview">';

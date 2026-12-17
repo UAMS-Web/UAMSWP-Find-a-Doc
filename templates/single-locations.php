@@ -1142,7 +1142,7 @@ while (have_posts()) {
 									media="(min-width: 1px)">
 								<img src="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 630, 473, 'center', 'center', 'aspect-4-3'))); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[0])); ?>" class="single-image" />
 							<?php } else {  ?>
-								<img src="<?php echo esc_url((string) wp_get_attachment_image_url($location_images[0], 'large')); ?>" class="single-image">
+								<img src="<?php echo esc_url(uamswp_fad_str(wp_get_attachment_image_url($location_images[0], 'large'))); ?>" class="single-image">
 							<?php } // endif?>
 						</picture>
 					<?php } else { ?>
@@ -1166,7 +1166,7 @@ while (have_posts()) {
 													media="(min-width: 1px)">
 												<img src="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 630, 473, 'center', 'center', 'aspect-4-3'))); ?>" alt="<?php echo esc_attr($location_image_alt($location_images_item)); ?>" />
 											<?php } else {  ?>
-												<img src="<?php echo esc_url((string) wp_get_attachment_image_url($location_images_item, 'large')); ?>">
+												<img src="<?php echo esc_url(uamswp_fad_str(wp_get_attachment_image_url($location_images_item, 'large'))); ?>">
 											<?php } // endif?>
 										</picture>
 									</div>
@@ -1186,11 +1186,11 @@ while (have_posts()) {
 							</a>
 							<ol class="carousel-indicators">
 								<?php for ($i = 0; $i < $location_images_count; $i++) { ?>
-									<li data-target="#location-info-carousel" data-slide-to="<?php echo esc_attr((string) $i); ?>" <?php echo $i === 0 ? 'class="active"' : ''; ?>>
+									<li data-target="#location-info-carousel" data-slide-to="<?php echo esc_attr(uamswp_fad_str($i)); ?>" <?php echo $i === 0 ? 'class="active"' : ''; ?>>
 										<?php if (function_exists('bis_get_attachment_image')) { ?>
 											<img src="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[$i], 60, 45, 'center', 'center', 'thumbnail'))); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[$i])); ?>" />
 										<?php } else {  ?>
-											<img src="<?php echo esc_url((string) wp_get_attachment_image_url($location_images[$i], 'small')); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[$i])); ?>">
+											<img src="<?php echo esc_url(uamswp_fad_str(wp_get_attachment_image_url($location_images[$i], 'small'))); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[$i])); ?>">
 										<?php } // endif?>
 									</li>
 								<?php } ?>
@@ -1546,10 +1546,10 @@ while (have_posts()) {
 											    $location_scheduling_item_title_nested = $title['location_scheduling_item_title_nested'];
 											    $location_scheduling_item_title_nested = (! empty($location_scheduling_item_title_nested)) ? $location_scheduling_item_title_nested : 'Schedule an Appointment Online';
 											    ?>
-												<option value="<?php echo esc_attr((string) $key); ?>"<?php // echo ($key == $provider_title) ? ' selected' : '';?>><?php echo esc_html(uamswp_fad_str($location_scheduling_item_title_nested)); ?></option>
+												<option value="<?php echo esc_attr(uamswp_fad_str($key)); ?>"<?php // echo ($key == $provider_title) ? ' selected' : '';?>><?php echo esc_html(uamswp_fad_str($location_scheduling_item_title_nested)); ?></option>
 											<?php } ?>
 										</select>
-										<input type="hidden" id="pid" name="pid" value="<?php echo esc_attr((string) get_the_id()); ?>">
+										<input type="hidden" id="pid" name="pid" value="<?php echo esc_attr(uamswp_fad_str(get_the_id())); ?>">
 									</div>
 								</form>
 								<div class="mychart-scheduling"></div>

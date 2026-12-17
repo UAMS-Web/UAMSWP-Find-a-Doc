@@ -441,7 +441,7 @@ if ($keywords) {
                         $cta_className .= ' no-link';
                     }
 
-                    echo '<section class="uams-module cta-bar'.esc_attr($cta_className).'" id="cta-bar-'.esc_attr((string) $i).'" aria-label="'.esc_attr($cta_heading).'">
+                    echo '<section class="uams-module cta-bar'.esc_attr($cta_className).'" id="cta-bar-'.esc_attr(uamswp_fad_str($i)).'" aria-label="'.esc_attr($cta_heading).'">
 						<div class="container-fluid">
 							<div class="row">
 								<div class="col-12">
