@@ -7,6 +7,7 @@ declare(strict_types=1);
  */
 
 /** @var WP_Post $post */
+$profile = new UAMSWP_FAD_Provider_Profile; // The values the parts below share (#1693)
 
 include UAMS_FAD_PATH.'/templates/single-physicians/provider-name.php'; // Provider name, degrees, prefix and name variants
 include UAMS_FAD_PATH.'/templates/single-physicians/clinical-titles.php'; // Resident status, clinical specialty and occupation title

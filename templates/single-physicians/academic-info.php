@@ -3,48 +3,39 @@
 declare(strict_types=1);
 
 /**
- * Set by the template that includes this part, which runs in that template's scope (#1667).
+ * Set by the template that includes this part, which runs in that template's scope (#1667). The
+ * values the parts share are the properties of `$profile` (#1693).
  *
- * @var array<int, mixed>|false|null $academic_admin_title
- * @var array<int, mixed>|false|null $academic_appointment
- * @var string|false|null $academic_bio
- * @var array<int, int|string>|false|null $associations
- * @var array<int, int|string>|false|null $boards
- * @var array<int, mixed>|false|null $education
- * @var bool $resident
- * @var string $resident_academic_department_name
- * @var string $resident_academic_name
- * @var non-falsy-string $short_name
- * @var non-falsy-string $short_name_possessive
- * @var bool $show_academic_section
- * @var bool $show_related_resource_section
- * @var string $sort_name_param_value
+ * @var UAMSWP_FAD_Provider_Profile $profile
  */
 
 // Begin Clinical Resources Section
 $resource_heading_related_pre = false; // "Related Resources"
 $resource_heading_related_post = true; // "Resources Related to __"
-$resource_heading_related_name = uamswp_provider_name_html($short_name); // To what is it related? (escaped here; the block escapes it again, which leaves these entities as they are)
+$resource_heading_related_name = uamswp_provider_name_html($profile->short_name); // To what is it related? (escaped here; the block escapes it again, which leaves these entities as they are)
 $resource_more_suppress = false; // Force div.more to not display
 $resource_more_key = '_resource_provider';
-$resource_more_value = $sort_name_param_value;
-if ($show_related_resource_section) {
+$resource_more_value = $profile->sort_name_param_value;
+if ($profile->show_related_resource_section) {
+    // templates/blocks/clinical-resources.php reads these from the scope it is included in.
+    $resource_query = $profile->resource_query;
+    $resources = $profile->resources;
     include UAMS_FAD_PATH.'/templates/blocks/clinical-resources.php';
 }
 // End Clinical Resources Section
 
 // Begin Academic Bio Section
 $physician_academic_split = false;
-if ($academic_bio && ($academic_appointment || $academic_admin_title || $education || $boards)) {
+if ($profile->academic_bio && ($profile->academic_appointment || $profile->academic_admin_title || $profile->education || $profile->boards)) {
     $physician_academic_split = true;
 }
 
-if ($show_academic_section) { ?>
+if ($profile->show_academic_section) { ?>
         <section class="uams-module academic-info bg-auto" id="academic-info">
             <div class="container-fluid">
                 <div class="row">
                     <div class="col-xs-12">
-                        <h2 class="module-title"><span class="title"><?php echo uamswp_provider_name_html($short_name_possessive); ?> Academic Background</span></h2>
+                        <h2 class="module-title"><span class="title"><?php echo uamswp_provider_name_html($profile->short_name_possessive); ?> Academic Background</span></h2>
                         <?php if ($physician_academic_split) {
                             // If there is a bio AND at least one of the other academic things, visually split the layout?>
                             <div class="row content-split-lg">
@@ -53,9 +44,9 @@ if ($show_academic_section) { ?>
                         <?php } else { ?>
                             <div class="module-body">
                         <?php } // endif
-    if ($academic_bio) { ?>
+    if ($profile->academic_bio) { ?>
                             <h3 class="sr-only">Academic Biography</h3>
-                            <?php echo uamswp_fad_rich_text($academic_bio); ?>
+                            <?php echo uamswp_fad_rich_text($profile->academic_bio); ?>
                         <?php } // endif?>
                         <?php if ($physician_academic_split) { ?>
                             </div>
@@ -101,11 +92,11 @@ if ($show_academic_section) { ?>
                                     </dl>
                             <?php } ?>
                             <?php
-                                if ($resident) { ?>
+                                if ($profile->resident) { ?>
                                     <h3 class="h4">Residency Program</h3>
                                     <dl>
-                                        <dt><?php echo esc_html(uamswp_fad_str($resident_academic_department_name)); ?></dt>
-                                        <dd><?php echo esc_html(uamswp_fad_str($resident_academic_name)); ?></dd>
+                                        <dt><?php echo esc_html(uamswp_fad_str($profile->resident_academic_department_name)); ?></dt>
+                                        <dd><?php echo esc_html(uamswp_fad_str($profile->resident_academic_name)); ?></dd>
                                     </dl>
                             <?php } ?>
                             <?php
@@ -123,10 +114,10 @@ if ($show_academic_section) { ?>
                                     </dl>
                             <?php }
 
-                                if (! empty($boards)) { ?>
+                                if (! empty($profile->boards)) { ?>
                             <h3 class="h4">Professional Certifications</h3>
                             <ul>
-                            <?php foreach ($boards as $board) {
+                            <?php foreach ($profile->boards as $board) {
                                 $board_name = uamswp_fad_term_name($board, 'board'); ?>
                                 <li><?php echo esc_html(uamswp_fad_str($board_name)); ?></li>
                                 <?php // };?>
@@ -134,10 +125,10 @@ if ($show_academic_section) { ?>
                             </ul>
                             <?php }
 
-                                if (! empty($associations)) { ?>
+                                if (! empty($profile->associations)) { ?>
                             <h3 class="h4">Associations</h3>
                             <ul>
-                            <?php foreach ($associations as $association) {
+                            <?php foreach ($profile->associations as $association) {
                                 $association_name = uamswp_fad_term_name($association, 'association'); ?>
                                 <li><?php echo esc_html(uamswp_fad_str($association_name)); ?></li>
                                 <?php // };?>

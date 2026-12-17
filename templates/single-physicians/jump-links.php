@@ -3,69 +3,36 @@
 declare(strict_types=1);
 
 /**
- * Set by the template that includes this part, which runs in that template's scope (#1667).
+ * Set by the template that includes this part, which runs in that template's scope (#1667). The
+ * values the parts share are the properties of `$profile` (#1693).
  *
- * @var string|false|null $accept_new
- * @var 0|string|false|null $eligible_appt
- * @var array<int, int|string>|false|null $expertises
- * @var non-falsy-string $full_name
- * @var string $full_name_attr
- * @var bool $hide_medical_ontology
- * @var int|string $image_age Set in content-classes.php when the post has a thumbnail, the only case it is read.
- * @var int<0, max> $language_count
- * @var string $language_list
- * @var array<int, int|string>|false|null $languages
- * @var int<0, max> $location_count
- * @var bool $location_valid
- * @var array<int, int|string>|false|null $locations
- * @var array<int, int|string>|false|null $patients
- * @var PressGaneyRatingData $pg_rating_data
- * @var ''|bool $pg_rating_valid
- * @var string $primary_appointment_title
- * @var string $primary_appointment_title_attr
- * @var ''|(literal-string&lowercase-string&non-falsy-string) $provider_field_classes
- * @var string $provider_occupation_title
- * @var string|false|null $refer_req
- * @var string|false|null $second_opinion
- * @var int|string|false|null $service_line
- * @var bool $show_academic_section
- * @var bool $show_aoe_section
- * @var bool $show_appointment_section
- * @var bool $show_clinical_bio_section
- * @var bool $show_conditions_section
- * @var bool $show_jump_links_section
- * @var bool $show_locations_section
- * @var bool $show_podcast_section
- * @var bool $show_ratings_section
- * @var bool $show_related_resource_section
- * @var bool $show_research_section
- * @var bool $show_treatments_section
+ * @var UAMSWP_FAD_Provider_Profile $profile
  */
 ?>
 
 <div class="content-sidebar-wrap">
-    <main class="doctor-item<?php echo esc_attr($provider_field_classes); ?>" id="genesis-content"<?php echo has_post_thumbnail() ? ' data-image-age="'.esc_attr(uamswp_fad_str($image_age)).'"' : ''; ?><?php echo $service_line ? ' data-service-line="'.esc_attr(uamswp_fad_term_name($service_line, 'service_line')).'"' : ''; ?>>
+    <main class="doctor-item<?php echo esc_attr($profile->provider_field_classes); ?>" id="genesis-content"<?php echo has_post_thumbnail() ? ' data-image-age="'.esc_attr(uamswp_fad_str($profile->image_age)).'"' : ''; ?><?php echo $profile->service_line ? ' data-service-line="'.esc_attr(uamswp_fad_term_name($profile->service_line, 'service_line')).'"' : ''; ?>>
         <section class="container-fluid p-0 p-xs-8 p-sm-10 doctor-info bg-white">
             <div class="row mx-0 mx-xs-n4 mx-sm-n8">
                 <div class="col-12 col-xs p-4 py-xs-0 px-xs-4 px-sm-8 order-2 text">
                     <h1 class="page-title">
-                        <span class="name"><?php echo uamswp_provider_name_html($full_name); ?></span>
+                        <span class="name"><?php echo uamswp_provider_name_html($profile->full_name); ?></span>
                         <?php
 
-                        if ($provider_occupation_title) { ?>
-                            <span class="subtitle"><?php echo esc_html(uamswp_fad_str($provider_occupation_title)); ?></span>
+                        if ($profile->provider_occupation_title) { ?>
+                            <span class="subtitle"><?php echo esc_html(uamswp_fad_str($profile->provider_occupation_title)); ?></span>
                         <?php } ?>
                     </h1>
                     <?php
                         $l = 1;
-if ($location_valid) { ?>
+if ($profile->location_valid) { ?>
                         <div data-sectiontitle="Primary Location">
-                            <?php if ($eligible_appt) { ?>
+                            <?php if ($profile->eligible_appt) { ?>
                                 <h2 class="h3">Primary Appointment Location</h2>
                             <?php } else { ?>
                                 <h2 class="h3">Primary Location</h2>
                             <?php } // endif?>
-                            <?php foreach (uamswp_fad_arr($locations) as $location) {
+                            <?php foreach (uamswp_fad_arr($profile->locations) as $location) {
                                 if ($l < 2) {
                                     if (get_post_status(uamswp_fad_int($location)) === 'publish') {
 
@@ -138,7 +105,7 @@ if ($location_valid) { ?>
                                         $location_zip = get_field('location_zip', $location_source_ids['street']);
 
                                         ?>
-                                <p><strong><?php echo esc_html(uamswp_fad_str($primary_appointment_title)); ?></strong><br />
+                                <p><strong><?php echo esc_html(uamswp_fad_str($profile->primary_appointment_title)); ?></strong><br />
                                 <?php if ($parent_location) { ?>
                                     (Part of <?php echo esc_html(uamswp_fad_str($parent_title_prepend)); ?><a href="<?php echo esc_url($parent_url); ?>" data-categorytitle="Parent Name"><?php echo esc_html(uamswp_fad_str($parent_title)); ?></a>)<br />
                                 <?php } // endif?>
@@ -153,10 +120,10 @@ if ($location_valid) { ?>
                                         include UAMS_FAD_PATH.'/templates/blocks/locations-phone.php';
                                         ?>
                                 <div class="btn-container">
-                                    <a class="btn btn-primary" href="<?php echo esc_url(uamswp_fad_str(get_the_permalink(uamswp_fad_int($location)))); ?>" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($primary_appointment_title_attr)); ?>" data-categorytitle="View Location">
+                                    <a class="btn btn-primary" href="<?php echo esc_url(uamswp_fad_str(get_the_permalink(uamswp_fad_int($location)))); ?>" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($profile->primary_appointment_title_attr)); ?>" data-categorytitle="View Location">
                                         View Location
                                     </a>
-                                    <?php if ($location_count > 1) { ?>
+                                    <?php if ($profile->location_count > 1) { ?>
                                         <a class="btn btn-outline-primary" href="#locations" aria-label="Jump to list of locations for this provider" data-categorytitle="View All Locations">
                                             View All Locations
                                         </a>
@@ -172,20 +139,20 @@ if ($location_valid) { ?>
                     <h2 class="h3">Overview</h2>
                     <dl data-sectiontitle="Overview">
                     <?php // Display area(s) of expertise
-                    $expertise_valid = false;
-if ($expertises && ! $hide_medical_ontology) {
-    foreach ($expertises as $expertise) {
+                    $profile->expertise_valid = false;
+if ($profile->expertises && ! $profile->hide_medical_ontology) {
+    foreach ($profile->expertises as $expertise) {
         if (get_post_status(uamswp_fad_int($expertise)) === 'publish') {
-            $expertise_valid = true;
+            $profile->expertise_valid = true;
             // The flag is already set, so going on through the loop would set it again.
             // @pest-mutate-ignore: BreakToContinue
             break;
         }
     }
-    if ($expertise_valid) {
+    if ($profile->expertise_valid) {
         ?>
-                        <dt>Area<?php echo count($expertises) > 1 ? 's' : ''; ?> of Expertise</dt>
-                        <?php foreach ($expertises as $expertise) {
+                        <dt>Area<?php echo count($profile->expertises) > 1 ? 's' : ''; ?> of Expertise</dt>
+                        <?php foreach ($profile->expertises as $expertise) {
                             if (get_post_status(uamswp_fad_int($expertise)) === 'publish' && $expertise !== 0) {
                                 echo '<dd><a href="'.esc_url(uamswp_fad_str(get_permalink(uamswp_fad_int($expertise)))).'" target="_self" data-sectiontitle="Overview" data-categorytitle="View Area of Expertise">'.esc_html(get_the_title(uamswp_fad_int($expertise))).'</a></dd>';
                             }
@@ -193,12 +160,12 @@ if ($expertises && ! $hide_medical_ontology) {
                         <?php }
     } ?>
                     <?php // Display if they accept new patients
-    if ($eligible_appt) { ?>
+    if ($profile->eligible_appt) { ?>
                         <dt>Accepting New Patients</dt>
                         <?php
-        if ($accept_new) {
+        if ($profile->accept_new) {
             // Display if they require referrals for new patients
-            if ($refer_req) { ?>
+            if ($profile->refer_req) { ?>
                                 <dd>Yes (Referral Required)</dd>
                             <?php } else { ?>
                                 <dd>Yes</dd>
@@ -208,42 +175,42 @@ if ($expertises && ! $hide_medical_ontology) {
                         <?php } // endif
     } // endif?>
                     <?php // Display if they will provide second opinions
-    if ($second_opinion) { ?>
+    if ($profile->second_opinion) { ?>
                         <dt>Provides Second Opinion</dt>
                         <dd>Yes</dd>
                     <?php } ?>
                     <?php // Display all patient types
-        if ($patients) {
+        if ($profile->patients) {
             ?>
-                            <dt>Patient Type<?php echo count($patients) > 1 ? 's' : ''; ?></dt>
-                            <?php foreach ($patients as $patient) { ?>
+                            <dt>Patient Type<?php echo count($profile->patients) > 1 ? 's' : ''; ?></dt>
+                            <?php foreach ($profile->patients as $patient) { ?>
                                 <?php echo '<dd>'.esc_html(uamswp_fad_term_name($patient, 'patient_type')).'</dd>';
                                 ?>
                             <?php } ?>
                     <?php } // endif?>
                     <?php // Display all languages
-                        if ($languages && $language_list === 'English') {
+                        if ($profile->languages && $profile->language_list === 'English') {
                             ?>
                         <dt class="sr-only">Language</dt>
-                        <?php echo '<dd class="sr-only">'.esc_html($language_list).'</dd>'; ?>
+                        <?php echo '<dd class="sr-only">'.esc_html($profile->language_list).'</dd>'; ?>
                     <?php } else { ?>
-                        <dt>Language<?php echo $language_count > 1 ? 's' : ''; ?></dt>
-                        <?php echo '<dd>'.esc_html($language_list).'</dd>'; ?>
+                        <dt>Language<?php echo $profile->language_count > 1 ? 's' : ''; ?></dt>
+                        <?php echo '<dd>'.esc_html($profile->language_list).'</dd>'; ?>
                     <?php } // endif?>
                     </dl>
                     <?php
                             echo '<div class="rating" aria-label="Patient Rating">';
-if ($pg_rating_valid && is_object($pg_rating_data)) {
-    $avg_rating = $pg_rating_data->data->entities[0]->overallRating->value;
-    $avg_rating_dec = $pg_rating_data->data->entities[0]->overallRating->value;
-    $review_count = $pg_rating_data->data->entities[0]->totalRatingCount;
-    $comment_count = $pg_rating_data->data->entities[0]->totalCommentCount;
+if ($profile->pg_rating_valid && is_object($profile->pg_rating_data)) {
+    $profile->avg_rating = $profile->pg_rating_data->data->entities[0]->overallRating->value;
+    $avg_rating_dec = $profile->pg_rating_data->data->entities[0]->overallRating->value;
+    $profile->review_count = $profile->pg_rating_data->data->entities[0]->totalRatingCount;
+    $profile->comment_count = $profile->pg_rating_data->data->entities[0]->totalCommentCount;
     echo '<div class="star-ratings-sprite"><div class="star-ratings-sprite-percentage" style="width: '.esc_attr(uamswp_fad_str(uamswp_fad_float($avg_rating_dec) / 5 * 100)).'%;"></div></div>';
-    echo '<div class="ratings-score">'.esc_html(uamswp_fad_str($avg_rating)).'<span class="sr-only"> out of 5</span></div>';
+    echo '<div class="ratings-score">'.esc_html(uamswp_fad_str($profile->avg_rating)).'<span class="sr-only"> out of 5</span></div>';
     echo '<div class="w-100"></div>';
     echo '<a href="#ratings" aria-label="Jump to Patient Ratings and Reviews" data-sectiontitle="Overview">';
-    echo '<div class="ratings-count-lg" aria-hidden="true">'.esc_html(uamswp_fad_str($review_count)).' Patient Satisfaction Ratings</div>';
-    echo '<div class="ratings-comments-lg" aria-hidden="true">'.esc_html(uamswp_fad_str($comment_count)).' comments</div>';
+    echo '<div class="ratings-count-lg" aria-hidden="true">'.esc_html(uamswp_fad_str($profile->review_count)).' Patient Satisfaction Ratings</div>';
+    echo '<div class="ratings-comments-lg" aria-hidden="true">'.esc_html(uamswp_fad_str($profile->comment_count)).' comments</div>';
     echo '</a>';
 } else { ?>
                             <p class="small"><em>Patient ratings are not available for this provider. <a data-toggle="modal" data-target="#why_not_modal" class="no-break" tabindex="0" href="#" aria-label="Learn why ratings are not available for this provider" data-sectiontitle="Overview"><span aria-hidden="true">Why not?</span></a></em></p>
@@ -251,7 +218,7 @@ if ($pg_rating_valid && is_object($pg_rating_data)) {
 }
 echo '</div>';
 ?>
-                    <?php if (! $pg_rating_valid) { ?>
+                    <?php if (! $profile->pg_rating_valid) { ?>
                         <div id="why_not_modal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="why_not_modal" aria-modal="true">
                             <div class="modal-dialog modal-dialog-centered" role="document">
                                 <div class="modal-content">
@@ -278,7 +245,7 @@ echo '</div>';
                     <?php } ?>
                 </div>
                 <?php
-            $docphoto = '/wp-content/plugins/UAMSWP-Find-a-Doc/assets/svg/no-image_3-4.jpg';
+            $profile->docphoto = '/wp-content/plugins/UAMSWP-Find-a-Doc/assets/svg/no-image_3-4.jpg';
 if (has_post_thumbnail()) { ?>
                 <div class="col-12 col-xs px-0 px-xs-4 px-sm-8 order-1 image">
                     <picture>
@@ -293,15 +260,15 @@ if (has_post_thumbnail()) { ?>
                             media="(min-width: 576px)">
                         <source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 380, 507, 'center', 'center', 'portrait-3-4'))); ?>"
                             media="(min-width: 1px)">
-                        <img src="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 778, 1038, 'center', 'center', 'portrait-3-4'))); ?>" alt="<?php echo esc_attr($full_name_attr); ?>" />
-                        <?php $docphoto = uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 778, 1038, 'center', 'center', 'portrait-3-4'));
+                        <img src="<?php echo esc_url(uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 778, 1038, 'center', 'center', 'portrait-3-4'))); ?>" alt="<?php echo esc_attr($profile->full_name_attr); ?>" />
+                        <?php $profile->docphoto = uamswp_fad_str(image_sizer(get_post_thumbnail_id(), 778, 1038, 'center', 'center', 'portrait-3-4'));
                     } else {
                         // Every test process defines image_sizer(), so this fallback for a site without it cannot run under test.
                         // @pest-mutate-ignore: RemoveArrayItem,RemoveFunctionCall
                         the_post_thumbnail('large', ['itemprop' => 'image']);
                         // Every test process defines image_sizer(), so this fallback for a site without it cannot run under test.
                         // @pest-mutate-ignore: TernaryNegated
-                        $docphoto = get_the_post_thumbnail_url(null, 'large') ?: $docphoto;
+                        $profile->docphoto = get_the_post_thumbnail_url(null, 'large') ?: $profile->docphoto;
                     } // endif?>
                     </picture>
                 </div>
@@ -309,7 +276,7 @@ if (has_post_thumbnail()) { ?>
             </div>
         </section>
         <?php // Begin Jump Links Section
-        if ($show_jump_links_section) { ?>
+        if ($profile->show_jump_links_section) { ?>
             <nav class="uams-module less-padding navbar navbar-dark navbar-expand-xs jump-links" id="jump-links">
                 <h2>Contents</h2>
                 <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#jump-link-nav" aria-controls="jump-link-nav" aria-expanded="false" aria-label="Toggle navigation">
@@ -317,57 +284,57 @@ if (has_post_thumbnail()) { ?>
                 </button>
                 <div class="collapse navbar-collapse inner-container" id="jump-link-nav">
                     <ul class="nav navbar-nav">
-                        <?php if ($show_appointment_section) { ?>
+                        <?php if ($profile->show_appointment_section) { ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="#appointment-info-1">Make an Appointment</a>
                             </li>
                         <?php } ?>
-                        <?php if ($show_clinical_bio_section) { ?>
+                        <?php if ($profile->show_clinical_bio_section) { ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="#clinical-info">About</a>
                             </li>
                         <?php } ?>
-                        <?php if ($show_podcast_section) { ?>
+                        <?php if ($profile->show_podcast_section) { ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="#podcast">Podcast</a>
                             </li>
                         <?php } ?>
-                        <?php if ($show_related_resource_section) { ?>
+                        <?php if ($profile->show_related_resource_section) { ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="#related-resources" title="Jump to the section of this page about Resources">Resources</a>
                             </li>
                         <?php } ?>
-                        <?php if ($show_academic_section) { ?>
+                        <?php if ($profile->show_academic_section) { ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="#academic-info">Academic Background</a>
                             </li>
                         <?php } ?>
-                        <?php if ($show_research_section) { ?>
+                        <?php if ($profile->show_research_section) { ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="#research-info">Research</a>
                             </li>
                         <?php } ?>
-                        <?php if ($show_conditions_section) { ?>
+                        <?php if ($profile->show_conditions_section) { ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="#conditions">Conditions</a>
                             </li>
                         <?php } ?>
-                        <?php if ($show_treatments_section) { ?>
+                        <?php if ($profile->show_treatments_section) { ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="#treatments">Treatments &amp; Procedures</a>
                             </li>
                         <?php } ?>
-                        <?php if ($show_aoe_section) { ?>
+                        <?php if ($profile->show_aoe_section) { ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="#expertise">Areas of Expertise</a>
                             </li>
                         <?php } ?>
-                        <?php if ($show_locations_section) { ?>
+                        <?php if ($profile->show_locations_section) { ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="#locations">Locations</a>
                             </li>
                         <?php } ?>
-                        <?php if ($show_ratings_section) { ?>
+                        <?php if ($profile->show_ratings_section) { ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="#ratings">Ratings &amp; Reviews</a>
                             </li>

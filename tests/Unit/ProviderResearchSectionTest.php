@@ -15,7 +15,8 @@ use UamswpFindADoc\Tests\Support\UnitTestCase;
 /**
  * The decision is a block inside the provider template, which needs a full WordPress and theme to
  * render, so these tests cut that block out of the template and run it against each input on its own.
- * The block reads only plain variables, so running it executes the template's own condition, not a copy.
+ * The block reads only the values of the profile the template passes its parts (#1693), so running it
+ * executes the template's own condition, not a copy.
  * Research Interests alone shows the section: the condition once read a misspelled variable that was never
  * set, so that field alone showed nothing.
  */
@@ -54,14 +55,20 @@ final class ProviderResearchSectionTest extends UnitTestCase
         // The page has these five set before the block runs (empty when the field is empty).
         $inputs += ['research_bio' => '', 'research_interests' => '', 'publications' => [], 'pubmed_author_id' => '', 'research_profiles_link' => ''];
 
-        // The block is the template's own text and reads only the variables passed in, so evaluating it
+        // The block is the template's own text and reads only the values passed in, so evaluating it
         // runs the real condition. No file other than the template is read, and no input is a string of code.
         $run = static function (array $inputs, string $block): array {
-            extract($inputs, EXTR_SKIP);
+            require_once dirname(__DIR__, 2).'/includes/class.fad-provider-profile.php';
+            $profile = new \UAMSWP_FAD_Provider_Profile;
+
+            foreach ($inputs as $name => $value) {
+                $profile->{$name} = $value;
+            }
+
             $jump_link_count = 0;
             eval($block);
 
-            return ['shown' => $show_research_section, 'jump_links' => $jump_link_count];
+            return ['shown' => $profile->show_research_section, 'jump_links' => $jump_link_count];
         };
 
         return $run($inputs, $block);
@@ -107,14 +114,14 @@ final class ProviderResearchSectionTest extends UnitTestCase
 
     public function test_the_section_prints_the_filtered_interests_under_their_heading(): void
     {
-        $this->assertMatchesRegularExpression('/if \(\$research_interests\)\s*\{ \?>\s*<h3>Research Interests<\/h3>\s*<\?php\s*echo uamswp_fad_rich_text\(\$research_interests\);/', $this->template());
+        $this->assertMatchesRegularExpression('/if \(\$profile->research_interests\)\s*\{ \?>\s*<h3>Research Interests<\/h3>\s*<\?php\s*echo uamswp_fad_rich_text\(\$profile->research_interests\);/', $this->template());
     }
 
     public function test_the_jump_link_and_the_anchor_both_follow_the_decision(): void
     {
         $source = $this->template();
 
-        $this->assertMatchesRegularExpression('/<\?php if \(\$show_research_section\) \{ \?>\s*<li class="nav-item">\s*<a class="nav-link" href="#research-info">Research<\/a>/', $source);
-        $this->assertMatchesRegularExpression('/if \(\$show_research_section\) \{ \?>\s*<section class="uams-module research-info bg-auto" id="research-info">/', $source);
+        $this->assertMatchesRegularExpression('/<\?php if \(\$profile->show_research_section\) \{ \?>\s*<li class="nav-item">\s*<a class="nav-link" href="#research-info">Research<\/a>/', $source);
+        $this->assertMatchesRegularExpression('/if \(\$profile->show_research_section\) \{ \?>\s*<section class="uams-module research-info bg-auto" id="research-info">/', $source);
     }
 }

@@ -3,18 +3,10 @@
 declare(strict_types=1);
 
 /**
- * Set by the template that includes this part, which runs in that template's scope (#1667).
+ * Set by the template that includes this part, which runs in that template's scope (#1667). The
+ * values the parts share are the properties of `$profile` (#1693).
  *
- * @var '' $condition_schema
- * @var WP_Query $conditions_cpt_query
- * @var array<int, int|string>|false|null $expertises
- * @var non-falsy-string $short_name
- * @var non-falsy-string $short_name_possessive
- * @var bool $show_aoe_section
- * @var bool $show_conditions_section
- * @var bool $show_treatments_section
- * @var '' $treatment_schema
- * @var WP_Query $treatments_cpt_query
+ * @var UAMSWP_FAD_Provider_Profile $profile
  */
 
 // Begin Conditions Section
@@ -22,59 +14,63 @@ declare(strict_types=1);
 
 // Conditions CPT
 // we will use the first term to load ACF data from
-if ($show_conditions_section) {
+if ($profile->show_conditions_section) {
     $condition_context = 'single-provider';
-    $condition_heading_related_name = uamswp_provider_name_html($short_name); // To what is it related? (escaped here; the loop escapes the heading again, which leaves these entities as they are)
+    $condition_heading_related_name = uamswp_provider_name_html($profile->short_name); // To what is it related? (escaped here; the loop escapes the heading again, which leaves these entities as they are)
 
+    // templates/loops/conditions-cpt-loop.php reads these from the scope it is included in.
+    $conditions_cpt_query = $profile->conditions_cpt_query;
     include UAMS_FAD_PATH.'/templates/loops/conditions-cpt-loop.php';
-    // $condition_schema .= ',"medicalSpecialty": [';
+    // $profile->condition_schema .= ',"medicalSpecialty": [';
     $i = 0;
-    foreach (uamswp_fad_query_posts($conditions_cpt_query) as $condition) {
+    foreach (uamswp_fad_query_posts($profile->conditions_cpt_query) as $condition) {
         if ($i > 0) {
-            $condition_schema .= ',
+            $profile->condition_schema .= ',
             ';
         }
-        $condition_schema .= '{
+        $profile->condition_schema .= '{
         "@type": "MedicalSpecialty",
         "name": "'.uamswp_fad_schema_text($condition->post_title).'",
         "url":"'.uamswp_fad_schema_text(get_the_permalink($condition->ID)).'"
         }';
         $i++;
     } // endforeach;
-    // $condition_schema .= '"" ]';
+    // $profile->condition_schema .= '"" ]';
 } // endif;
 
 // Treatments CPT
-if ($show_treatments_section) {
+if ($profile->show_treatments_section) {
     $treatment_context = 'single-provider';
-    $treatment_heading_related_name = uamswp_provider_name_html($short_name); // To what is it related? (escaped here; the loop escapes the heading again, which leaves these entities as they are)
+    $treatment_heading_related_name = uamswp_provider_name_html($profile->short_name); // To what is it related? (escaped here; the loop escapes the heading again, which leaves these entities as they are)
+    // templates/loops/treatments-cpt-loop.php reads these from the scope it is included in.
+    $treatments_cpt_query = $profile->treatments_cpt_query;
     include UAMS_FAD_PATH.'/templates/loops/treatments-cpt-loop.php';
-    // $treatment_schema .= ',"medicalSpecialty": [';
+    // $profile->treatment_schema .= ',"medicalSpecialty": [';
     $i = 0;
-    foreach (uamswp_fad_query_posts($treatments_cpt_query) as $treatment) {
-        if ($i > 0 || $condition_schema) {
-            $treatment_schema .= ',
+    foreach (uamswp_fad_query_posts($profile->treatments_cpt_query) as $treatment) {
+        if ($i > 0 || $profile->condition_schema) {
+            $profile->treatment_schema .= ',
             ';
         }
-        $treatment_schema .= '{
+        $profile->treatment_schema .= '{
         "@type": "MedicalSpecialty",
         "name": "'.uamswp_fad_schema_text($treatment->post_title).'",
         "url":"'.uamswp_fad_schema_text(get_the_permalink($treatment->ID)).'"
         }';
         $i++;
     } // endforeach
-    // $treatment_schema .= ']';
+    // $profile->treatment_schema .= ']';
 } // endif
 
-if ($show_aoe_section) { ?>
+if ($profile->show_aoe_section) { ?>
             <section class="uams-module expertise-list bg-auto" id="expertise">
                 <div class="container-fluid">
                     <div class="row">
                         <div class="col-12">
-                            <h2 class="module-title"><span class="title"><?php echo uamswp_provider_name_html($short_name_possessive); ?> Areas of Expertise</span></h2>
+                            <h2 class="module-title"><span class="title"><?php echo uamswp_provider_name_html($profile->short_name_possessive); ?> Areas of Expertise</span></h2>
                             <div class="card-list-container">
                                 <div class="card-list card-list-expertise">
-                                    <?php foreach (uamswp_fad_arr($expertises) as $expertise) {
+                                    <?php foreach (uamswp_fad_arr($profile->expertises) as $expertise) {
                                         $id = $expertise;
                                         if (get_post_status(uamswp_fad_int($expertise)) === 'publish' && $expertise !== 0) {
                                             include UAMS_FAD_PATH.'/templates/loops/expertise-card.php';

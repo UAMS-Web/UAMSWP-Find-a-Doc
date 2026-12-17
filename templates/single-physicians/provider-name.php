@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 /**
- * Set by the template that includes this part, which runs in that template's scope (#1667).
+ * Set by the template that includes this part, which runs in that template's scope (#1667). The
+ * values the parts share are the properties of `$profile` (#1693).
  *
  * @var WP_Post $post
+ * @var UAMSWP_FAD_Provider_Profile $profile
  */
 
 // Get the page title and other name values
@@ -44,15 +46,17 @@ if (
 
 }
 
-$degree_count = $degrees ? count($degrees) : 0;
+$profile->degrees = $degrees;
+
+$degree_count = $profile->degrees ? count($profile->degrees) : 0;
 $degree_list = '';
 $degree_list_attr = '';
 $degree_attr_array = [];
 $i = 1;
 
-if ($degrees) {
+if ($profile->degrees) {
 
-    foreach ($degrees as $degree) {
+    foreach ($profile->degrees as $degree) {
 
         $degree_term = get_term(uamswp_fad_int($degree), 'degree');
 
@@ -66,7 +70,7 @@ if ($degrees) {
 
                 $degree_list .= ', ';
 
-            } // endif ( count($degrees) > $i )
+            } // endif ( count($profile->degrees) > $i )
 
             $i++;
 
@@ -74,7 +78,7 @@ if ($degrees) {
 
     } // endforeach
 
-} // endif ( $degrees )
+} // endif ( $profile->degrees )
 
 if ($degree_list) {
 
@@ -98,7 +102,7 @@ $prefix_degrees = [
 
 // Eliminate PHP errors
 
-$prefix = '';
+$profile->prefix = '';
 $prefix_attr = '';
 
 if (
@@ -108,8 +112,8 @@ if (
     )
 ) {
 
-    $prefix = 'Dr.';
-    $prefix_attr = uamswp_attr_conversion($prefix);
+    $profile->prefix = 'Dr.';
+    $prefix_attr = uamswp_attr_conversion($profile->prefix);
 
 }
 
@@ -117,32 +121,32 @@ if (
 
 // Full name (e.g., "Leonard H. McCoy, M.D.")
 
-$full_name = $first_name.' '.($middle_name ? $middle_name.' ' : '').$last_name.($pedigree ? '&nbsp;'.$pedigree : '').($degree_list ? ', '.$degree_list : '');
-$full_name_attr = uamswp_attr_conversion($full_name);
+$profile->full_name = $first_name.' '.($middle_name ? $middle_name.' ' : '').$last_name.($pedigree ? '&nbsp;'.$pedigree : '').($degree_list ? ', '.$degree_list : '');
+$profile->full_name_attr = uamswp_attr_conversion($profile->full_name);
 
 // Medium name (e.g., "Dr. Leonard H. McCoy")
 
-$medium_name = ($prefix ? $prefix.' ' : '').$first_name.' '.($middle_name ? $middle_name.' ' : '').$last_name;
-$medium_name_attr = uamswp_attr_conversion($medium_name);
+$medium_name = ($profile->prefix ? $profile->prefix.' ' : '').$first_name.' '.($middle_name ? $middle_name.' ' : '').$last_name;
+$profile->medium_name_attr = uamswp_attr_conversion($medium_name);
 
 // Short name (e.g., "Dr. McCoy")
 
-$short_name = $prefix ? $prefix.'&nbsp;'.$last_name : $first_name.' '.($middle_name ? $middle_name.' ' : '').$last_name.($pedigree ? '&nbsp;'.$pedigree : '');
-$short_name_attr = uamswp_attr_conversion($short_name);
+$profile->short_name = $profile->prefix ? $profile->prefix.'&nbsp;'.$last_name : $first_name.' '.($middle_name ? $middle_name.' ' : '').$last_name.($pedigree ? '&nbsp;'.$pedigree : '');
+$short_name_attr = uamswp_attr_conversion($profile->short_name);
 
 // Short name possessive (e.g., "Dr. McCoy's")
 
-if (str_ends_with($short_name, 's')) {
+if (str_ends_with($profile->short_name, 's')) {
 
     // If the provider's name ends in "s"...
 
     // Use an apostrophe with no "s" when indicating the possessive form
-    $short_name_possessive = $short_name."'";
+    $profile->short_name_possessive = $profile->short_name."'";
 
 } else {
 
     // Use an apostrophe with an "s" when indicating the possessive form
-    $short_name_possessive = $short_name."'s";
+    $profile->short_name_possessive = $profile->short_name."'s";
 
 }
 
@@ -152,35 +156,35 @@ $sort_name = $last_name.', '.$first_name.' '.$middle_name;
 
 // Sort name parameter (e.g., "mccoy-leonard-h")
 
-$sort_name_param_value = sanitize_title_with_dashes($sort_name);
+$profile->sort_name_param_value = sanitize_title_with_dashes($sort_name);
 
 // Languages
 
-$languages = get_field('physician_languages', $post->ID);
-$language_count = 0;
+$profile->languages = get_field('physician_languages', $post->ID);
+$profile->language_count = 0;
 
-if ($languages) {
+if ($profile->languages) {
 
-    $language_count = count($languages);
+    $profile->language_count = count($profile->languages);
 
 }
 
-$language_list = '';
+$profile->language_list = '';
 $i = 1;
 
-if ($languages) {
+if ($profile->languages) {
 
-    foreach ($languages as $language) {
+    foreach ($profile->languages as $language) {
 
         $language_name = get_term_by('id', $language, 'language');
 
         if (is_object($language_name) && ! is_wp_error($language_name)) {
 
-            $language_list .= $language_name->name;
+            $profile->language_list .= $language_name->name;
 
-            if ($language_count > $i) {
+            if ($profile->language_count > $i) {
 
-                $language_list .= ', ';
+                $profile->language_list .= ', ';
 
             }
 
@@ -192,4 +196,4 @@ if ($languages) {
 
 }
 
-$excerpt = get_field('physician_short_clinical_bio', $post->ID);
+$profile->excerpt = get_field('physician_short_clinical_bio', $post->ID);

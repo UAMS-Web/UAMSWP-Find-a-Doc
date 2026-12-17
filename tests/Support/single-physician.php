@@ -32,6 +32,7 @@ function single_physician(array $fields = [], array $options = []): array
     uamswp_test_functions_file();
     require_once UAMS_FAD_PATH.'includes/class.fad-location-address.php';
     require_once UAMS_FAD_PATH.'includes/class.fad-template-helpers.php';
+    require_once UAMS_FAD_PATH.'includes/class.fad-provider-profile.php';
 
     $fields += ['physician_title' => 10];
     $terms = ($options['terms'] ?? []) + [10 => 'Cardiologist'];
@@ -150,7 +151,10 @@ function single_physician(array $fields = [], array $options = []): array
 
     $GLOBALS['single_physician_output'] = $output;
 
-    return $GLOBALS;
+    // The values the parts share are properties of the profile (#1693), read here beside the template's own variables.
+    $profile = $GLOBALS['profile'] ?? null;
+
+    return $profile instanceof UAMSWP_FAD_Provider_Profile ? get_object_vars($profile) + $GLOBALS : $GLOBALS;
 }
 
 /**

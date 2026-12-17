@@ -3,48 +3,25 @@
 declare(strict_types=1);
 
 /**
- * Set by the template that includes this part, which runs in that template's scope (#1667).
+ * Set by the template that includes this part, which runs in that template's scope (#1667). The
+ * values the parts share are the properties of `$profile` (#1693).
  *
- * @var float|int|null $avg_rating
- * @var int|null $comment_count
- * @var string $condition_schema
- * @var string $docphoto
- * @var string $full_name_attr
- * @var string $location_schema
- * @var array<int, int|string>|false|null $locations
- * @var float|int|string|false|null $npi
- * @var PressGaneyRatingData $pg_rating_data
- * @var ''|bool $pg_rating_valid
- * @var ''|int $pg_total_comment_count
- * @var int|null $review_count
- * @var string $schema_description
- * @var non-falsy-string $short_name
- * @var bool $show_academic_section
- * @var bool $show_aoe_section
- * @var bool $show_appointment_section
- * @var bool $show_clinical_bio_section
- * @var bool $show_conditions_section
- * @var bool $show_locations_section
- * @var bool $show_podcast_section
- * @var bool $show_ratings_section
- * @var bool $show_research_section
- * @var bool $show_treatments_section
- * @var string $treatment_schema
+ * @var UAMSWP_FAD_Provider_Profile $profile
  */
 ?>        <?php
-        if ($show_locations_section && ! empty($locations)) { ?>
+        if ($profile->show_locations_section && ! empty($profile->locations)) { ?>
         <section class="uams-module location-list bg-auto" id="locations">
             <div class="container-fluid">
                 <div class="row">
                     <div class="col-12">
-                        <h2 class="module-title"><span class="title">Locations Where <?php echo uamswp_provider_name_html($short_name); ?> Practices</span></h2>
+                        <h2 class="module-title"><span class="title">Locations Where <?php echo uamswp_provider_name_html($profile->short_name); ?> Practices</span></h2>
                         <div class="card-list-container location-card-list-container">
                             <div class="card-list">
                             <?php $l = 1;
-            $location_schema = ',
+            $profile->location_schema = ',
     "address": [';
             ?>
-                            <?php foreach ($locations as $location) {
+                            <?php foreach ($profile->locations as $location) {
                                 if (get_post_status(uamswp_fad_int($location)) === 'publish') {
 
                                     $id = $location;
@@ -61,9 +38,9 @@ declare(strict_types=1);
                                      */
                                     // Schema data
                                     if ($l > 1) {
-                                        $location_schema .= ',';
+                                        $profile->location_schema .= ',';
                                     }
-                                    $location_schema .= '
+                                    $profile->location_schema .= '
                                         {
                                         "@type": "PostalAddress",
                                         "streetAddress": "'.uamswp_fad_schema_text($location_address_1).' '.uamswp_fad_schema_text($location_address_2_schema).'",
@@ -78,7 +55,7 @@ declare(strict_types=1);
                                     <?php $l++; ?>
                                 <?php } ?>
                             <?php }
-                            $location_schema .= ']
+                            $profile->location_schema .= ']
                                 ';
             ?>
                             </div>
@@ -88,7 +65,7 @@ declare(strict_types=1);
             </div>
         </section>
         <?php } ?>
-        <?php if ($show_ratings_section && is_object($pg_rating_data)) { ?>
+        <?php if ($profile->show_ratings_section && is_object($profile->pg_rating_data)) { ?>
         <section class="uams-module ratings-and-reviews bg-auto" id="ratings">
             <div class="container-fluid">
                 <div class="row">
@@ -99,7 +76,7 @@ declare(strict_types=1);
                                 <h3 class="sr-only">Average Ratings</h3>
                                 <dl>
                                     <?php
-                    $questionRatings = $pg_rating_data->data->entities[0]->overallRating->questionRatings;
+                    $questionRatings = $profile->pg_rating_data->data->entities[0]->overallRating->questionRatings;
             $questionKey = array_search('Likelihood of recommending this provider', array_column($questionRatings, 'name')); // Find the key for 'Likelihood' question
             // A missing question gives false, which as a key reads as 0, so the first question moves to where it already is.
             // @pest-mutate-ignore: FalseToTrue
@@ -122,19 +99,19 @@ declare(strict_types=1);
                                 </dl>
                             </div>
                             <div class="card-footer bg-transparent text-muted small">
-                                <p class="h5">Overall: <?php echo esc_html(uamswp_fad_str($pg_rating_data->data->entities[0]->overallRating->value)); ?> out of 5</p>
+                                <p class="h5">Overall: <?php echo esc_html(uamswp_fad_str($profile->pg_rating_data->data->entities[0]->overallRating->value)); ?> out of 5</p>
                                 <p>(<?php
                                 // The section is shown only for thirty ratings or more, so the count is never empty here.
                                 // @pest-mutate-ignore: EmptyStringToNotEmpty
-                                echo $pg_rating_data->data->entities[0]->totalRatingCount ? esc_html(uamswp_fad_str($pg_rating_data->data->entities[0]->totalRatingCount)).' Ratings' : ''; ?><?php echo $pg_rating_data->data->entities[0]->totalCommentCount ? ', '.esc_html(uamswp_fad_str($pg_rating_data->data->entities[0]->totalCommentCount)).' Comments' : ''; ?>)</p>
+                                echo $profile->pg_rating_data->data->entities[0]->totalRatingCount ? esc_html(uamswp_fad_str($profile->pg_rating_data->data->entities[0]->totalRatingCount)).' Ratings' : ''; ?><?php echo $profile->pg_rating_data->data->entities[0]->totalCommentCount ? ', '.esc_html(uamswp_fad_str($profile->pg_rating_data->data->entities[0]->totalCommentCount)).' Comments' : ''; ?>)</p>
                             </div>
                         </div>
                         <?php /* -- AI Review Summary --  ** Disabled until further testing **
-                        * if ( isset($pg_rating_data->data->entities[0]->reviewSummary) && !empty($pg_rating_data->data->entities[0]->reviewSummary) ) {
+                        * if ( isset($profile->pg_rating_data->data->entities[0]->reviewSummary) && !empty($profile->pg_rating_data->data->entities[0]->reviewSummary) ) {
                         * <div class="card review-summary text-center" aria-label="Review Summary" itemprop="reviewSummary" itemscope itemtype="https://schema.org/ReviewSummary" itemref="overall-ratings" itemid="review-summary" style="margin: 0 auto 2rem; max-width: 100%; text-align: center; width: 33em;">
                         *    <div class="card-body">
                         *         <h3 class="h5 card-title">Comment Summary</h3>
-                        *         <p class="card-text"><?php echo $pg_rating_data->data->entities[0]->reviewSummary; ?></p>
+                        *         <p class="card-text"><?php echo $profile->pg_rating_data->data->entities[0]->reviewSummary; ?></p>
                         *     </div>
                         *     <div class="card-footer bg-transparent text-muted small">
                         *         <p>AI Generated from the text of customer reviews</p>
@@ -142,7 +119,7 @@ declare(strict_types=1);
                         * </div>
                         * } -- */ ?>
                         <?php
-                        $reviews = $pg_rating_data->data->entities[0]->comments;
+                        $reviews = $profile->pg_rating_data->data->entities[0]->comments;
             // if ( $reviews ) :?>
                         <?php // print_r($rating_data);
                 $i = 0;
@@ -227,7 +204,7 @@ declare(strict_types=1);
                                         </button>
                                     </div>
                                     <div class="modal-body">
-                                        <div id="comment-list" class="card-list" data-postid="<?php echo esc_attr(uamswp_fad_str(get_the_ID())); ?>" data-npi="<?php echo esc_attr(uamswp_fad_str($npi)); ?>" data-commentcount="<?php echo esc_attr(uamswp_fad_str($pg_total_comment_count)); ?>">
+                                        <div id="comment-list" class="card-list" data-postid="<?php echo esc_attr(uamswp_fad_str(get_the_ID())); ?>" data-npi="<?php echo esc_attr(uamswp_fad_str($profile->npi)); ?>" data-commentcount="<?php echo esc_attr(uamswp_fad_str($profile->pg_total_comment_count)); ?>">
                                             <?php foreach ($reviews as $review) {
                                                 ?>
                                             <div class="card">
@@ -315,20 +292,27 @@ declare(strict_types=1);
             </div>
         </section> -->
         <?php if (
-            $show_appointment_section &&
+            $profile->show_appointment_section &&
             (
-                $show_clinical_bio_section
-                || $show_academic_section
-                || $show_podcast_section
-                || $show_research_section
-                || $show_conditions_section
-                || $show_treatments_section
-                || $show_aoe_section
-                || $show_locations_section
-                || $show_ratings_section
+                $profile->show_clinical_bio_section
+                || $profile->show_academic_section
+                || $profile->show_podcast_section
+                || $profile->show_research_section
+                || $profile->show_conditions_section
+                || $profile->show_treatments_section
+                || $profile->show_aoe_section
+                || $profile->show_locations_section
+                || $profile->show_ratings_section
             )
         ) {
             $appointment_block_instance = 2;
+            // templates/blocks/appointment-provider.php reads these from the scope it is included in.
+            $accept_new = $profile->accept_new;
+            $location_count = $profile->location_count;
+            $location_valid = $profile->location_valid;
+            $primary_appointment_title = $profile->primary_appointment_title;
+            $refer_req = $profile->refer_req;
+            $short_name = $profile->short_name;
             include UAMS_FAD_PATH.'/templates/blocks/appointment-provider.php';
         } ?>
     </main>
@@ -340,28 +324,28 @@ declare(strict_types=1);
 {
   "@context": "https://schema.org",
   "@type": "Physician",
-  "name": "<?php echo uamswp_fad_schema_text($full_name_attr); ?>",
+  "name": "<?php echo uamswp_fad_schema_text($profile->full_name_attr); ?>",
   "url": "<?php echo uamswp_fad_schema_text(get_permalink()); ?>",
   "logo": "<?php echo uamswp_fad_schema_text(get_stylesheet_directory_uri().'/assets/svg/uams-logo_health_horizontal_dark_386x50.png'); ?>",
-  "image": "<?php echo uamswp_fad_schema_text($docphoto); ?>",
-  "description": "<?php echo uamswp_fad_schema_text($schema_description); ?>"
+  "image": "<?php echo uamswp_fad_schema_text($profile->docphoto); ?>",
+  "description": "<?php echo uamswp_fad_schema_text($profile->schema_description); ?>"
   <?php
-        if ($condition_schema || $treatment_schema) {
+        if ($profile->condition_schema || $profile->treatment_schema) {
             echo ',';
             echo '"medicalSpecialty": [';
-            echo $condition_schema; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built.
-            echo $treatment_schema; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built.
+            echo $profile->condition_schema; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built.
+            echo $profile->treatment_schema; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built.
             echo ']';
         }
-        echo $location_schema ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built.?>
-  <?php if ($pg_rating_valid) { ?>
+        echo $profile->location_schema ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built.?>
+  <?php if ($profile->pg_rating_valid) { ?>
 ,
   "aggregateRating": {
     "@type": "AggregateRating",
-    "ratingValue": "<?php echo uamswp_fad_schema_text($avg_rating); ?>",
-    "ratingCount": "<?php echo uamswp_fad_schema_text($review_count); ?>"
-    <?php echo $comment_count ? ',
-"reviewCount": "'.uamswp_fad_schema_text($comment_count).'"' : ''; ?>
+    "ratingValue": "<?php echo uamswp_fad_schema_text($profile->avg_rating); ?>",
+    "ratingCount": "<?php echo uamswp_fad_schema_text($profile->review_count); ?>"
+    <?php echo $profile->comment_count ? ',
+"reviewCount": "'.uamswp_fad_schema_text($profile->comment_count).'"' : ''; ?>
    }
   <?php } ?>
 }
