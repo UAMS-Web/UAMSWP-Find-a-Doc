@@ -313,6 +313,14 @@ test('the profile phone block lists additional numbers in the schema when there 
     expect(trim((string) preg_replace('/\s+/', ' ', $schema)))->toBe('"telephone": ["dash:501-6"],');
 });
 
+test('the profile phone block keeps accented letters in an additional number tracking label as letters', function (): void {
+    $rows = [['location_appointments_text' => 'Información', 'location_appointments_phone' => '501-6', 'location_appointments_additional_text' => '']];
+
+    $output = location_phone(['field_location_phone_numbers' => $rows], 'location_profile', [], $rows);
+
+    expect($output)->toContain('data-typetitle="Additional Phone Number: Información">dash:501-6</a>');
+});
+
 test('the profile phone block cleans an additional number title for its tracking label', function (): void {
     $rows = [['location_appointments_text' => "Mom&#8217;s A&nbsp;B\u{A0}C & D", 'location_appointments_phone' => '501-6', 'location_appointments_additional_text' => '']];
 

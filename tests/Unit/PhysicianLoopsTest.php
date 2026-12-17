@@ -443,6 +443,13 @@ test('the provider loop reads the rating as one stored value and trims the clini
         ->and(physician_loops_calls('wp_trim_words'))->toBe([['wp_trim_words', 30]]);
 });
 
+test('the provider loop keeps accented letters in the name and related location labels as letters', function (): void {
+    $output = physician_loop([5], ['physician_first_name' => 'José', 'physician_last_name' => 'Muñoz', 'physician_locations' => [7]], ['titles' => [7 => 'Clínica Niño']]);
+
+    expect($output)->toContain('aria-label="Full profile for José Muñoz"')
+        ->and($output)->toContain('data-categorytitle="Related Location" data-typetitle="Clínica Niño"');
+});
+
 test('the provider loop labels the name and each related location with a non-breaking space turned into a space and an ampersand kept as one', function (): void {
     $output = physician_loop([5], ['physician_first_name' => "Mom&#8217;s A&nbsp;B\u{A0}C & D", 'physician_last_name' => 'Lee', 'physician_locations' => [7]], ['titles' => [7 => "Mom&#8217;s \"A\"&nbsp;B\u{A0}C & D"]]);
 

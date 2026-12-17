@@ -263,6 +263,12 @@ test('the portal name in the tracking label turns a non-breaking space into a sp
     expect(block_partials_appointment(['physician_portal' => 5]))->toContain('data-typetitle="Request an Appointment Online | Mom&#039;s My Chart &amp; More">');
 });
 
+test('the portal name in the tracking label keeps accented letters as letters, not entities', function (): void {
+    block_partials_appointment_stubs(false, ['slug' => 'mychart', 'name' => 'Mi Salud Pública', 'url' => 'https://portal.example.test/']);
+
+    expect(block_partials_appointment(['physician_portal' => 5]))->toContain('data-typetitle="Request an Appointment Online | Mi Salud Pública">');
+});
+
 test('markup in the portal name prints as text', function (): void {
     block_partials_appointment_stubs(false, ['slug' => 'mychart', 'name' => 'My<script>x()</script>Chart', 'url' => 'https://portal.example.test/']);
 
