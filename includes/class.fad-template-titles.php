@@ -181,10 +181,13 @@ function uamswp_fad_title_single_locations($html): string
     // you can add here all your conditions as if is_page(), is_category() etc..
     $meta_title_chars_max = 60; // Set the maximum number of characters to be used in the <title /> value.
     $meta_title_base = $page_title_attr.' | '.get_bloginfo('name'); // Define the base <title /> value: "[location name] | [site name]"
-    $meta_title_enhanced_addition = ' | '.$location_city; // Define a string with the location's city that may be injected into the <title /> value
+    // A mobile unit has no city to name (#1725)
+    $city = uamswp_fad_location_hides_address((int) get_the_ID()) ? '' : uamswp_fad_str($location_city);
+    $meta_title_enhanced_addition = ' | '.$city; // Define a string with the location's city that may be injected into the <title /> value
     $meta_title_enhanced = $page_title_attr.$meta_title_enhanced_addition.' | '.get_bloginfo('name'); // Define the enhanced <title /> value: "[location name] | [city] | [site name]"
     $meta_title_enhanced_chars = strlen($meta_title_enhanced); // Count the number of characters in the enhanced <title /> value
-    if ($meta_title_enhanced_chars <= $meta_title_chars_max) { // If the enhanced <title /> value is less than or equal to the maximum number of characters to be used in the <title /> value...
+    // Without a city (a mobile unit, #1725), the enhanced value would carry an empty segment
+    if ($city !== '' && $meta_title_enhanced_chars <= $meta_title_chars_max) { // If the enhanced <title /> value is less than or equal to the maximum number of characters to be used in the <title /> value...
         $html = $meta_title_enhanced; // ... use the enhanced <title /> value
     } else { // Otherwise...
         $html = $meta_title_base; // ... use the base <title /> value
@@ -226,7 +229,8 @@ function uamswp_fad_title_single_physicians($html, $context = null): string
  *
  * The forms, longest first: "{name} | {clinical title} | {primary area of expertise} | {city} |
  * {site}", then without the area of expertise, then without the city, then "{name} | {site}".
- * A form that needs an empty area of expertise or city is skipped.
+ * A form that needs an empty area of expertise or city is skipped, so a provider whose primary location
+ * is a mobile unit (no city, #1725) gets no empty segment.
  *
  * @param  string  $name  The provider's full display name, attribute-safe.
  * @param  string  $occupation_title  The clinical title, attribute-safe.
@@ -241,7 +245,7 @@ function uamswp_fad_provider_meta_title(string $name, string $occupation_title, 
 
     // "{Full display name} | {Clinical title} | {Primary area of expertise} | {City of primary location} | UAMS Health"
     $with_expertise = implode($meta_title_separator, [$name, $occupation_title, $expertise, $city, $site_name]);
-    if ($expertise && strlen($with_expertise) <= $meta_title_chars_max) {
+    if ($expertise && $city && strlen($with_expertise) <= $meta_title_chars_max) {
         return $with_expertise;
     }
 

@@ -21,8 +21,9 @@ use UamswpFindADoc\Tests\Support\TemplateSource;
  */
 function published_loop_flags(string $source): array
 {
-    // Loose or strict comparison, and any comment lines between the flag and the break.
-    preg_match_all('/get_post_status\((?:uamswp_fad_int\(\$(?:profile->)?\w+\)|\$(?:profile->)?\w+)\)\s*===?\s*\'publish\'\)\s*\{\s*(\$(?:profile->)?\w+_valid)\s*=\s*true;(?:\s*\/\/[^\n]*)*\s*(break;)?/', $source, $matches, PREG_SET_ORDER);
+    // Loose or strict comparison, a further condition joined with `&&` (#1725), and any comment lines between the
+    // flag and the break.
+    preg_match_all('/get_post_status\((?:uamswp_fad_int\(\$(?:profile->)?\w+\)|\$(?:profile->)?\w+)\)\s*===?\s*\'publish\'(?:\s*&&[^{;]*)?\)\s*\{\s*(\$(?:profile->)?\w+_valid)\s*=\s*true;(?:\s*\/\/[^\n]*)*\s*(break;)?/', $source, $matches, PREG_SET_ORDER);
 
     return array_map(static fn (array $match): array => [$match[1], isset($match[2])], $matches);
 }
@@ -47,5 +48,6 @@ test('the reader tells a loop that leaves from one that does not', function (): 
 
     expect(published_loop_flags($open))->toBe([['$location_valid', false]])
         ->and(published_loop_flags($closed))->toBe([['$location_valid', true]])
-        ->and(published_loop_flags(str_replace(['==', "true;\n"], ['===', "true;\n    // A reason.\n    // @pest-mutate-ignore: BreakToContinue\n"], $closed)))->toBe([['$location_valid', true]]);
+        ->and(published_loop_flags(str_replace(['==', "true;\n"], ['===', "true;\n    // A reason.\n    // @pest-mutate-ignore: BreakToContinue\n"], $closed)))->toBe([['$location_valid', true]])
+        ->and(published_loop_flags(str_replace("'publish')", "'publish' && ! uamswp_fad_location_hides_address(uamswp_fad_int(\$location)))", $closed)))->toBe([['$location_valid', true]]);
 });

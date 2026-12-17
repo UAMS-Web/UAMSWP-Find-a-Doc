@@ -109,9 +109,11 @@ if ($profile->location_valid) { ?>
                                 <?php if ($parent_location) { ?>
                                     (Part of <?php echo esc_html(uamswp_fad_str($parent_title_prepend)); ?><a href="<?php echo esc_url($parent_url); ?>" data-categorytitle="Parent Name"><?php echo esc_html(uamswp_fad_str($parent_title)); ?></a>)<br />
                                 <?php } // endif?>
+                                <?php if (! uamswp_fad_location_hides_address(uamswp_fad_int($location))) { // A mobile unit's address is left out (#1725)?>
                                 <?php echo esc_html(uamswp_fad_str($location_address_1)); ?><br/>
                                 <?php echo $location_address_2 ? $location_address_2.'<br/>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part of the address is escaped where it is read above.?>
                                 <?php echo esc_html(uamswp_fad_str($location_city).', '.uamswp_fad_str($location_state).' '.uamswp_fad_str($location_zip)); ?>
+                                <?php } // endif?>
                                 </p>
                                 <?php
                                         // Phone values

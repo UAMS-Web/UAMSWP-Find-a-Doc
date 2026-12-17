@@ -10,7 +10,12 @@ declare(strict_types=1);
 
 use function Brain\Monkey\Functions\when;
 
+require_once __DIR__.'/../Support/functions-file.php';
+
 beforeEach(function (): void {
+    // Load the real functions file before any of its functions is stubbed: a stub of one that does not exist yet
+    // declares it, and a later test in the same process that loads the file then fails to redeclare it.
+    uamswp_test_functions_file();
     // Load the public callback with unrelated provider fields left empty.
     when('add_action')->justReturn(true);
     when('add_filter')->justReturn(true);
@@ -47,6 +52,9 @@ beforeEach(function (): void {
 
         return $single ? $value : [$value];
     });
+    // No location is a mobile unit unless a test names it (#1725).
+    $this->mobileUnits = [];
+    when('uamswp_fad_location_hides_address')->alias(fn (int $id): bool => \in_array($id, $this->mobileUnits, true));
 });
 
 test('provider location phone switches retain raw values and gate returning appointments', function (
@@ -125,4 +133,15 @@ test('providers without selected locations omit the location collection', functi
     $this->providerLocationFields[101]['physician_locations'] = [];
 
     expect(get_provider_meta(['id' => 101]))->not->toHaveKey('physician_locations');
+});
+
+test('a mobile unit location has no pin or directions, and keeps its phone values', function (): void {
+    // Store a valid map so only the mobile-unit check can remove the directions.
+    $this->providerLocationMap = ['lat' => 34.75, 'lng' => -92.32];
+    $this->mobileUnits = [202];
+
+    $row = get_provider_meta(['id' => 101])['physician_locations'][202];
+
+    expect($row)->not->toHaveKeys(['location_lat', 'location_lng', 'location_directions'])
+        ->and($row)->toHaveKey('location_phone_text');
 });

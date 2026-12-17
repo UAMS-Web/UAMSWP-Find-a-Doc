@@ -49,7 +49,8 @@ if ($profile->location_valid) {
                 $profile->primary_appointment_title = get_the_title(uamswp_fad_int($location));
                 $profile->primary_appointment_title_attr = $profile->primary_appointment_title ? uamswp_attr_conversion($profile->primary_appointment_title) : '';
                 $primary_appointment_url = get_the_permalink(uamswp_fad_int($location));
-                $primary_appointment_city = get_field('location_city', $location);
+                // No city in the title for a mobile unit (#1725)
+                $primary_appointment_city = uamswp_fad_location_hides_address(uamswp_fad_int($location)) ? '' : get_field('location_city', $location);
                 $profile->primary_appointment_city_attr = $primary_appointment_city ? uamswp_attr_conversion($primary_appointment_city) : '';
 
                 $l++;

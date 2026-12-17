@@ -32,8 +32,12 @@ use function Brain\Monkey\Filters\expectApplied;
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/query-posts.php';
+require_once __DIR__.'/../Support/functions-file.php';
 
 beforeEach(function (): void {
+    // Load the real functions file before any of its functions is stubbed: a stub of one that does not exist yet
+    // declares it, and a later test in the same process that loads the file then fails to redeclare it.
+    uamswp_test_functions_file();
     // Load the callback without registering WordPress hooks.
     when('add_action')->justReturn(true);
     when('add_filter')->justReturn(true);
@@ -57,7 +61,7 @@ beforeEach(function (): void {
         'location_telemed_modified_hours_start_date', 'location_telemed_modified_hours_end',
         'location_telemed_modified_hours_end_date', 'location_telemed_modified_hours_24_7',
     ], false)]];
-    $this->locationSourceIds = array_fill_keys([
+    $this->locationSourceIds = ['self' => 101, 'parent' => 0] + array_fill_keys([
         'street', 'facility', 'unit', 'map', 'parking', 'directions',
     ], 101);
     $this->locationFieldObjects = [];
@@ -68,6 +72,9 @@ beforeEach(function (): void {
         ? ($this->locationFields[$id][$field] ?? false) : false);
     when('get_field_object')->alias(fn (string $field, int $id): mixed => $this->locationFieldObjects[$id][$field] ?? false);
     when('uamswp_fad_location_source_ids')->alias(fn (): array => $this->locationSourceIds);
+    // No location is a mobile unit unless a test says so (#1725).
+    $this->hidesAddress = false;
+    when('uamswp_fad_location_hides_address')->alias(fn (): bool => $this->hidesAddress);
     when('get_post')->alias(fn (int $id): ?object => $this->parentExists && $id === 202
         ? (object) ['ID' => 202, 'post_title' => 'Parent Clinic'] : null);
     when('image_sizer')->alias(fn (int $id, int $width, int $height): array => [$id, $width, $height]);
@@ -174,7 +181,7 @@ test('location photos follow parent selection and independent override switches'
 
 test('location metadata exports resolved address sources and selected taxonomy names', function (): void {
     // Separate every component's source from both the root and other components.
-    $this->locationSourceIds = ['street' => 301, 'facility' => 302, 'unit' => 303, 'map' => 304, 'parking' => 305, 'directions' => 306];
+    $this->locationSourceIds = ['self' => 101, 'parent' => 0, 'street' => 301, 'facility' => 302, 'unit' => 303, 'map' => 304, 'parking' => 305, 'directions' => 306];
     $this->locationFields[301] = [
         'location_address_1' => '42 Main St', 'location_address_2' => 'West entrance',
         'location_city' => 'Little Rock', 'location_state' => 'AR', 'location_zip' => '72205', 'location_region' => 41,
@@ -213,6 +220,31 @@ test('location metadata exports resolved address sources and selected taxonomy n
     foreach ($expected as $key => $value) {
         expect($data[$key])->toBe($value);
     }
+});
+
+test('a mobile unit exports no street address, pin or directions, and keeps its parking', function (): void {
+    // Fill every address component and both pins so only the mobile-unit check can blank them.
+    $this->locationFields[101] += [
+        'location_address_1' => '42 Main St', 'location_address_2' => 'West entrance',
+        'location_city' => 'Little Rock', 'location_state' => 'AR', 'location_zip' => '72205',
+        'location_building' => 42, 'location_suite' => 'Suite 19',
+        'location_map' => ['lat' => 34.7, 'lng' => -92.3],
+        'location_parking' => '<p>Use Deck B.</p>',
+        'location_parking_map' => ['lat' => 35.25, 'lng' => -93.75],
+    ];
+    $this->locationFieldObjects[101] = ['location_building_floor' => ['value' => '2', 'choices' => ['2' => 'Second floor']]];
+    when('get_term')->alias(fn (int $id, string $taxonomy): ?object => [$id, $taxonomy] === [42, 'building']
+        ? (object) ['name' => 'Research Tower', 'slug' => 'research-tower'] : null);
+    $this->hidesAddress = true;
+
+    $data = get_location_meta(['id' => 101]);
+
+    foreach (['location_address_1', 'location_address_2', 'location_building', 'location_building_floor', 'location_suite', 'location_city', 'location_state', 'location_zip', 'location_lat', 'location_lng', 'location_directions_link'] as $key) {
+        expect($data[$key])->toBe('', $key);
+    }
+
+    expect($data['location_parking'])->toBe('<p>Use Deck B.</p>')
+        ->and($data['location_parking_link'])->toContain('35.25,-93.75');
 });
 
 test('location alerts preserve inheritance override concatenation and suppression rules', function (

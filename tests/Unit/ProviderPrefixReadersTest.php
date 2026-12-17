@@ -24,6 +24,8 @@ use function Brain\Monkey\Functions\when;
  * value is treated as code. The Google My Business provider listing template that once held a third copy
  * was retired with the provider CSV export, so two readers remain.
  */
+require_once __DIR__.'/../Support/functions-file.php';
+
 final class ProviderPrefixReadersTest extends UnitTestCase
 {
     /** @var array<int, array<string, mixed>> */
@@ -46,6 +48,9 @@ final class ProviderPrefixReadersTest extends UnitTestCase
 
         when('get_field')->alias(fn (string $name, $id = 0) => $this->fields[(int) $id][$name] ?? false);
         when('get_term')->alias(fn ($id) => (object) ['name' => [11 => 'D.D.S.', 12 => 'M.D.', 13 => 'D.O.'][(int) $id] ?? '']);
+        // Load the real definition first: a stub of a function that does not exist yet declares it, and a later test in
+        // the same process that loads the functions file then fails to redeclare it.
+        uamswp_test_functions_file();
         when('uamswp_attr_conversion')->returnArg();
         when('sanitize_title_with_dashes')->returnArg();
     }

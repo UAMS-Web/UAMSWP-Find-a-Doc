@@ -215,9 +215,10 @@ test('the MyChart list prints the header and one row for each provider that is n
  * @param  array<string, mixed>  $objects
  * @param  array<int, array<int, array<string, string>>>  $contacts  Contact rows by provider id.
  * @param  list<int>|null  $statusLog  When given, receives the id of every post whose status is read, in order.
+ * @param  array<string, mixed>  $fields  More fields, keyed `name|post id`, for posts other than the provider and its location.
  * @return array{id: int, location: int, html: string, warnings: array<int, string>}
  */
-function doximity_case(array $provider = [], array $location = [], array $terms = [], array $objects = [], ?array $contacts = null, ?int $id = null, ?int $place = null, array $posts = [], ?array &$statusLog = null): array
+function doximity_case(array $provider = [], array $location = [], array $terms = [], array $objects = [], ?array $contacts = null, ?int $id = null, ?int $place = null, array $posts = [], ?array &$statusLog = null, array $fields = []): array
 {
     $id ??= gmb_next_id();
     $place ??= gmb_next_id();
@@ -239,8 +240,6 @@ function doximity_case(array $provider = [], array $location = [], array $terms 
         'location_fax' => '501-555-0199',
     ];
     $terms += ['degree:501' => 'M.D.', 'affiliation:601' => 'UAMS Medical Center'];
-
-    $fields = [];
 
     foreach ($provider as $name => $value) {
         $fields[$name.'|'.$id] = $value;
@@ -390,6 +389,33 @@ test('a provider whose only location is not published gets no row', function ():
     $case = doximity_case(place: $place, posts: [$place => ['title' => 'Closed', 'slug' => 'closed', 'status' => 'draft']]);
 
     expect(listing_body_rows($case['html']))->toBe('');
+});
+
+test('a provider whose only location is a mobile unit gets no row, and one of another type does', function (): void {
+    // A mobile unit is not an office (#1725).
+    uamswp_test_template('doximity-list');
+
+    $mobile = doximity_case(location: ['location_type' => [977]], terms: ['location_type:977' => 'Mobile Unit']);
+    $clinic = doximity_case(location: ['location_type' => [977]], terms: ['location_type:977' => 'Clinic']);
+
+    expect(listing_body_rows($mobile['html']))->toBe('')
+        ->and(listing_body_rows($clinic['html']))->toBe(doximity_row());
+});
+
+test('the address is the first published location that is not a mobile unit', function (): void {
+    uamswp_test_template('doximity-list');
+    $unit = gmb_next_id();
+    $place = gmb_next_id();
+
+    $case = doximity_case(
+        ['physician_locations' => [$unit, $place]],
+        terms: ['location_type:977' => 'Mobile Unit'],
+        place: $place,
+        posts: [$unit => ['title' => 'Unit', 'slug' => 'unit']],
+        fields: ['location_address_1|'.$unit => 'Unit Base', 'location_city|'.$unit => 'Conway', 'location_type|'.$unit => [977]],
+    );
+
+    expect(listing_body_rows($case['html']))->toBe(doximity_row());
 });
 
 test('a provider with no locations at all gets no row and raises no warning', function (): void {

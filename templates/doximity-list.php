@@ -145,9 +145,10 @@ function display_provider_image_doximity_list(): void
                     $locations = uamswp_fad_arr(get_field('physician_locations', $post_id));
                     $location_valid = false;
                     foreach ($locations as $location) {
+                        // A mobile unit is not an office: its location writes no row and is never the address of one (#1725).
                         // get_post_status() returns a status string or false, so loose and strict equality agree.
                         // @pest-mutate-ignore: EqualToIdentical
-                        if (get_post_status(uamswp_fad_int($location)) == 'publish') {
+                        if (get_post_status(uamswp_fad_int($location)) == 'publish' && ! uamswp_fad_location_hides_address(uamswp_fad_int($location))) {
                             $location_valid = true;
                             break;
                         }
@@ -235,9 +236,10 @@ function display_provider_image_doximity_list(): void
                         // A row needs a valid location, so the list is never empty.
                         foreach ($locations as $location) {
                             if ($l < 2) {
+                                // A mobile unit is not an office: its location writes no row and is never the address of one (#1725).
                                 // get_post_status() returns a status string or false, so loose and strict equality agree.
                                 // @pest-mutate-ignore: EqualToIdentical
-                                if (get_post_status(uamswp_fad_int($location)) == 'publish') {
+                                if (get_post_status(uamswp_fad_int($location)) == 'publish' && ! uamswp_fad_location_hides_address(uamswp_fad_int($location))) {
 
                                     /**
                                      * Which location supplies each address component. This

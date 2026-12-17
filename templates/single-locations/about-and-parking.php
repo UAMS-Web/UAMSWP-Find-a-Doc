@@ -7,6 +7,7 @@
  * @var string|false|null $location_about
  * @var string|false|null $location_affiliation
  * @var string|false|null $location_direction
+ * @var bool $location_hides_address
  * @var string|false|null $location_parking
  * @var string $location_youtube_link
  * @var float|int|string $map_lat
@@ -120,8 +121,10 @@ if ($show_parking_section) { ?>
 								/* [lat, lon, fillColor, strokeColor, labelClass, iconText, popupText] */
 								var markers = [
 									// example [ 34.74376029995541, -92.31828863640054, "00F","000","white","A","I am a blue icon." ],
+									<?php if (! $location_hides_address) { // A mobile unit's pin is left out (#1725)?>
 									[ <?php echo floatval($map_lat); ?>, <?php echo floatval($map_lng); ?>, "9d2235","222", "transparentwhite", '1', 'Clinic<br/><a href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($map_lat)); ?>,<?php echo esc_attr(uamswp_fad_str($map_lng)); ?>" target="_blank" aria-label="Get directions to <?php echo esc_js($page_title_phrase); ?>" data-typetitle="Get directions to the clinic">Get Directions</a>' ],
-									[ <?php echo floatval($parking_map['lat']); ?>, <?php echo floatval($parking_map['lng']); ?>, "9d2235","222", "transparentwhite", '2', 'Parking<br/><a href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($parking_map['lat'])); ?>,<?php echo esc_attr(uamswp_fad_str($parking_map['lng'])); ?>" target="_blank" aria-label="Get directions to the parking area" data-typetitle="Get directions to the parking area">Get Directions</a>' ]
+									<?php } // endif $location_hides_address?>
+									[ <?php echo floatval($parking_map['lat']); ?>, <?php echo floatval($parking_map['lng']); ?>, "9d2235","222", "transparentwhite", '<?php echo $location_hides_address ? '1' : '2'; ?>', 'Parking<br/><a href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($parking_map['lat'])); ?>,<?php echo esc_attr(uamswp_fad_str($parking_map['lng'])); ?>" target="_blank" aria-label="Get directions to the parking area" data-typetitle="Get directions to the parking area">Get Directions</a>' ]
 								]
 								//Loop through the markers array
 								var markerArray = [];
@@ -147,7 +150,9 @@ if ($show_parking_section) { ?>
 							</script>
 							<div class="map-legend bg-info" aria-label="Legend for map">
 								<ol data-categorytitle="Directions">
+									<?php if (! $location_hides_address) { ?>
 									<li>Clinic (<a href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($map_lat)); ?>,<?php echo esc_attr(uamswp_fad_str($map_lng)); ?>" target="_blank" aria-label="Get directions to <?php echo esc_attr($page_title_phrase); ?>" data-typetitle="Get directions to the clinic">Get Directions</a>)</li>
+									<?php } // endif $location_hides_address?>
 									<li>Parking (<a href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($parking_map['lat'])); ?>,<?php echo esc_attr(uamswp_fad_str($parking_map['lng'])); ?>" target="_blank" aria-label="Get directions to the parking area" data-typetitle="Get directions to the parking area">Get Directions</a>)</li>
 								</ol>
 							</div>

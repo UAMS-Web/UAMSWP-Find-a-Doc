@@ -374,7 +374,8 @@ function get_provider_meta($object)
         // $data['physician_locations'][$location]['location_web_name'] = get_post_meta( $location, 'location_web_name', true );
         // $data['physician_locations'][$location]['location_url'] = get_post_meta( $location, 'location_url', true );
         $map = get_post_meta(uamswp_fad_int($location), 'location_map', true);
-        if (is_array($map)) {
+        // A mobile unit's pin and directions are left out (#1725)
+        if (is_array($map) && ! uamswp_fad_location_hides_address(uamswp_fad_int($location))) {
             $data['physician_locations'][$location]['location_lat'] = $map['lat'];
             $data['physician_locations'][$location]['location_lng'] = $map['lng'];
             $data['physician_locations'][$location]['location_directions'] = '<a class="btn btn-outline-primary" href="https://www.google.com/maps/dir/Current+Location/'.uamswp_fad_str($map['lat']).','.uamswp_fad_str($map['lng']).'" target="_blank" aria-label="Get Directions to '.get_the_title(uamswp_fad_int($location)).'">Get Directions</a>';

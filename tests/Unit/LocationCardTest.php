@@ -302,6 +302,38 @@ test('the location card links to directions from the map coordinates', function 
     expect($output)->toContain('href="https://www.google.com/maps/dir/Current+Location/34.7,-92.3" target="_blank" aria-label="Get Directions to Clinic A" data-categorytitle="Get Directions" data-itemtitle="Clinic A">Get Directions</a>');
 });
 
+test("the location card leaves out a mobile unit's address and directions, and keeps its name and phone", function (): void {
+    $fields = ['location_map' => ['lat' => 34.7, 'lng' => -92.3], 'location_phone' => '501-1', 'location_appointments_query' => '1', 'location_type' => [77]];
+
+    $mobile = location_card($fields, ['terms' => [77 => ['mobile-unit', 'Mobile Unit']]]);
+    $clinic = location_card($fields, ['terms' => [77 => ['clinic', 'Clinic']]]);
+
+    expect($mobile)->not->toContain('1 Main St')
+        ->and($mobile)->not->toContain('Little Rock')
+        ->and($mobile)->not->toContain('Get Directions')
+        ->and($mobile)->toContain('data-itemtitle="Clinic A">Clinic A</a></span>')
+        ->and($mobile)->toContain('dash:501-1</a>')
+        ->and($clinic)->toContain('<p class="card-text">1 Main St<br/>')
+        ->and($clinic)->toContain('Get Directions</a>');
+});
+
+test('the location card leaves out the address a child inherits from a mobile unit', function (): void {
+    $fields = [
+        'location_parent' => true,
+        'location_parent_id' => 7020,
+        'location_address_1:7020' => '9 Parent Ave',
+        'location_type:7020' => [77],
+    ];
+    $options = ['titles' => [7020 => 'Unit'], 'terms' => [77 => ['mobile-unit', 'Mobile Unit']]];
+
+    expect(location_card($fields, $options))->not->toContain('9 Parent Ave');
+
+    // A child with a street address of its own shows it.
+    $own = location_card($fields + ['location_address_override_parent:ID' => true, 'location_address_override_parent_street:ID' => true, 'location_address_1:ID' => '3 Own St'], $options);
+
+    expect($own)->toContain('3 Own St<br/>');
+});
+
 test('the location card prints the phone numbers of the location', function (): void {
     $output = location_card(['location_phone' => '501-1', 'location_appointments_query' => '1']);
 

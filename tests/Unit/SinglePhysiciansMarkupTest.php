@@ -694,3 +694,29 @@ test('the structured data parses with a closing script tag in the name, and keep
     expect(json_last_error_msg())->toBe('No error')
         ->and($schema['name'])->toContain('Leo</script>');
 });
+
+test('a mobile unit leaves its address out of the primary location, the structured data and the title, and keeps its name and phone', function (): void {
+    // Location 21 is a mobile unit (#1725); location 22 is an ordinary clinic.
+    $options = single_physician_clinic(['location_type' => [88], 'location_phone' => '501-1']);
+    $options['terms'] = [88 => 'Mobile Unit'];
+    $options['slugs'] = [88 => 'mobile-unit'];
+    $options['status'][22] = 'publish';
+    $options['location_fields'][22] = ['location_address_1' => '2 Oak St', 'location_city' => 'Conway', 'location_state' => 'AR', 'location_zip' => '72032'];
+    $vars = single_physician(['physician_first_name' => 'Leonard', 'physician_last_name' => 'McCoy', 'physician_locations' => [21, 22]], $options);
+    $output = trim((string) preg_replace('/\s*(<[^>]+>)\s*/', '$1', (string) preg_replace('/\s+/', ' ', $vars['single_physician_output'])));
+
+    expect(single_physician_primary($output))->toContain('<p><strong>Heart Clinic</strong><br /></p>')
+        ->and(single_physician_primary($output))->toContain('dash:501-1')
+        ->and($output)->not->toContain('1 Main St')
+        ->and($output)->not->toContain('Little Rock')
+        ->and(single_physician_schema($output)['address'])->toBe([
+            ['@type' => 'PostalAddress', 'streetAddress' => '2 Oak St ', 'addressLocality' => 'Conway', 'addressRegion' => 'AR', 'postalCode' => '72032', 'telephone' => ''],
+        ])
+        ->and($vars['primary_appointment_city_attr'])->toBe('');
+});
+
+test('an ordinary primary location keeps its city for the title', function (): void {
+    $vars = single_physician(['physician_first_name' => 'Leonard', 'physician_last_name' => 'McCoy', 'physician_locations' => [21]], single_physician_clinic());
+
+    expect($vars['primary_appointment_city_attr'])->toBe('Little Rock');
+});
