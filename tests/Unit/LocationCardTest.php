@@ -684,6 +684,12 @@ test('the locations block reads a link array without an address as no address, w
         ->and($output)->toContain('<a href="" class="btn btn-outline-white"');
 });
 
+test('the locations block button label keeps accented letters as letters, not entities', function (): void {
+    $output = locations_block(['block_fad_locations_filter_ids' => [61], 'block_fad_locations_more' => true, 'block_fad_locations_more_button_description' => 'Más clínicas'], [[61]], ['block' => ['id' => 'abc']]);
+
+    expect($output)->toContain('aria-label="Más clínicas"');
+});
+
 test('the locations block button label turns a non-breaking space into a space and keeps an ampersand as one', function (): void {
     $output = locations_block(['block_fad_locations_filter_ids' => [61], 'block_fad_locations_more' => true, 'block_fad_locations_more_button_description' => "Mom&#8217;s A&nbsp;B\u{A0}C & D"], [[61]], ['block' => ['id' => 'abc']]);
 

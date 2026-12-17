@@ -42,12 +42,12 @@ if ($phone_output === 'associated_locations') {
     $location_title_attr = htmlentities($location_title_attr, ENT_HTML401, 'UTF-8'); // Convert all applicable characters to HTML entities
     $location_title_attr = str_replace('&nbsp;', ' ', $location_title_attr); // Convert non-breaking space with normal space
     $location_title_attr = html_entity_decode($location_title_attr); // Convert HTML entities to their corresponding characters
-    $location_phone_data_itemtitle = $location_title_attr;
+    $location_phone_data_itemtitle = esc_attr($location_title_attr); // Escaped here: the phone links below are built from it
 }
 
 // General information phone number
 $location_phone = get_field('location_phone', $phone_output_id);
-$location_phone_format_dash = uamswp_fad_str(format_phone_dash($location_phone));
+$location_phone_format_dash = esc_attr(uamswp_fad_str(format_phone_dash($location_phone))); // Escaped here: printed as it is below
 if ($location_appointments_query && ($phone_output === 'associated_locations')) {
     // IF a patient can schedule an appointment for services rendered at this location...
     // AND IF the output is on references to associated locations like location cards and a Provider profile's primary location section...
@@ -74,10 +74,10 @@ if ($location_ac_query && $location_appointments_query) {
     if ($location_ac_appointments_query) {
         // IF this Arkansas Children's location has separate phone numbers for primary care appointments and specialty care appointments...
         $location_ac_appointments_primary = get_field('location_ac_appointments_primary', $phone_output_id); // Get the input
-        $location_ac_appointments_primary_format_dash = uamswp_fad_str(format_phone_dash($location_ac_appointments_primary));
+        $location_ac_appointments_primary_format_dash = esc_attr(uamswp_fad_str(format_phone_dash($location_ac_appointments_primary))); // Escaped here: printed as it is below
         $location_ac_appointments_primary_link = '<a href="tel:'.$location_ac_appointments_primary_format_dash.'" class="icon-phone"'.' data-categorytitle="'.$location_phone_data_categorytitle.'"'.($location_phone_data_itemtitle ? ' data-itemtitle="'.$location_phone_data_itemtitle.'"' : '').' data-typetitle="Arkansas Children\'s Primary Care Appointments Phone Number">'.$location_ac_appointments_primary_format_dash.'</a>'; // Build the anchor element for the Arkansas Children's primary care appointments phone number
         $location_ac_appointments_specialty = get_field('location_ac_appointments_specialty', $phone_output_id); // Get the input
-        $location_ac_appointments_specialty_format_dash = uamswp_fad_str(format_phone_dash($location_ac_appointments_specialty));
+        $location_ac_appointments_specialty_format_dash = esc_attr(uamswp_fad_str(format_phone_dash($location_ac_appointments_specialty))); // Escaped here: printed as it is below
         $location_ac_appointments_specialty_link = '<a href="tel:'.$location_ac_appointments_specialty_format_dash.'" class="icon-phone"'.' data-categorytitle="'.$location_phone_data_categorytitle.'"'.($location_phone_data_itemtitle ? ' data-itemtitle="'.$location_phone_data_itemtitle.'"' : '').' data-typetitle="Arkansas Children\'s Specialty Care Appointments Phone Number">'.$location_ac_appointments_specialty_format_dash.'</a>'; // Build the anchor element for the Arkansas Children's specialty care appointments phone number
     } // Otherwise, the single appointments phone number is set below
 }
@@ -96,7 +96,7 @@ if ($location_clinic_phone_query && ! $location_ac_appointments_query) {
     // IF there are main appointment phone numbers other than the general information phone number...
     // AND IF this is not set as an Arkansas Children's location with separate phone numbers for primary care appointments and specialty care appointments...
     $location_new_appointments_phone = get_field('location_new_appointments_phone', $phone_output_id); // Get the appointment phone number for (new) patients?
-    $location_new_appointments_phone_format_dash = uamswp_fad_str(format_phone_dash($location_new_appointments_phone));
+    $location_new_appointments_phone_format_dash = esc_attr(uamswp_fad_str(format_phone_dash($location_new_appointments_phone))); // Escaped here: printed as it is below
     $location_new_appointments_phone_link = '<a href="tel:'.$location_new_appointments_phone_format_dash.'" class="icon-phone"'.' data-categorytitle="'.$location_phone_data_categorytitle.'"'.($location_phone_data_itemtitle ? ' data-itemtitle="'.$location_phone_data_itemtitle.'"' : '').' data-typetitle="Appointment Phone Number for New'.' and Returning'.' Patients">'.$location_new_appointments_phone_format_dash.'</a>'; // Build the anchor element for the appointment phone for (new) patients
 }
 
@@ -112,7 +112,7 @@ if ($location_clinic_phone_query && ! $location_ac_query) {
 if ($location_appointment_phone_query) {
     // IF there is a a separate appointment phone number for returning patients...
     $location_return_appointments_phone = get_field('location_return_appointments_phone', $phone_output_id); // Get the appointment phone number for returning patients
-    $location_return_appointments_phone_format_dash = uamswp_fad_str(format_phone_dash($location_return_appointments_phone));
+    $location_return_appointments_phone_format_dash = esc_attr(uamswp_fad_str(format_phone_dash($location_return_appointments_phone))); // Escaped here: printed as it is below
     $location_return_appointments_phone_link = '<a href="tel:'.$location_return_appointments_phone_format_dash.'" class="icon-phone"'.' data-categorytitle="'.$location_phone_data_categorytitle.'"'.($location_phone_data_itemtitle ? ' data-itemtitle="'.$location_phone_data_itemtitle.'"' : '').' data-typetitle="Appointment Phone Number for Returning Patients">'.$location_return_appointments_phone_format_dash.'</a>'; // Build the anchor element for the appointment phone number for returning patients
 }
 
@@ -131,7 +131,7 @@ if ($phone_output === 'location_profile') {
     if (! $location_ac_query) {
         // IF this is not an Arkansas Children's location...
         $location_fax = get_field('location_fax', $phone_output_id); // Get the fax number
-        $location_fax_format_dash = uamswp_fad_str(format_phone_dash($location_fax));
+        $location_fax_format_dash = esc_attr(uamswp_fad_str(format_phone_dash($location_fax))); // Escaped here: printed as it is below
     }
 
     // Additional phone numbers
@@ -146,12 +146,12 @@ if ($phone_output === 'location_profile') {
     /** @var list<string> $profile_phone_schema */
     $profile_phone_schema = []; // The numbers for the structured data
     ?>
-    <dl data-categorytitle="<?php echo $location_phone_data_categorytitle; ?>">
+    <dl data-categorytitle="<?php echo esc_attr($location_phone_data_categorytitle); ?>">
         <?php if (! empty($location_phone)) {
             // General Information
             ?>
             <dt>General Information<?php echo ($location_clinic_phone_query || ! $location_appointments_query) ? '' : ' and Appointments'; ?></dt>
-            <dd><?php echo $location_phone_link; ?></dd>
+            <dd><?php echo $location_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The phone links are built above from escaped parts.?></dd>
             <?php if (isset($phone_schema)) {
                 $profile_phone_schema[] = $location_phone_format_dash;
             } ?>
@@ -161,13 +161,13 @@ if ($phone_output === 'location_profile') {
             ?>
             <dt>Appointments</dt>
             <?php if (! empty($location_new_appointments_phone)) { ?>
-                <dd><?php echo $location_new_appointments_phone_link; ?><?php echo $location_appointment_phone_query ? '<br/><span class="subtitle">New Patients</span>' : ''; ?></dd>
+                <dd><?php echo $location_new_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The phone links are built above from escaped parts.?><?php echo $location_appointment_phone_query ? '<br/><span class="subtitle">New Patients</span>' : ''; ?></dd>
                 <?php if (isset($phone_schema)) {
                     $profile_phone_schema[] = $location_new_appointments_phone_format_dash;
                 } ?>
             <?php } ?>
             <?php if (! empty($location_return_appointments_phone)) { ?>
-                <dd><?php echo $location_return_appointments_phone_link; ?><br/><span class="subtitle">Returning Patients</span></dd>
+                <dd><?php echo $location_return_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The phone links are built above from escaped parts.?><br/><span class="subtitle">Returning Patients</span></dd>
                 <?php if (isset($phone_schema)) {
                     $profile_phone_schema[] = $location_return_appointments_phone_format_dash;
                 } ?>
@@ -177,13 +177,13 @@ if ($phone_output === 'location_profile') {
             ?>
             <dt>Appointments</dt>
             <?php if (! empty($location_ac_appointments_primary)) { ?>
-                <dd><?php echo $location_ac_appointments_primary_link; ?><br/><span class="subtitle">Primary Care</span></dd>
+                <dd><?php echo $location_ac_appointments_primary_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The phone links are built above from escaped parts.?><br/><span class="subtitle">Primary Care</span></dd>
                 <?php if (isset($phone_schema)) {
                     $profile_phone_schema[] = $location_ac_appointments_primary_format_dash;
                 } ?>
             <?php } ?>
             <?php if (! empty($location_ac_appointments_specialty)) { ?>
-                <dd><?php echo $location_ac_appointments_specialty_link; ?><br/><span class="subtitle">Specialty Care</span></dd>
+                <dd><?php echo $location_ac_appointments_specialty_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The phone links are built above from escaped parts.?><br/><span class="subtitle">Specialty Care</span></dd>
                 <?php if (isset($phone_schema)) {
                     $profile_phone_schema[] = $location_ac_appointments_specialty_format_dash;
                 } ?>
@@ -193,7 +193,7 @@ if ($phone_output === 'location_profile') {
             // Fax
             ?>
             <dt>Fax Number</dt>
-            <dd><?php echo $location_fax_format_dash; ?></dd>
+            <dd><?php echo esc_html($location_fax_format_dash); ?></dd>
         <?php } ?>
         <?php if ($location_phone_numbers) {
             // Additional phone numbers
@@ -208,11 +208,11 @@ if ($phone_output === 'location_profile') {
                 $title_attr = str_replace('&nbsp;', ' ', $title_attr); // Convert non-breaking space with normal space
                 $title_attr = html_entity_decode($title_attr); // Convert HTML entities to their corresponding characters
                 $phone = uamswp_fad_str(get_sub_field('location_appointments_phone'));
-                $phone_format_dash = uamswp_fad_str(format_phone_dash($phone));
+                $phone_format_dash = esc_attr(uamswp_fad_str(format_phone_dash($phone))); // Escaped here: printed as it is below
                 $text = uamswp_fad_str(get_sub_field('location_appointments_additional_text'));
                 ?>
-            <dt><?php echo $title; ?></dt>
-            <dd><a href="tel:<?php echo $phone_format_dash; ?>" data-typetitle="Additional Phone Number: <?php echo $title_attr; ?>"><?php echo $phone_format_dash; ?></a><?php echo $text ? '<br/><span class="subtitle">'.$text.'</span>' : ''; ?></dd>
+            <dt><?php echo esc_html($title); ?></dt>
+            <dd><a href="tel:<?php echo esc_attr($phone_format_dash); ?>" data-typetitle="Additional Phone Number: <?php echo esc_attr($title_attr); ?>"><?php echo esc_html($phone_format_dash); ?></a><?php echo $text ? '<br/><span class="subtitle">'.esc_html($text).'</span>' : ''; ?></dd>
             <?php if ($phone !== '') {
                 if (isset($phone_schema)) {
                     $profile_phone_schema[] = $phone_format_dash;
@@ -227,8 +227,8 @@ if ($phone_output === 'location_profile') {
         foreach ($phone_numbers as $phone_number) {
             $phone_number = uamswp_fad_assoc($phone_number);
             if (! empty($phone_number['text']) && ! empty($phone_number['number'])) {
-                echo '<dt>'.uamswp_fad_str($phone_number['text']).'</dt>';
-                echo '<dd><a href="tel:'.uamswp_fad_str($phone_number['number']).'" class="icon-phone">'.uamswp_fad_str($phone_number['number']).'</a> '.uamswp_fad_str($phone_number['after'] ?? null).'</dd>'; // Display sub-field value
+                echo '<dt>'.esc_html(uamswp_fad_str($phone_number['text'])).'</dt>';
+                echo '<dd><a href="tel:'.esc_attr(uamswp_fad_str($phone_number['number'])).'" class="icon-phone">'.esc_html(uamswp_fad_str($phone_number['number'])).'</a> '.esc_html(uamswp_fad_str($phone_number['after'] ?? null)).'</dd>'; // Display sub-field value
             }
         }
     }
@@ -242,7 +242,7 @@ if ($phone_output === 'location_profile') {
 // Display phone numbers for associated locations
 if ($phone_output === 'associated_locations') { ?>
     <?php if ($location_phone) { ?>
-        <dl data-categorytitle="<?php echo $location_phone_data_categorytitle; ?>">
+        <dl data-categorytitle="<?php echo esc_attr($location_phone_data_categorytitle); ?>">
             <?php if ($location_appointments_query) {
                 // IF a patient can schedule an appointment for services rendered at this location...
                 ?>
@@ -250,25 +250,25 @@ if ($phone_output === 'associated_locations') { ?>
                 <?php if ($location_new_appointments_phone) {
                     // Appointments
                     ?>
-                    <dd><?php echo $location_new_appointments_phone_link; ?><?php echo $location_appointment_phone_query ? '<br/><span class="subtitle">New Patients</span>' : '<br/><span class="subtitle">New and Returning Patients</span>'; ?></dd>
+                    <dd><?php echo $location_new_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The phone links are built above from escaped parts.?><?php echo $location_appointment_phone_query ? '<br/><span class="subtitle">New Patients</span>' : '<br/><span class="subtitle">New and Returning Patients</span>'; ?></dd>
                     <?php if ($location_return_appointments_phone) { ?>
-                        <dd><?php echo $location_return_appointments_phone_link; ?><br/><span class="subtitle">Returning Patients</span></dd>
+                        <dd><?php echo $location_return_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The phone links are built above from escaped parts.?><br/><span class="subtitle">Returning Patients</span></dd>
                     <?php } ?>
                 <?php } elseif ($location_ac_appointments_query) {
                     // Arkansas Children's Primary Care and Specialty Care Appointments
                     ?>
-                    <dd><?php echo $location_ac_appointments_primary_link; ?><br/><span class="subtitle">Primary Care</span></dd>
-                    <dd><?php echo $location_ac_appointments_specialty_link; ?><br/><span class="subtitle">Specialty Care</span></dd>
+                    <dd><?php echo $location_ac_appointments_primary_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The phone links are built above from escaped parts.?><br/><span class="subtitle">Primary Care</span></dd>
+                    <dd><?php echo $location_ac_appointments_specialty_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The phone links are built above from escaped parts.?><br/><span class="subtitle">Specialty Care</span></dd>
                 <?php } else {
                     // Display general information number as the appointments number
                     ?>
-                    <dd><?php echo $location_phone_link; ?><br/><span class="subtitle">New and Returning Patients</span></dd>
+                    <dd><?php echo $location_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The phone links are built above from escaped parts.?><br/><span class="subtitle">New and Returning Patients</span></dd>
                 <?php } ?>
             <?php } else {
                 // IF a patient cannot schedule an appointment for services rendered at this location...
                 ?>
                 <dt>General Information</dt>
-                <dd><?php echo $location_phone_link; ?></dd>
+                <dd><?php echo $location_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The phone links are built above from escaped parts.?></dd>
             <?php } ?>
         </dl>
     <?php } // endif $location_phone?>

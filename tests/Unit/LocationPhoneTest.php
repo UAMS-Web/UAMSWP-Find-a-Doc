@@ -7,6 +7,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
@@ -20,6 +22,7 @@ require_once __DIR__.'/../Support/templates.php';
  */
 function location_phone(array $fields, string $output = 'associated_locations', array $variables = [], array $rows = []): string
 {
+    EscapeFunctions::stub();
     $position = new stdClass;
     $position->index = -1;
 
@@ -161,7 +164,7 @@ test("the card phone block ignores the children's hospital numbers when the loca
 test('the card phone block names the location in the tracking label without quotes or entities', function (): void {
     $output = location_phone(['location_phone' => '501-1', '__title' => 'Mom&#8217;s "Clinic"']);
 
-    expect($output)->toContain('data-itemtitle="Mom\'s \'Clinic\'"');
+    expect($output)->toContain('data-itemtitle="Mom&#039;s &#039;Clinic&#039;"');
 });
 
 test('the profile phone block prints the general number with appointments, and the fax number', function (): void {
@@ -238,7 +241,7 @@ test('the profile phone block prints the additional phone numbers of the repeate
 
     $output = location_phone(['location_phone' => '501-1', 'field_location_phone_numbers' => $rows], 'location_profile', [], $rows);
 
-    expect($output)->toContain('<dt>Billing "desk"</dt> <dd><a href="tel:dash:501-6" data-typetitle="Additional Phone Number: Billing \'desk\'">dash:501-6</a><br/><span class="subtitle">Weekdays</span></dd>')
+    expect($output)->toContain('<dt>Billing &quot;desk&quot;</dt> <dd><a href="tel:dash:501-6" data-typetitle="Additional Phone Number: Billing &#039;desk&#039;">dash:501-6</a><br/><span class="subtitle">Weekdays</span></dd>')
         ->and($output)->toContain('<dt>Records</dt> <dd><a href="tel:dash:501-7" data-typetitle="Additional Phone Number: Records">dash:501-7</a></dd>');
 });
 
@@ -310,12 +313,20 @@ test('the profile phone block lists additional numbers in the schema when there 
     expect(trim((string) preg_replace('/\s+/', ' ', $schema)))->toBe('"telephone": ["dash:501-6"],');
 });
 
+test('the profile phone block keeps accented letters in an additional number tracking label as letters', function (): void {
+    $rows = [['location_appointments_text' => 'Información', 'location_appointments_phone' => '501-6', 'location_appointments_additional_text' => '']];
+
+    $output = location_phone(['field_location_phone_numbers' => $rows], 'location_profile', [], $rows);
+
+    expect($output)->toContain('data-typetitle="Additional Phone Number: Información">dash:501-6</a>');
+});
+
 test('the profile phone block cleans an additional number title for its tracking label', function (): void {
     $rows = [['location_appointments_text' => "Mom&#8217;s A&nbsp;B\u{A0}C & D", 'location_appointments_phone' => '501-6', 'location_appointments_additional_text' => '']];
 
     $output = location_phone(['field_location_phone_numbers' => $rows], 'location_profile', [], $rows);
 
-    expect($output)->toContain('data-typetitle="Additional Phone Number: Mom\'s A B C & D">dash:501-6</a>');
+    expect($output)->toContain('data-typetitle="Additional Phone Number: Mom&#039;s A B C &amp; D">dash:501-6</a>');
 });
 
 test('the profile phone block prints the older appointments rows when the first row has a number, whatever the next one has', function (): void {
@@ -323,4 +334,14 @@ test('the profile phone block prints the older appointments rows when the first 
 
     expect($output)->toContain('<dt>After hours</dt><dd><a href="tel:501-8" class="icon-phone">501-8</a> </dd>')
         ->not->toContain('Later');
+});
+
+test('markup in an additional phone number prints as text', function (): void {
+    $rows = [['location_appointments_text' => 'Billing <b>desk</b>', 'location_appointments_phone' => '501-6', 'location_appointments_additional_text' => '<script>x()</script>']];
+
+    $output = location_phone(['location_phone' => '501-1', 'field_location_phone_numbers' => $rows], 'location_profile', [], $rows);
+
+    expect($output)->toContain('<dt>Billing &lt;b&gt;desk&lt;/b&gt;</dt>')
+        ->and($output)->toContain('<span class="subtitle">&lt;script&gt;x()&lt;/script&gt;</span>')
+        ->and($output)->not->toContain('<script>x()');
 });

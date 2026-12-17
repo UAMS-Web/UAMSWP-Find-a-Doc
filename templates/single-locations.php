@@ -1635,16 +1635,16 @@ while (have_posts()) {
 						    // Declare which phone number should be called.
 
 						    if (! $location_clinic_phone_query) { // If there is only one phone number?>
-													Patients should call <?php echo $location_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?> to schedule a telemedicine appointment.
+													Patients should call <?php echo $location_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link from escaped parts.?> to schedule a telemedicine appointment.
 												<?php } elseif (! $location_appointment_phone_query) { // If there is only one appointment number?>
-													Patients should call <?php echo $location_new_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?> to schedule a telemedicine appointment.
+													Patients should call <?php echo $location_new_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link from escaped parts.?> to schedule a telemedicine appointment.
 												<?php } else { // If there are two appointment numbers (one for new, one for existing)
 												    if ($telemed_patients === 'all') { ?>
-														New patients should call <?php echo $location_new_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?> to schedule a telemedicine appointment, while existing patients should call <?php echo $location_return_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?>.
+														New patients should call <?php echo $location_new_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link from escaped parts.?> to schedule a telemedicine appointment, while existing patients should call <?php echo $location_return_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link from escaped parts.?>.
 													<?php } elseif ($telemed_patients === 'new') { ?>
-														Patients should call <?php echo $location_new_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?> to schedule a telemedicine appointment.
+														Patients should call <?php echo $location_new_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link from escaped parts.?> to schedule a telemedicine appointment.
 													<?php } elseif ($telemed_patients === 'existing') { ?>
-														Patients should call <?php echo $location_return_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?> to schedule a telemedicine appointment.
+														Patients should call <?php echo $location_return_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link from escaped parts.?> to schedule a telemedicine appointment.
 													<?php }
 													} // endif?>
 										</p>

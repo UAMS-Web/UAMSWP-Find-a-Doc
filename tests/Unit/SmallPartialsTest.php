@@ -13,6 +13,10 @@ use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
 
+beforeEach(function (): void {
+    EscapeFunctions::stub();
+});
+
 test('the appointment block links to the locations on the page when there are valid ones', function (): void {
     $output = uamswp_test_include_partial('blocks/appointment', ['locations' => [1], 'location_valid' => true]);
 
@@ -134,4 +138,10 @@ test('the resource list item trims a long excerpt to 23 words', function (): voi
     when('wp_trim_words')->alias(static fn (string $text, int $words, string $more): string => $words.' words'.$more);
 
     expect(uamswp_test_include_partial('loops/resource-list-item', ['id' => 7]))->toContain('<p>23 words &hellip;</p>');
+});
+
+test('markup in the clinical trials subject prints as text', function (): void {
+    $output = uamswp_test_include_partial('blocks/clinical-trials', ['clinical_trial_title' => '<b>asthma</b>']);
+
+    expect($output)->toContain('for those related to &lt;b&gt;asthma&lt;/b&gt;.</p>');
 });

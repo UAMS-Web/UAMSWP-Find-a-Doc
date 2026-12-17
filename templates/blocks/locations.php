@@ -146,12 +146,12 @@ if ($filter_type || $filter_region || $filter_aoe || $filter_ids) {
     $location_query = new WP_Query($args);
 
     if ($location_query->have_posts()) { ?>
-        <section class="uams-module location-list alignfull <?php echo uamswp_fad_str($background_color) ?: 'bg-auto'; ?>" id="<?php echo $id; ?>">
+        <section class="uams-module location-list alignfull <?php echo esc_attr(uamswp_fad_str($background_color) ?: 'bg-auto'); ?>" id="<?php echo esc_attr($id); ?>">
             <div class="container-fluid">
                 <div class="row">
                     <div class="col-12">
-                        <h2 class="module-title"><span class="title"><?php echo uamswp_fad_str($heading); ?></span></h2>
-                        <?php echo $content_block ? '<div class="module-description"><p>'.uamswp_fad_str($content_block).'</p></div>' : ''; ?>
+                        <h2 class="module-title"><span class="title"><?php echo esc_html(uamswp_fad_str($heading)); ?></span></h2>
+                        <?php echo $content_block ? '<div class="module-description"><p>'.uamswp_fad_rich_text($content_block).'</p></div>' : ''; ?>
                         <div class="card-list-container location-card-list-container">
                             <div class="card-list">
                             <?php while ($location_query->have_posts()) {
@@ -163,9 +163,9 @@ if ($filter_type || $filter_region || $filter_aoe || $filter_ids) {
                         </div>
                         <?php if ($more) { ?>
                             <div class="more">
-                                <p class="lead"><?php echo uamswp_fad_str($more_text); ?></p>
+                                <p class="lead"><?php echo esc_html(uamswp_fad_str($more_text)); ?></p>
                                 <div class="cta-container">
-                                    <a href="<?php echo esc_url(uamswp_fad_str($more_button_url)); ?>" class="btn btn-outline-<?php echo uamswp_fad_str($more_button_color); ?>" aria-label="<?php echo esc_attr($more_button_description_attr); ?>"<?php echo uams_fad_link_target_attributes($more_button_target ?? null); ?>><?php echo esc_html(uamswp_fad_str($more_button_text)); ?></a>
+                                    <a href="<?php echo esc_url(uamswp_fad_str($more_button_url)); ?>" class="btn btn-outline-<?php echo esc_attr(uamswp_fad_str($more_button_color)); ?>" aria-label="<?php echo esc_attr($more_button_description_attr); ?>"<?php echo uams_fad_link_target_attributes($more_button_target ?? null); ?>><?php echo esc_html(uamswp_fad_str($more_button_text)); ?></a>
                                 </div>
                             </div>
                         <?php } // endif?>

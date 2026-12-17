@@ -76,7 +76,7 @@ if ($resource_layout === 'card') { ?>
             <div class="container-fluid">
                 <div class="row">
                     <div class="col-12">
-                        <h2 class="module-title" id="related-resources-title"><span class="title"><?php echo $resource_heading; ?></span></h2>
+                        <h2 class="module-title" id="related-resources-title"><span class="title"><?php echo esc_html($resource_heading); ?></span></h2>
                     </div>
                     <div class="col-12">
                         <div class="card-list card-list-left">
@@ -92,9 +92,9 @@ if ($resource_layout === 'card') { ?>
                     </div>
                     <?php if ($resource_more) { ?>
                         <div class="col-12 more">
-                            <p class="lead"><?php echo $more_text; ?></p>
+                            <p class="lead"><?php echo esc_html($more_text); ?></p>
                             <div class="cta-container">
-                                <a href="<?php echo esc_url($more_button_url); ?>" class="btn btn-outline-primary" aria-label="<?php echo esc_attr($more_button_description_attr); ?>"<?php echo uams_fad_link_target_attributes($more_button_target); ?>><?php echo $more_button_text; ?></a>
+                                <a href="<?php echo esc_url($more_button_url); ?>" class="btn btn-outline-primary" aria-label="<?php echo esc_attr($more_button_description_attr); ?>"<?php echo uams_fad_link_target_attributes($more_button_target); ?>><?php echo esc_html($more_button_text); ?></a>
                             </div>
                         </div>
                     <?php } ?>
@@ -107,7 +107,7 @@ if ($resource_layout === 'card') { ?>
 				<div class="row">
 					<div class="col-12 col-md-6 heading">
 						<div class="text-container">
-                            <h2 class="module-title" id="related-resources-title"><span class="title"><?php echo $resource_heading; ?></span></h2>
+                            <h2 class="module-title" id="related-resources-title"><span class="title"><?php echo esc_html($resource_heading); ?></span></h2>
 						</div>
             		</div>
             		<div class="col-12 col-md-6 list">

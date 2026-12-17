@@ -111,7 +111,7 @@ test('the provider loop names the provider with the middle name, pedigree and de
 test('the provider loop cleans quotes and the right single quote entity in the name for the labels', function (): void {
     $output = physician_loop([5], ['physician_first_name' => 'Jo "J"', 'physician_last_name' => 'O&#8217;Neil']);
 
-    expect($output)->toContain('aria-label="Full profile for Jo \'J\' O\'Neil"');
+    expect($output)->toContain('aria-label="Full profile for Jo &#039;J&#039; O&#039;Neil"');
 });
 
 test('the provider loop prints the occupation title of a resident, or of the clinical title', function (): void {
@@ -443,9 +443,16 @@ test('the provider loop reads the rating as one stored value and trims the clini
         ->and(physician_loops_calls('wp_trim_words'))->toBe([['wp_trim_words', 30]]);
 });
 
+test('the provider loop keeps accented letters in the name and related location labels as letters', function (): void {
+    $output = physician_loop([5], ['physician_first_name' => 'José', 'physician_last_name' => 'Muñoz', 'physician_locations' => [7]], ['titles' => [7 => 'Clínica Niño']]);
+
+    expect($output)->toContain('aria-label="Full profile for José Muñoz"')
+        ->and($output)->toContain('data-categorytitle="Related Location" data-typetitle="Clínica Niño"');
+});
+
 test('the provider loop labels the name and each related location with a non-breaking space turned into a space and an ampersand kept as one', function (): void {
     $output = physician_loop([5], ['physician_first_name' => "Mom&#8217;s A&nbsp;B\u{A0}C & D", 'physician_last_name' => 'Lee', 'physician_locations' => [7]], ['titles' => [7 => "Mom&#8217;s \"A\"&nbsp;B\u{A0}C & D"]]);
 
-    expect($output)->toContain('aria-label="Full profile for Mom\'s A B C & D Lee"')
-        ->and($output)->toContain('data-categorytitle="Related Location" data-typetitle="Mom\'s \'A\' B C & D"');
+    expect($output)->toContain('aria-label="Full profile for Mom&#039;s A B C &amp; D Lee"')
+        ->and($output)->toContain('data-categorytitle="Related Location" data-typetitle="Mom&#039;s &#039;A&#039; B C &amp; D"');
 });
