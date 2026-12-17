@@ -163,3 +163,13 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** Declaring strict types in the parts: a behavior change, outside a split that must leave the output unchanged. Excluding the all-PHP parts from Pint: it widens an exclusion to keep a layout. Ending each all-PHP part with markup it does not need: output the original never printed, or a tag pair that only defeats the rule.
 
 **Companion.** [UAMS-Web/UAMSWP-Find-a-Doc#1713](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1713).
+
+## 2026-12-17 Treat a mobile unit as an ordinary location with a home base, and build service-area listings only in the Statamic sync (#1720)
+
+**Decision.** A mobile unit stays an ordinary location. Its address is its home base, a `mobile-unit` term of `location_type` marks it, and whether it serves patients at the home base is derived from that term and `location_hours_variable`. Up to 20 named service areas are stored once, on the Statamic side. Service-area support in the Business Profile sync is built once, in `uams-web/aether-listings-management`. This plugin's sync gets none, and both units and their providers stay excluded from it until cutover. Decided by Josh, the same decision as [UAMS-Web/aether-clinical#230](https://github.com/UAMS-Web/aether-clinical/issues/230).
+
+**Why.** Each fact about a unit then lives in one place and every reader takes it from there: the address and pin, the mobile flag, the service areas, and where the unit is today, which stays in the clinic's external calendar. The plugin's sync is retired when the sync moves to the add-on ([UAMS-Web/uams-statamic#418](https://github.com/UAMS-Web/uams-statamic/issues/418)), so service-area support built here would be built twice.
+
+**Rejected.** A mobile location type that swaps the address block for a stops schedule: a second shape every template, export and the sync would branch on. A home base plus a dated list of stops: it stores where the unit is twice, beside the calendar. Copy alone: the service areas would live in sync configuration and again in prose. Service-area support in this plugin's sync: built twice.
+
+**Companion.** [UAMS-Web/UAMSWP-Find-a-Doc#1720](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1720) (its `## Decision` section); follow-ups [#1725](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1725) and [#1726](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1726).
