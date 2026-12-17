@@ -502,6 +502,37 @@ add_filter('facetwp_index_row', function ($params, $class) {
     return $params;
 }, 10, 2);
 
+/**
+ * Keep only published areas of expertise in the Areas of Expertise facet (#1698).
+ *
+ * The facet takes its options from the providers' `physician_expertise` relationship field, and
+ * FacetWP indexes each related post ID whatever its status. A row whose value is not a published
+ * `expertise` post (a draft, a revision, a missing post or a post of another type) is dropped, so
+ * the facet offers no area that has no page of its own. Rows of every other facet pass unchanged.
+ *
+ * @param  mixed  $params  The index row FacetWP is about to save, or false when an earlier filter dropped it.
+ * @return mixed The row, or false to leave it out of the index.
+ */
+function uamswp_fad_published_expertise_row(mixed $params): mixed
+{
+    $row = uamswp_fad_arr($params);
+
+    if (($row['facet_name'] ?? null) !== 'physician_areas_of_expertise') {
+        return $params;
+    }
+
+    $id = uamswp_fad_int($row['facet_value'] ?? null);
+    // get_post() reads the current post for an ID of 0, which during indexing is the provider itself.
+    $post = $id > 0 ? get_post($id) : null;
+
+    if (! $post instanceof WP_Post || $post->post_type !== 'expertise' || $post->post_status !== 'publish') {
+        return false;
+    }
+
+    return $params;
+}
+add_filter('facetwp_index_row', 'uamswp_fad_published_expertise_row');
+
 /** Cron Indexer **/
 function fwp_cron_index(): void
 {
