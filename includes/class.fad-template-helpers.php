@@ -143,7 +143,7 @@ function custom_field_excerpt($title)
  *
  * The region filter keeps the chosen region in the `wp_filter_region` cookie. A request for the archive that does
  * not yet carry the archive's own FacetWP region parameter is sent to the same address with that parameter added
- * from the cookie. The two archives used to do this inline before their `header()` and `exit()`.
+ * from the cookie, sanitized and URL-encoded. The two archives used to do this inline before their `header()` and `exit()`.
  *
  * @param  string  $parameter  The archive's region parameter: `_provider_region` or `_location_region`.
  * @param  array<array-key, mixed>  $cookies  The request cookies (`$_COOKIE`).
@@ -159,7 +159,7 @@ function uamswp_fad_region_redirect_url(string $parameter, array $cookies, array
 
     $request_uri = uamswp_fad_str($server['REQUEST_URI'] ?? '');
 
-    return $request_uri.(parse_url($request_uri, PHP_URL_QUERY) ? '&' : '?').$parameter.'='.uamswp_fad_str($cookies['wp_filter_region']);
+    return $request_uri.(parse_url($request_uri, PHP_URL_QUERY) ? '&' : '?').$parameter.'='.rawurlencode(uamswp_fad_request_text($cookies, 'wp_filter_region'));
 }
 
 /**

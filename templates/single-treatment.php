@@ -125,14 +125,11 @@ if ($location_valid) {
     }
 
     // if cookie is set, run modified physician query
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.
     if (isset($_COOKIE['wp_filter_region']) || isset($_GET['_filter_region'])) {
 
-        // The check below repeats the one around it, so it always sets the region and this default is never read.
-        // @pest-mutate-ignore: EmptyStringToNotEmpty
-        $location_region = '';
-        if (isset($_COOKIE['wp_filter_region']) || isset($_GET['_filter_region'])) {
-            $location_region = $_GET['_filter_region'] ?? $_COOKIE['wp_filter_region'];
-        }
+        $location_region = isset($_GET['_filter_region']) ? uamswp_fad_request_text($_GET, '_filter_region') : uamswp_fad_request_text($_COOKIE, 'wp_filter_region');
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
         $tax_query = [];
         if (! empty($location_region)) {
@@ -636,14 +633,11 @@ if ($show_providers_section) {
     }
 
     // if cookie is set, run modified physician query
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.
     if (isset($_COOKIE['wp_filter_region']) || isset($_GET['_filter_region'])) {
 
-        // The check below repeats the one around it, so it always sets the region and this default is never read.
-        // @pest-mutate-ignore: EmptyStringToNotEmpty
-        $provider_region = '';
-        if (isset($_COOKIE['wp_filter_region']) || isset($_GET['_filter_region'])) {
-            $provider_region = $_GET['_filter_region'] ?? $_COOKIE['wp_filter_region'];
-        }
+        $provider_region = isset($_GET['_filter_region']) ? uamswp_fad_request_text($_GET, '_filter_region') : uamswp_fad_request_text($_COOKIE, 'wp_filter_region');
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
         $tax_query = [];
         if (! empty($provider_region)) {
@@ -703,10 +697,10 @@ if ($show_providers_section) {
 						</div>
 					</div>
 				</div>
-				<?php if (isset($_GET['_filter_region'])) { ?>
+				<?php if (isset($_GET['_filter_region'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.?>
 					<script type="text/javascript">
 						// Set cookie to expire at end of session
-						document.cookie = "wp_filter_region=<?php echo htmlspecialchars(uamswp_fad_str($_GET['_filter_region'])); ?>; path=/; domain="+window.location.hostname;
+						document.cookie = "wp_filter_region=<?php echo htmlspecialchars(uamswp_fad_request_text($_GET, '_filter_region')); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.?>; path=/; domain="+window.location.hostname;
 					</script>
 				<?php } ?>
 			</section>

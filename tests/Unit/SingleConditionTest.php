@@ -11,7 +11,13 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\RequestFunctions;
+
 require_once __DIR__.'/../Support/single-condition.php';
+
+beforeEach(function (): void {
+    RequestFunctions::stub();
+});
 
 /**
  * Render the condition template and return the variables it set.
@@ -440,6 +446,8 @@ test('a region filter in the cookie or the query lists only the locations in tha
     'the cookie' => [[], ['wp_filter_region' => 'north'], 'north'],
     'the query' => [['_filter_region' => 'south'], [], 'south'],
     'the query over the cookie' => [['_filter_region' => 'south'], ['wp_filter_region' => 'north'], 'south'],
+    'the query, stripped of markup and slashes' => [['_filter_region' => '<b>so\\\'uth</b>'], [], "so'uth"],
+    'the cookie, stripped of markup and slashes' => [[], ['wp_filter_region' => '<i>no\\\'rth</i>'], "no'rth"],
 ]);
 
 test('an empty region filter queries the locations in every region', function (): void {
@@ -649,6 +657,8 @@ test('a region filter in the cookie or the query lists only the providers in tha
     'the cookie' => [[], ['wp_filter_region' => 'north'], 'north'],
     'the query' => [['_filter_region' => 'south'], [], 'south'],
     'the query over the cookie' => [['_filter_region' => 'south'], ['wp_filter_region' => 'north'], 'south'],
+    'the query, stripped of markup and slashes' => [['_filter_region' => '<b>so\\\'uth</b>'], [], "so'uth"],
+    'the cookie, stripped of markup and slashes' => [[], ['wp_filter_region' => '<i>no\\\'rth</i>'], "no'rth"],
 ]);
 
 test('an empty region filter queries the providers in every region', function (): void {
@@ -665,10 +675,10 @@ test('a region filter with no providers in the region says so', function (): voi
         ->and($output)->not->toContain('id="provider_ids"');
 });
 
-test('a region filter in the query is saved in a cookie for the session', function (): void {
-    $output = single_condition_markup(['condition_physicians' => [31]], ['found' => ['provider' => [31]], 'refound' => ['provider' => [31]], 'get' => ['_filter_region' => 'north<"x">']]);
+test('a region filter in the query is saved in a cookie for the session, stripped of markup and encoded', function (): void {
+    $output = single_condition_markup(['condition_physicians' => [31]], ['found' => ['provider' => [31]], 'refound' => ['provider' => [31]], 'get' => ['_filter_region' => 'north & "x"<b></b>']]);
 
-    expect($output)->toContain('<div class="ajax-filter-load-more"><button class="btn btn-lg btn-primary" aria-label="Load all providers">Load All</button></div></div></div></div><script type="text/javascript">// Set cookie to expire at end of session document.cookie = "wp_filter_region=north&lt;&quot;x&quot;&gt;; path=/; domain="+window.location.hostname;</script></section>');
+    expect($output)->toContain('<div class="ajax-filter-load-more"><button class="btn btn-lg btn-primary" aria-label="Load all providers">Load All</button></div></div></div></div><script type="text/javascript">// Set cookie to expire at end of session document.cookie = "wp_filter_region=north &amp; &quot;x&quot;; path=/; domain="+window.location.hostname;</script></section>');
 });
 
 test('a region filter in the cookie alone is not saved again', function (): void {

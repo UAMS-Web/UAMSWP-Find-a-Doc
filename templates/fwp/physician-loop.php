@@ -244,5 +244,5 @@
 		<link rel="stylesheet" type="text/css" href="https://www.docscores.com/resources/css/docscores-lotw.v1330-2018121714.css" />
 
 	<?php } else { ?>
-	<p><?php _e('Sorry, no providers matched your criteria.'); ?></p>
+	<p><?php esc_html_e('Sorry, no providers matched your criteria.'); ?></p>
 	<?php } ?>

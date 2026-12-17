@@ -8,5 +8,5 @@ if (have_posts()) {
 
     }
 } else { ?>
-	<p><?php _e('Sorry, no locations matched your criteria.'); ?></p>
+	<p><?php esc_html_e('Sorry, no locations matched your criteria.'); ?></p>
 <?php } ?>

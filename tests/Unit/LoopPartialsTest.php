@@ -7,10 +7,16 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
 require_once __DIR__.'/../Support/main-loop-guard.php';
+
+beforeEach(function (): void {
+    EscapeFunctions::stub();
+});
 
 /**
  * A stand-in for a post query that holds the given posts.

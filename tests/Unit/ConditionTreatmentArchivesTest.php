@@ -10,10 +10,16 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\RequestFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
 require_once __DIR__.'/../../includes/class.fad-template-helpers.php';
+
+beforeEach(function (): void {
+    RequestFunctions::stub();
+});
 
 /**
  * What differs between the two archives.
@@ -297,6 +303,7 @@ test('the archive filters by the first character of alpha, on one page', functio
     'more than one character' => ['bc', 'b'],
     'a number' => ['0', '0'],
     'the letter a' => ['a', 'a'],
+    'a letter in markup' => ['<b>c</b>', 'c'],
 ]);
 
 test('the archive is not filtered by an empty alpha', function (array $archive): void {

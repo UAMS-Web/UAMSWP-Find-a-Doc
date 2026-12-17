@@ -7,7 +7,7 @@ $treatment_title = get_field('treatments_archive_headline', 'option') ?: 'Treatm
 $treatment_text = get_field('treatments_archive_intro_text', 'option');
 $treatment_link = uamswp_fad_str(get_post_type_archive_link(uamswp_fad_str(get_query_var('post_type'))));
 
-$alpha = uamswp_fad_str($_GET['alpha'] ?? '');
+$alpha = uamswp_fad_request_text($_GET, 'alpha'); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads which letter to list, and writes nothing.
 
 add_filter('seopress_titles_title', 'uamswp_fad_title_archive_treatments', 15, 1);
 
@@ -32,7 +32,7 @@ get_header(); ?>
 $paged = max(1, uamswp_fad_int(get_query_var('paged')));
 // number of tags to show per page
 $per_page = 40;
-if (isset($_GET['showall'])) {
+if (isset($_GET['showall'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads whether to list everything, and writes nothing.
 
     $args = ['post_type' => $post_type, 'orderby' => 'title', 'order' => 'ASC', 'posts_per_page' => -1];
 
@@ -93,7 +93,7 @@ if ($the_query->have_posts()) {
 }
 
 // The page links, unless every item is shown. A list filtered by a character is all on one page, so it has none.
-if (! isset($_GET['showall'])) {
+if (! isset($_GET['showall'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads whether to list everything, and writes nothing.
     if ($alpha === '') {
         $pages = intdiv($the_query->found_posts + $per_page - 1, $per_page);
         echo uamswp_fad_archive_page_links($treatment_link, $paged, $pages, '', 'Treatment list pagination');
