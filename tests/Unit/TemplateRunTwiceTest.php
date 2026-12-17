@@ -12,6 +12,8 @@ use UamswpFindADoc\Tests\Support\EscapeFunctions;
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/templates.php';
+// The archive template calls uamswp_fad_facetwp_display(), so this file loads it rather than relying on an earlier test file.
+require_once __DIR__.'/../../includes/class.fad-template-helpers.php';
 
 beforeEach(function (): void {
     EscapeFunctions::stub();
