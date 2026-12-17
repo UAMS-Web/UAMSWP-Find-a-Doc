@@ -47,11 +47,21 @@
          ValidatedSanitizedInput, SafeRedirect, PluginMenuSlug. -->
     <rule ref="WordPress.Security"/>
 
-    <!-- uamswp_fad_rich_text() runs its value through wp_kses(), so what it returns is escaped. -->
+    <!-- uamswp_fad_rich_text() runs its value through wp_kses(), so what it returns is escaped. The auto-escaped
+         functions escape what they print themselves, or return FacetWP markup; each docblock says which. -->
     <rule ref="WordPress.Security.EscapeOutput">
         <properties>
             <property name="customEscapingFunctions" type="array">
                 <element value="uamswp_fad_rich_text"/>
+                <element value="uamswp_fad_schema_text"/>
+                <element value="uamswp_provider_name_html"/>
+            </property>
+            <property name="customAutoEscapedFunctions" type="array">
+                <element value="uamswp_fad_archive_alpha_links"/>
+                <element value="uamswp_fad_archive_page_links"/>
+                <element value="uamswp_fad_facetwp_display"/>
+                <element value="uams_fad_cta_button_anchor"/>
+                <element value="ap_time_span"/>
             </property>
         </properties>
     </rule>
@@ -65,12 +75,6 @@
          keeps the gap for that sniff alone. Clearing the list is tracked in #1650. -->
     <!-- Output printed without late escaping: ACF values and WordPress functions are echoed as they are. Clearing each file is tracked in #1650. -->
     <rule ref="WordPress.Security.EscapeOutput.OutputNotEscaped">
-        <exclude-pattern>*/templates/archive-clinical-resource.php</exclude-pattern>
-        <exclude-pattern>*/templates/archive-condition.php</exclude-pattern>
-        <exclude-pattern>*/templates/archive-expertise.php</exclude-pattern>
-        <exclude-pattern>*/templates/archive-locations.php</exclude-pattern>
-        <exclude-pattern>*/templates/archive-physicians.php</exclude-pattern>
-        <exclude-pattern>*/templates/archive-treatments.php</exclude-pattern>
         <exclude-pattern>*/templates/blocks/appointment-provider.php</exclude-pattern>
         <exclude-pattern>*/templates/blocks/appointment.php</exclude-pattern>
         <exclude-pattern>*/templates/blocks/clinical-resources.php</exclude-pattern>
@@ -79,7 +83,6 @@
         <exclude-pattern>*/templates/blocks/locations.php</exclude-pattern>
         <exclude-pattern>*/templates/blocks/providers.php</exclude-pattern>
         <exclude-pattern>*/templates/blocks/recognitions.php</exclude-pattern>
-        <exclude-pattern>*/templates/doximity-list.php</exclude-pattern>
         <exclude-pattern>*/templates/fwp/_physician-loop-mb.php</exclude-pattern>
         <exclude-pattern>*/templates/fwp/location-list.php</exclude-pattern>
         <exclude-pattern>*/templates/fwp/physician-loop.php</exclude-pattern>
@@ -90,16 +93,6 @@
         <exclude-pattern>*/templates/loops/resource-card.php</exclude-pattern>
         <exclude-pattern>*/templates/loops/resource-list-item.php</exclude-pattern>
         <exclude-pattern>*/templates/loops/treatments-cpt-loop.php</exclude-pattern>
-        <exclude-pattern>*/templates/mychart-list-provider.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-condition.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-locations.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-physicians/academic-info.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-physicians/clinical-info.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-physicians/conditions-treatments-expertise.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-physicians/jump-links.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-physicians/locations-ratings-and-schema.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-physicians/research-info.php</exclude-pattern>
-        <exclude-pattern>*/templates/single-treatment.php</exclude-pattern>
     </rule>
 
     <!-- Optional: capability checks name real capabilities. Keep when the

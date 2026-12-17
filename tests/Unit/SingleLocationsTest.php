@@ -719,6 +719,13 @@ test('the address block prints each address line with a line break', function ()
         ->and(preg_replace('/\s+/', ' ', $deprecated))->toContain('1 Main St<br/> Old line<br/> ');
 });
 
+test('the address block escapes the suite before printing it', function (): void {
+    $output = single_location(['location_address_1' => '1 Main St', 'location_suite' => 'Suites 4 & 5'])['single_location_output'];
+
+    expect(preg_replace('/\s+/', ' ', $output))->toContain('1 Main St<br/> Suites 4 &amp; 5<br/> ')
+        ->not->toContain('Suites 4 & 5');
+});
+
 test('the structured data holds the street address, city, state and zip', function (): void {
     $vars = single_location(['location_address_1' => '1 Main St', 'location_suite' => 'Suite 4', 'location_city' => 'Little Rock', 'location_state' => 'AR', 'location_zip' => '72205']);
     $address = json_decode('{'.rtrim(trim($vars['location_schema']), ',').'}', true);

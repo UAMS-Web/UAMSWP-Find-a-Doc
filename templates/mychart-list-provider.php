@@ -97,13 +97,13 @@ function display_provider_image_mychart_list_provider(): void
                         echo '<tr>';
 
                         // PID
-                        echo '<td class="no-break">'.$pid.'</td>';
+                        echo '<td class="no-break">'.esc_html(uamswp_fad_str($pid)).'</td>';
 
                         // Provider Name
-                        echo '<td class="no-break">'.$sort_name.'</td>';
+                        echo '<td class="no-break">'.esc_html($sort_name).'</td>';
 
                         // Provider Profile URL
-                        echo '<td class="no-break">'.$profile_url.'?utm_source=mychart&utm_medium=link&utm_campaign=clinical_service&utm_term=provider&utm_content='.$profile_slug.'</td>';
+                        echo '<td class="no-break">'.esc_html(uamswp_fad_str($profile_url)).'?utm_source=mychart&utm_medium=link&utm_campaign=clinical_service&utm_term=provider&utm_content='.esc_html(uamswp_fad_str($profile_slug)).'</td>';
 
                         echo '</tr>';
 

@@ -105,9 +105,9 @@ final class ProviderResearchSectionTest extends UnitTestCase
         $this->assertStringNotContainsString('$esearch_interests', $this->template());
     }
 
-    public function test_the_section_prints_the_interests_under_their_heading(): void
+    public function test_the_section_prints_the_filtered_interests_under_their_heading(): void
     {
-        $this->assertMatchesRegularExpression('/if \(\$research_interests\)\s*\{ \?>\s*<h3>Research Interests<\/h3>\s*<\?php\s*echo \$research_interests;/', $this->template());
+        $this->assertMatchesRegularExpression('/if \(\$research_interests\)\s*\{ \?>\s*<h3>Research Interests<\/h3>\s*<\?php\s*echo uamswp_fad_rich_text\(\$research_interests\);/', $this->template());
     }
 
     public function test_the_jump_link_and_the_anchor_both_follow_the_decision(): void

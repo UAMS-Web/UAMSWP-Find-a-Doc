@@ -13,7 +13,7 @@ $resource_text = get_field('clinical_resource_archive_intro_text', 'option');
 
 <div class="content-sidebar-wrap">
     <main class="container-fluid resource-list" id="genesis-content">
-        <h1 class="sr-only" itemprop="headline"><?php echo $resource_title ?: 'Clinical Resources'; ?></h1>
+        <h1 class="sr-only" itemprop="headline"><?php echo esc_html(uamswp_fad_str($resource_title) ?: 'Clinical Resources'); ?></h1>
         <div class="row">
             <div class="col-12 col-sm filter-col collapse">
                 <button type="button" class="close" aria-label="Close">
@@ -24,41 +24,41 @@ $resource_text = get_field('clinical_resource_archive_intro_text', 'option');
                 <h2 class="h4">Filters</h2>
                 <fieldset>
                     <legend class="sr-only">Filter by...</legend>
-                    <div class="fwp-filter"><?php echo uamswp_fad_str(facetwp_display('facet', 'resource_provider')); ?></div>
-                    <div class="fwp-filter"><?php echo uamswp_fad_str(facetwp_display('facet', 'resource_locations')); ?></div>
-                    <div class="fwp-filter"><?php echo uamswp_fad_str(facetwp_display('facet', 'resource_type')); ?></div>
-                    <div class="fwp-filter"><?php echo uamswp_fad_str(facetwp_display('facet', 'resource_aoe')); ?></div>
-                    <div class="fwp-filter"><?php echo uamswp_fad_str(facetwp_display('facet', 'resource_conditions')); ?></div>
-                    <div class="fwp-filter"><?php echo uamswp_fad_str(facetwp_display('facet', 'resource_treatments')); ?></div>
+                    <div class="fwp-filter"><?php echo uamswp_fad_facetwp_display('facet', 'resource_provider'); ?></div>
+                    <div class="fwp-filter"><?php echo uamswp_fad_facetwp_display('facet', 'resource_locations'); ?></div>
+                    <div class="fwp-filter"><?php echo uamswp_fad_facetwp_display('facet', 'resource_type'); ?></div>
+                    <div class="fwp-filter"><?php echo uamswp_fad_facetwp_display('facet', 'resource_aoe'); ?></div>
+                    <div class="fwp-filter"><?php echo uamswp_fad_facetwp_display('facet', 'resource_conditions'); ?></div>
+                    <div class="fwp-filter"><?php echo uamswp_fad_facetwp_display('facet', 'resource_treatments'); ?></div>
                     <button class="btn btn-outline-primary" id="filter-reset" onclick="FWP.reset()">Reset</button>
                 </fieldset>
             </div>
         <!-- <section class="archive-description">
             <header class="entry-header">
-                <h1 class="entry-title" itemprop="headline"><?php echo $resource_title ?: 'Clinical Resources'; ?></h1>
+                <h1 class="entry-title" itemprop="headline"><?php echo esc_html(uamswp_fad_str($resource_title) ?: 'Clinical Resources'); ?></h1>
             </header>
-            <?php echo $resource_text ? '<div class="entry-content clearfix" itemprop="text">'.$resource_text.'</div>' : ''; ?>
+            <?php echo $resource_text ? '<div class="entry-content clearfix" itemprop="text">'.uamswp_fad_rich_text($resource_text).'</div>' : ''; ?>
         </section> -->
             <div class="col-12 col-sm list-col">
                 <h2 class="module-title sr-only">List of Clinical Resources</h2>
                 <div class="row list-col-header">
                     <div class="col result-status">
-                        <span class="result-count"><?php echo uamswp_fad_str(facetwp_display('counts')); ?> Clinical Resources</span>
-                        <?php echo uamswp_fad_str(facetwp_display('selections')); ?>
+                        <span class="result-count"><?php echo uamswp_fad_facetwp_display('counts'); ?> Clinical Resources</span>
+                        <?php echo uamswp_fad_facetwp_display('selections'); ?>
                     </div>
                     <div class="col filter-toggle-container">
                         <!-- When button is active, add "active" class. -->
                         <button title="Toggle Filter Tray" class="filter-toggle"><span class="sr-only">Toggle Filter Tray</span><span class="fas fa-filter"></span></button>
                     </div>
 					<div class="col sort-select">
-						<?php echo uamswp_fad_str(facetwp_display('sort')); ?>
+						<?php echo uamswp_fad_facetwp_display('sort'); ?>
 					</div>
                 </div>
-                <?php echo uamswp_fad_str(facetwp_display('template', 'clinical_resources')); ?>
+                <?php echo uamswp_fad_facetwp_display('template', 'clinical_resources'); ?>
                 <?php // get_template_part( 'templates/physician-loop' );?>
                 <div class="row list-pagination">
                     <div class="col">
-                        <?php echo uamswp_fad_str(facetwp_display('pager')); ?>
+                        <?php echo uamswp_fad_facetwp_display('pager'); ?>
                     </div>
                 </div>
             </div>

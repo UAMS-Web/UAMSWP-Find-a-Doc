@@ -9,6 +9,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/acf-blocks.php';
@@ -108,10 +110,7 @@ function uamswp_test_single_ontology(string $template, array $fields = [], array
         $calls->resets++;
     });
     when('do_shortcode')->returnArg();
-    when('esc_url')->returnArg();
-    when('esc_attr')->returnArg();
-    when('esc_html')->returnArg();
-    when('esc_js')->alias(static fn (string $text): string => addslashes($text));
+    EscapeFunctions::stub();
     when('format_phone_dash')->alias(static fn (mixed $phone): string => $phone ? 'dash:'.$phone : '');
     when('format_phone_us')->alias(static fn (mixed $phone): string => $phone ? 'us:'.$phone : '');
     when('display_medline_api_data')->alias(static function (string $code, string $type): void {

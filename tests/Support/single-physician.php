@@ -6,6 +6,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/acf-functions.php';
@@ -95,7 +97,6 @@ function single_physician(array $fields = [], array $options = []): array
     when('wp_oembed_get')->alias(static fn (string $url): string => '<iframe src="'.$url.'"></iframe>');
     when('lyte_parse')->alias(static fn (string $url): string => 'lyte:'.$url);
     when('do_shortcode')->alias(static fn (string $code): string => 'shortcode:'.$code);
-    when('esc_js')->returnArg();
     when('wp_reset_postdata')->justReturn();
     // Other tests define these functions for the rest of the process, so they are always defined here to keep the branches the same in any order.
     when('bis_get_attachment_image')->justReturn('');
@@ -114,11 +115,9 @@ function single_physician(array $fields = [], array $options = []): array
     // As WordPress answers it: a single read gives the value, any other read a list of values.
     when('get_post_meta')->alias(static fn (mixed $id, string $key = '', bool $single = false): mixed => $single ? ($options['ratings'] ?? '') : [$options['ratings'] ?? '']);
     when('get_the_ID')->justReturn(5);
-    when('esc_url')->returnArg();
-    when('esc_attr')->returnArg();
-    when('esc_html')->returnArg();
+    EscapeFunctions::stub();
     when('uamswp_provider_name_html')->returnArg();
-    when('wp_json_encode')->alias(static fn (mixed $value): string|false => json_encode($value));
+    when('wp_json_encode')->alias(static fn (mixed $value, int $flags = 0): string|false => json_encode($value, $flags));
     when('get_stylesheet_directory_uri')->justReturn('https://example.test/theme');
     when('get_post')->alias(static fn (mixed $id): ?object => $options['posts'][$id] ?? null);
     when('get_field_object')->alias(static fn (string $name, mixed $id = null): mixed => $options['objects'][$name] ?? false);

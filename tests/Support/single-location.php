@@ -6,6 +6,8 @@
 
 declare(strict_types=1);
 
+use UamswpFindADoc\Tests\Support\EscapeFunctions;
+
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/acf-functions.php';
@@ -95,7 +97,7 @@ function single_location(array $fields = [], array $options = []): array
     when('wp_get_attachment_image_url')->alias(static fn (mixed $id, string $size = ''): string => 'https://example.test/img-'.$id.'-'.$size.'.jpg');
     when('image_sizer')->alias(static fn (mixed $id, int $width, int $height): string => 'https://example.test/photo-'.$id.'-'.$width.'x'.$height.'.jpg');
     when('wp_strip_all_tags')->alias(static fn (string $text): string => strip_tags($text));
-    when('wp_json_encode')->alias(static fn (mixed $value): string|false => json_encode($value));
+    when('wp_json_encode')->alias(static fn (mixed $value, int $flags = 0): string|false => json_encode($value, $flags));
     when('wp_oembed_get')->alias(static fn (string $url): string => '<iframe src="'.$url.'"></iframe>');
     when('wp_reset_postdata')->alias(static function (): void {
         $GLOBALS['single_location_resets'] = ($GLOBALS['single_location_resets'] ?? 0) + 1;
@@ -107,10 +109,7 @@ function single_location(array $fields = [], array $options = []): array
     });
     when('get_stylesheet_directory_uri')->justReturn('https://example.test/theme');
     when('format_phone_dash')->alias(static fn (mixed $phone): string => $phone ? 'dash:'.$phone : '');
-    when('esc_url')->returnArg();
-    when('esc_attr')->returnArg();
-    when('esc_html')->returnArg();
-    when('esc_js')->returnArg();
+    EscapeFunctions::stub();
     when('uamswp_provider_name_html')->returnArg();
     when('wp_get_post_parent_id')->justReturn(0);
     when('get_the_excerpt')->justReturn('An excerpt.');

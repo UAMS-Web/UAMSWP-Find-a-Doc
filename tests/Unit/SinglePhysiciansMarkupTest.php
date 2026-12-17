@@ -675,3 +675,22 @@ test('the overview prints no expertise heading when none of them is published', 
 test('a rating response that is not a success prints the unavailable note', function (): void {
     expect(single_physician_markup([], ['ratings' => single_physician_rating('500', 99)]))->toContain('<p class="small"><em>Patient ratings are not available for this provider.');
 });
+
+test('a script in the clinical bio is dropped', function (): void {
+    $output = single_physician_markup(['physician_clinical_bio' => '<p>Bio.</p><script>x()</script>']);
+
+    expect($output)->toContain('<p>Bio.</p>')
+        ->and($output)->not->toContain('<script>x()');
+});
+
+test('the structured data parses with a closing script tag in the name, and keeps the name', function (): void {
+    $output = single_physician(['physician_first_name' => 'Leo</script>', 'physician_last_name' => 'McCoy'])['single_physician_output'];
+
+    // A closing tag left raw in the name would end this match early, and the JSON would not parse.
+    expect(preg_match("#<script type='application/ld\\+json'>(.*?)</script>#s", $output, $match))->toBe(1);
+
+    $schema = json_decode($match[1], true);
+
+    expect(json_last_error_msg())->toBe('No error')
+        ->and($schema['name'])->toContain('Leo</script>');
+});

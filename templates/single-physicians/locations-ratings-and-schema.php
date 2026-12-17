@@ -66,11 +66,11 @@ declare(strict_types=1);
                                     $location_schema .= '
                                         {
                                         "@type": "PostalAddress",
-                                        "streetAddress": "'.$location_address_1.' '.$location_address_2_schema.'",
-                                        "addressLocality": "'.$location_city.'",
-                                        "addressRegion": "'.$location_state.'",
-                                        "postalCode": "'.$location_zip.'",
-                                        "telephone": "'.uamswp_fad_str(format_phone_dash($location_phone)).'"
+                                        "streetAddress": "'.uamswp_fad_schema_text($location_address_1).' '.uamswp_fad_schema_text($location_address_2_schema).'",
+                                        "addressLocality": "'.uamswp_fad_schema_text($location_city).'",
+                                        "addressRegion": "'.uamswp_fad_schema_text($location_state).'",
+                                        "postalCode": "'.uamswp_fad_schema_text($location_zip).'",
+                                        "telephone": "'.uamswp_fad_schema_text(format_phone_dash($location_phone)).'"
                                         }
                                         ';
                                     ?>
@@ -109,11 +109,11 @@ declare(strict_types=1);
             foreach ($questionRatings as $questionRating) {
                 if ($questionRating->responseCount > 0) { ?>
                                         <?php if (count($questionRatings) < 6 || ((stripos($questionRating->name, 'Would Recommend') === false) && (stripos($questionRating->name, 'Listened Carefully') === false) && (stripos($questionRating->name, 'Knew Medical History') === false) && (stripos($questionRating->name, 'Gave Enough Information') === false) && (stripos($questionRating->name, 'Trust Provider') === false))) { ?>
-                                            <dt><?php echo $questionRating->name; ?></dt>
+                                            <dt><?php echo esc_html(uamswp_fad_str($questionRating->name)); ?></dt>
                                             <dd>
                                                 <div class="rating" aria-label="Patient Rating">
                                                     <div class="star-ratings-sprite"><div class="star-ratings-sprite-percentage" style="width: <?php echo floatval($questionRating->value) / 5 * 100; ?>%;"></div></div>
-                                                    <div class="ratings-score-lg"><?php echo $questionRating->value; ?><span class="sr-only"> out of 5</span></div>
+                                                    <div class="ratings-score-lg"><?php echo esc_html(uamswp_fad_str($questionRating->value)); ?><span class="sr-only"> out of 5</span></div>
                                                 </div>
                                             </dd>
                                     <?php } ?>
@@ -122,11 +122,11 @@ declare(strict_types=1);
                                 </dl>
                             </div>
                             <div class="card-footer bg-transparent text-muted small">
-                                <p class="h5">Overall: <?php echo $pg_rating_data->data->entities[0]->overallRating->value; ?> out of 5</p>
+                                <p class="h5">Overall: <?php echo esc_html(uamswp_fad_str($pg_rating_data->data->entities[0]->overallRating->value)); ?> out of 5</p>
                                 <p>(<?php
                                 // The section is shown only for thirty ratings or more, so the count is never empty here.
                                 // @pest-mutate-ignore: EmptyStringToNotEmpty
-                                echo $pg_rating_data->data->entities[0]->totalRatingCount ? $pg_rating_data->data->entities[0]->totalRatingCount.' Ratings' : ''; ?><?php echo $pg_rating_data->data->entities[0]->totalCommentCount ? ', '.$pg_rating_data->data->entities[0]->totalCommentCount.' Comments' : ''; ?>)</p>
+                                echo $pg_rating_data->data->entities[0]->totalRatingCount ? esc_html(uamswp_fad_str($pg_rating_data->data->entities[0]->totalRatingCount)).' Ratings' : ''; ?><?php echo $pg_rating_data->data->entities[0]->totalCommentCount ? ', '.esc_html(uamswp_fad_str($pg_rating_data->data->entities[0]->totalCommentCount)).' Comments' : ''; ?>)</p>
                             </div>
                         </div>
                         <?php /* -- AI Review Summary --  ** Disabled until further testing **
@@ -161,19 +161,19 @@ declare(strict_types=1);
                                     <div class="card-header bg-transparent">
                                         <div class="rating rating-center" aria-label="Average Rating">
                                             <div class="star-ratings-sprite"><div class="star-ratings-sprite-percentage" style="width: <?php echo floatval($review->overallRating->value) / 5 * 100; ?>%;"></div></div>
-                                            <div class="ratings-score-lg" itemprop="ratingValue"><?php echo $review->overallRating->value; ?><span class="sr-only"> out of 5</span></div>
+                                            <div class="ratings-score-lg" itemprop="ratingValue"><?php echo esc_html(uamswp_fad_str($review->overallRating->value)); ?><span class="sr-only"> out of 5</span></div>
                                         </div>
                                     </div>
                                     <div class="card-body">
                                         <h4 class="sr-only">Comment</h4>
-                                        <p class="card-text"><?php echo $review->comment; ?></p>
+                                        <p class="card-text"><?php echo esc_html(uamswp_fad_str($review->comment)); ?></p>
                                     </div>
                                     <div class="card-footer bg-transparent text-muted small">
                                         <h4 class="sr-only">Date</h4>
                                         <?php
                                         // The template is not in strict mode, so date() reads a false time as 0, as the cast does.
                                         // @pest-mutate-ignore: RemoveIntegerCast
-                                        echo date('M d, Y', (int) strtotime($review->mentionTime)) ?>
+                                        echo esc_html(date('M d, Y', (int) strtotime($review->mentionTime))) ?>
                                     </div>
                                 </div>
                                 <?php } ?>
@@ -234,19 +234,19 @@ declare(strict_types=1);
                                                 <div class="card-header bg-transparent">
                                                     <div class="rating rating-center" aria-label="Average Rating">
                                                         <div class="star-ratings-sprite"><div class="star-ratings-sprite-percentage" style="width: <?php echo floatval($review->overallRating->value) / 5 * 100; ?>%;"></div></div>
-                                                        <div class="ratings-score-lg" itemprop="ratingValue"><?php echo $review->overallRating->value; ?><span class="sr-only"> out of 5</span></div>
+                                                        <div class="ratings-score-lg" itemprop="ratingValue"><?php echo esc_html(uamswp_fad_str($review->overallRating->value)); ?><span class="sr-only"> out of 5</span></div>
                                                     </div>
                                                 </div>
                                                 <div class="card-body">
                                                     <h4 class="sr-only">Comment</h4>
-                                                    <p class="card-text"><?php echo $review->comment; ?></p>
+                                                    <p class="card-text"><?php echo esc_html(uamswp_fad_str($review->comment)); ?></p>
                                                 </div>
                                                 <div class="card-footer bg-transparent text-muted small">
                                                     <h4 class="sr-only">Date</h4>
                                                     <?php
                                                     // The template is not in strict mode, so date() reads a false time as 0, as the cast does.
                                                     // @pest-mutate-ignore: RemoveIntegerCast
-                                                    echo date('M d, Y', (int) strtotime($review->mentionTime)); ?>
+                                                    echo esc_html(date('M d, Y', (int) strtotime($review->mentionTime))); ?>
                                                 </div>
                                             </div>
                                             <?php } ?>
@@ -340,28 +340,28 @@ declare(strict_types=1);
 {
   "@context": "https://schema.org",
   "@type": "Physician",
-  "name": <?php echo wp_json_encode($full_name_attr); ?>,
-  "url": "<?php echo get_permalink(); ?>",
-  "logo": "<?php echo get_stylesheet_directory_uri().'/assets/svg/uams-logo_health_horizontal_dark_386x50.png'; ?>",
-  "image": "<?php echo $docphoto; ?>",
-  "description": "<?php echo $schema_description; ?>"
+  "name": "<?php echo uamswp_fad_schema_text($full_name_attr); ?>",
+  "url": "<?php echo uamswp_fad_schema_text(get_permalink()); ?>",
+  "logo": "<?php echo uamswp_fad_schema_text(get_stylesheet_directory_uri().'/assets/svg/uams-logo_health_horizontal_dark_386x50.png'); ?>",
+  "image": "<?php echo uamswp_fad_schema_text($docphoto); ?>",
+  "description": "<?php echo uamswp_fad_schema_text($schema_description); ?>"
   <?php
         if ($condition_schema || $treatment_schema) {
             echo ',';
             echo '"medicalSpecialty": [';
-            echo $condition_schema;
-            echo $treatment_schema;
+            echo $condition_schema; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built.
+            echo $treatment_schema; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built.
             echo ']';
         }
-        echo $location_schema ?: ''; ?>
+        echo $location_schema ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built.?>
   <?php if ($pg_rating_valid) { ?>
 ,
   "aggregateRating": {
     "@type": "AggregateRating",
-    "ratingValue": "<?php echo $avg_rating; ?>",
-    "ratingCount": "<?php echo $review_count; ?>"
+    "ratingValue": "<?php echo uamswp_fad_schema_text($avg_rating); ?>",
+    "ratingCount": "<?php echo uamswp_fad_schema_text($review_count); ?>"
     <?php echo $comment_count ? ',
-"reviewCount": "'.$comment_count.'"' : ''; ?>
+"reviewCount": "'.uamswp_fad_schema_text($comment_count).'"' : ''; ?>
    }
   <?php } ?>
 }

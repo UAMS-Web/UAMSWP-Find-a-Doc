@@ -161,8 +161,8 @@ if ($location_valid) {
     $location_content .= '<div class="container-fluid">';
     $location_content .= '<div class="row">';
     $location_content .= '<div class="col-12">';
-    $location_content .= '<h2 class="module-title"><span class="title">Locations Providing '.$page_title.'</span></h2>';
-    $location_content .= '<p class="note">Note that '.$page_title.' may not be <em>performed</em> at every location listed below. The list may include locations where the treatment plan is developed during and after a patient visit.</p>';
+    $location_content .= '<h2 class="module-title"><span class="title">Locations Providing '.esc_html($page_title).'</span></h2>';
+    $location_content .= '<p class="note">Note that '.esc_html($page_title).' may not be <em>performed</em> at every location listed below. The list may include locations where the treatment plan is developed during and after a patient visit.</p>';
     $location_content .= do_shortcode('[uamswp_location_ajax_filter locations="'.implode(',', $location_ids).'"]');
     $location_content .= '<div class="card-list-container location-card-list-container">';
     $location_content .= '<div class="card-list card-list-locations">';
@@ -173,7 +173,7 @@ if ($location_valid) {
             $id = get_the_ID();
             include UAMS_FAD_PATH.'/templates/loops/location-card.php';
         }
-        echo '<data id="location_ids" data-postids="'.implode(',', uamswp_fad_ids($location_query->posts)).'," data-regions="'.implode(',', $location_region_list).',"></data>';
+        echo '<data id="location_ids" data-postids="'.esc_attr(implode(',', uamswp_fad_ids($location_query->posts))).'," data-regions="'.esc_attr(implode(',', $location_region_list)).',"></data>';
     } else {
         echo '<span class="no-results">Sorry, there are no locations matching your filter criteria. Please adjust your filter options or reset the filters.</span>';
     }
@@ -336,10 +336,10 @@ if ($jump_link_count >= $jump_link_count_min) {
 }
 ?>
 <div class="content-sidebar-wrap">
-	<main id="genesis-content" class="treatment-item<?php echo $treatment_field_classes; ?>">
+	<main id="genesis-content" class="treatment-item<?php echo esc_attr($treatment_field_classes); ?>">
 		<section class="archive-description bg-white">
 			<header class="entry-header">
-				<h1 class="entry-title"><span class="supertitle"><?php echo $treatment_title; ?></span><span class="sr-only">:</span> <?php echo $page_title; ?></h1>
+				<h1 class="entry-title"><span class="supertitle"><?php echo esc_html(uamswp_fad_str($treatment_title)); ?></span><span class="sr-only">:</span> <?php echo esc_html($page_title); ?></h1>
 			</header>
 			<div class="entry-content clearfix" itemprop="text">
 				<?php
@@ -353,7 +353,7 @@ if ($jump_link_count >= $jump_link_count_min) {
                            $keyword_text .= uamswp_fad_str(uamswp_fad_assoc($keyword)['text'] ?? null);
                            $i++;
                        }
-                       echo '<p class="text-callout text-callout-info">Also called: '.$keyword_text.'</p>';
+                       echo '<p class="text-callout text-callout-info">Also called: '.esc_html($keyword_text).'</p>';
                    }
 ?>
 				<?php the_content(); ?>
@@ -366,17 +366,17 @@ if ($jump_link_count >= $jump_link_count_min) {
 ?>
 				<?php
     if ($embed_code) {
-        echo $embed_code;
+        echo $embed_code; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- An embed code an editor pastes; its script is the content.
     }
 ?>
 				<?php if ($video) { ?>
 					<?php if (function_exists('lyte_preparse')) {
 					    echo '<div class="alignwide">';
-					    echo lyte_parse(str_replace(['https:', 'http:'], 'httpv:', $video));
+					    echo lyte_parse(str_replace(['https:', 'http:'], 'httpv:', $video)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WP YouTube Lyte builds the player markup and escapes the address in it.
 					    echo '</div>';
 					} else {
 					    echo '<div class="alignwide wp-block-embed is-type-video embed-responsive embed-responsive-16by9">';
-					    echo wp_oembed_get($video);
+					    echo wp_oembed_get($video); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The embed markup comes from WordPress' oEmbed, which filters it.
 					    echo '</div>';
 					} ?>
 				<?php } ?>
@@ -429,30 +429,30 @@ if ($jump_link_count >= $jump_link_count_min) {
                         $cta_className .= ' no-link';
                     }
 
-                    echo '<section class="uams-module cta-bar'.$cta_className.'" id="cta-bar-'.$i.'" aria-label="'.$cta_heading.'">
+                    echo '<section class="uams-module cta-bar'.esc_attr($cta_className).'" id="cta-bar-'.esc_attr(uamswp_fad_str($i)).'" aria-label="'.esc_attr($cta_heading).'">
 						<div class="container-fluid">
 							<div class="row">
 								<div class="col-12">
 									<div class="inner-container">
 										<div class="cta-heading">
-											<h2>'.$cta_heading.'</h2>
+											<h2>'.esc_html($cta_heading).'</h2>
 										</div>
 										<div class="cta-body">
 											<div class="text-container">
-												'.$cta_body.'
+												'.wp_kses_post($cta_body).'
 											</div>';
                     // The action type is a string, so a loose and a strict comparison with a string agree.
                     // @pest-mutate-ignore: EqualToIdentical
                     echo $cta_action_type == 'url' ?
                     '<div class="btn-container">
-												<a href="'.esc_url(uamswp_fad_str($cta_button_url['url'] ?? null)).'" aria-label="'.esc_attr($cta_button_desc).'" class=" btn btn-'.$cta_btn_color.'"'.($cta_button_target ? ' target="'.esc_attr($cta_button_target).'"' : '').' data-moduletitle="'.$cta_heading.'">'.esc_html($cta_button_text).'</a>
+												<a href="'.esc_url(uamswp_fad_str($cta_button_url['url'] ?? null)).'" aria-label="'.esc_attr($cta_button_desc).'" class=" btn btn-'.esc_attr($cta_btn_color).'"'.($cta_button_target ? ' target="'.esc_attr($cta_button_target).'"' : '').' data-moduletitle="'.esc_attr($cta_heading).'">'.esc_html($cta_button_text).'</a>
 											</div>'
                     : '';
                     // The action type is a string, so a loose and a strict comparison with a string agree.
                     // @pest-mutate-ignore: EqualToIdentical
                     echo $cta_action_type == 'phone' ?
                     '<div class="btn-container">
-												<a href="tel:'.$cta_phone.'" data-moduletitle="'.$cta_heading.'">'.$cta_phone_prepend.' <span class="no-break">'.$cta_phone.'</span></a>
+												<a href="tel:'.esc_attr($cta_phone).'" data-moduletitle="'.esc_attr($cta_heading).'">'.esc_html($cta_phone_prepend).' <span class="no-break">'.esc_html($cta_phone).'</span></a>
 											</div>'
                     : '';
                     echo '</div>
@@ -525,7 +525,7 @@ if ($show_podcast_section) { ?>
                 <script type="text/javascript" src="https://radiomd.com/widget/easyXDM.js">
                 </script>
                 <script type="text/javascript">
-					radiomd_embedded_filtered_tag("uams","radiomd-embedded-filtered-tag",303,"<?php echo $podcast_name; ?>");
+					radiomd_embedded_filtered_tag("uams","radiomd-embedded-filtered-tag",303,"<?php echo esc_js($podcast_name); ?>");
 				</script>
 				<style type="text/css">
 					#radiomd-embedded-filtered-tag iframe {
@@ -538,7 +538,7 @@ if ($show_podcast_section) { ?>
                         <div class="col-12">
                             <h2 class="module-title"><span class="title">UAMS Health Talk Podcast</span></h2>
                             <div class="module-body text-center">
-                                <p class="lead">In the UAMS Health Talk podcast, experts from UAMS talk about a variety of health topics, providing tips and guidelines to help people lead healthier lives. Listen to the episode(s) featuring the topic of <?php echo $page_title; ?>.</p>
+                                <p class="lead">In the UAMS Health Talk podcast, experts from UAMS talk about a variety of health topics, providing tips and guidelines to help people lead healthier lives. Listen to the episode(s) featuring the topic of <?php echo esc_html($page_title); ?>.</p>
                             </div>
                             <div class="content-width mt-8" id="radiomd-embedded-filtered-tag"></div>
                         </div>
@@ -580,7 +580,7 @@ if ($show_conditions_section) { ?>
 				<div class="container-fluid">
 					<div class="row">
 						<div class="col-xs-12">
-							<h2 class="module-title"><span class="title">Conditions Related to <?php echo $page_title; ?></span></h2>
+							<h2 class="module-title"><span class="title">Conditions Related to <?php echo esc_html($page_title); ?></span></h2>
 							<p class="note">UAMS Health providers care for a broad range of conditions, some of which may not be listed below.</p>
 							<div class="list-container list-container-rows">
 								<ul class="list">
@@ -598,7 +598,7 @@ if ($show_conditions_section) { ?>
 								    $condition_title_attr = html_entity_decode($condition_title_attr); // Convert HTML entities to their corresponding characters
 								    ?>
 									<li>
-										<a href="<?php echo esc_url($condition_permalink); ?>" aria-label="Go to Condition page for <?php echo $condition_title_attr; ?>" class="btn btn-outline-primary"><?php echo $condition_title; ?></a>
+										<a href="<?php echo esc_url($condition_permalink); ?>" aria-label="Go to Condition page for <?php echo esc_attr($condition_title_attr); ?>" class="btn btn-outline-primary"><?php echo esc_html($condition_title); ?></a>
 									</li>
 								<?php }
 								wp_reset_postdata(); ?>
@@ -666,8 +666,8 @@ if ($show_providers_section) {
 				<div class="container-fluid">
 					<div class="row">
 						<div class="col-12">
-							<h2 class="module-title"><span class="title">Providers Performing or Prescribing <?php echo $page_title; ?></span></h2>
-							<p class="note">Note that every provider listed below may not perform or prescribe <?php echo $page_title; ?> for all conditions related to it. Review each provider for availability.</p>
+							<h2 class="module-title"><span class="title">Providers Performing or Prescribing <?php echo esc_html($page_title); ?></span></h2>
+							<p class="note">Note that every provider listed below may not perform or prescribe <?php echo esc_html($page_title); ?> for all conditions related to it. Review each provider for availability.</p>
 							<?php echo do_shortcode('[uamswp_provider_ajax_filter providers="'.implode(',', $provider_ids).'"]'); ?>
 							<div class="card-list-container">
 								<div class="card-list card-list-doctors">
@@ -680,7 +680,7 @@ if ($show_providers_section) {
                                         include UAMS_FAD_PATH.'/templates/loops/physician-card.php';
                                         $title_list[] = uamswp_fad_str(get_field('physician_title', $id));
                                     }
-                                    echo '<data id="provider_ids" data-postids="'.implode(',', uamswp_fad_ids($physicians_query->posts)).'," data-regions="'.implode(',', $region_list).'," data-titles="'.implode(',', array_unique($title_list)).',"></data>';
+                                    echo '<data id="provider_ids" data-postids="'.esc_attr(implode(',', uamswp_fad_ids($physicians_query->posts))).'," data-regions="'.esc_attr(implode(',', $region_list)).'," data-titles="'.esc_attr(implode(',', array_unique($title_list))).',"></data>';
                                 } else {
                                     echo '<span class="no-results">Sorry, there are no providers matching your filter criteria. Please adjust your filter options or reset the filters.</span>';
                                 }
@@ -700,7 +700,7 @@ if ($show_providers_section) {
 				<?php if (isset($_GET['_filter_region'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.?>
 					<script type="text/javascript">
 						// Set cookie to expire at end of session
-						document.cookie = "wp_filter_region=<?php echo htmlspecialchars(uamswp_fad_request_text($_GET, '_filter_region')); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.?>; path=/; domain="+window.location.hostname;
+						document.cookie = "wp_filter_region=<?php echo esc_js(uamswp_fad_request_text($_GET, '_filter_region')); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the visitor's filter choice to show the page, and writes nothing.?>; path=/; domain="+window.location.hostname;
 					</script>
 				<?php } ?>
 			</section>
@@ -710,7 +710,7 @@ if ($show_providers_section) {
 
 // Begin Locations Section
 if ($show_locations_section) {
-    echo $location_content;
+    echo $location_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The section is built from escaped parts and the location card template.
 }
 // End Locations Section
 
@@ -720,7 +720,7 @@ if ($show_aoe_section) { ?>
 			<div class="container-fluid">
 				<div class="row">
 					<div class="col-12">
-						<h2 class="module-title"><span class="title">Areas of Expertise for <?php echo $page_title; ?></span></h2>
+						<h2 class="module-title"><span class="title">Areas of Expertise for <?php echo esc_html($page_title); ?></span></h2>
 						<div class="card-list-container">
 							<div class="card-list card-list-expertise">
 							<?php

@@ -38,7 +38,8 @@ function uams_fad_link_target_attributes($target): string
 /**
  * Build the call-to-action button anchor for an ACF link field.
  *
- * Prints the link target stored on the field, and `rel="noopener"` with a `_blank` target.
+ * Prints the link target stored on the field, and `rel="noopener"` with a `_blank` target. Every value is escaped
+ * here, so `phpcs.xml.dist` lists this function as returning safe markup.
  *
  * @param  mixed  $link  The ACF link field array (`url`, `target`), or a falsy value when unset.
  * @param  string  $text  The button text.
@@ -53,7 +54,7 @@ function uams_fad_cta_button_anchor($link, string $text, string $description, st
     $url = is_string($link['url'] ?? null) ? $link['url'] : '';
     $target = $link['target'] ?? null;
 
-    return '<a href="'.esc_url($url).'" aria-label="'.esc_attr($description).'" class=" btn btn-'.$button_color.($size === 'large' ? ' btn-lg' : '').'"'.uams_fad_link_target_attributes($target).' data-moduletitle="'.$heading.'">'.esc_html($text).'</a>';
+    return '<a href="'.esc_url($url).'" aria-label="'.esc_attr($description).'" class=" btn btn-'.esc_attr($button_color).($size === 'large' ? ' btn-lg' : '').'"'.uams_fad_link_target_attributes($target).' data-moduletitle="'.esc_attr($heading).'">'.esc_html($text).'</a>';
 }
 
 /**

@@ -410,7 +410,7 @@ while (have_posts()) {
     /** @var string|null $building_name */
     // The building name is read only when the location has a building, and then it is set, so its default is never used.
     // @pest-mutate-ignore: EmptyStringToNotEmpty
-    $location_address_2 = uamswp_location_address_2($has_building, $building_name ?? '', $location_floor, $location_floor_value, $location_floor_label, $location_suite, '<br />', ', ');
+    $location_address_2 = uamswp_location_address_2($has_building, esc_html($building_name ?? ''), $location_floor, $location_floor_value, esc_html(uamswp_fad_str($location_floor_label)), $location_suite ? esc_html($location_suite) : $location_suite, '<br />', ', ');
     /** @var string|null $building_name */
     // The building name is read only when the location has a building, and then it is set, so its default is never used.
     // @pest-mutate-ignore: EmptyStringToNotEmpty
@@ -418,7 +418,7 @@ while (have_posts()) {
 
     $location_address_2_deprecated = get_field('location_address_2', $location_source_ids['street']);
     if (! $location_address_2) {
-        $location_address_2 = $location_address_2_deprecated;
+        $location_address_2 = esc_html(uamswp_fad_str($location_address_2_deprecated));
         $location_address_2_schema = $location_address_2_deprecated;
     }
 
@@ -745,9 +745,9 @@ while (have_posts()) {
 		<div class="row mx-0 mx-md-n8">
 			<div class="col-12 col-md text">
 				<div class="content-width">
-					<h1 class="page-title"><?php echo $page_title; ?>
+					<h1 class="page-title"><?php echo esc_html(uamswp_fad_str($page_title)); ?>
 					<?php if ($parent_location) { ?>
-					<span class="subtitle"><span class="sr-only">(</span>Part of <?php echo $parent_title_prepend; ?><a href="<?php echo esc_url($parent_url); ?>"><?php echo $parent_title; ?></a><span class="sr-only">)</span></span>
+					<span class="subtitle"><span class="sr-only">(</span>Part of <?php echo esc_html(uamswp_fad_str($parent_title_prepend)); ?><a href="<?php echo esc_url($parent_url); ?>"><?php echo esc_html(uamswp_fad_str($parent_title)); ?></a><span class="sr-only">)</span></span>
 					<?php } // endif?>
 					</h1>
 					<?php if ($location_closing_display) { ?>
@@ -756,7 +756,7 @@ while (have_posts()) {
 							<?php if ($location_closing_date_past) { ?>
 								This location is <?php echo $location_closing_length === 'temporary' ? 'temporarily' : 'permanently'; ?> closed.
 							<?php } else { ?>
-								This location will be closing <?php echo $location_closing_length === 'temporary' ? 'temporarily beginning' : 'permanently'; ?> on <?php echo $location_closing_date; ?>.
+								This location will be closing <?php echo $location_closing_length === 'temporary' ? 'temporarily beginning' : 'permanently'; ?> on <?php echo esc_html(uamswp_fad_str($location_closing_date)); ?>.
 							<?php } // endif
 					    if (
 					        $location_closing_length === 'temporary'
@@ -764,7 +764,7 @@ while (have_posts()) {
 					        && ! empty($location_reopen_date)
 					        && (new DateTime($location_reopen_date) >= new DateTime($location_closing_date))
 					    ) { ?>
-								It is scheduled to reopen on <?php echo $location_reopen_date; ?>.
+								It is scheduled to reopen on <?php echo esc_html(uamswp_fad_str($location_reopen_date)); ?>.
 							<?php } elseif (
 							    $location_closing_length === 'temporary'
 							    && $location_reopen_known === 'tbd'
@@ -781,16 +781,16 @@ while (have_posts()) {
 						</div>
 					<?php } // endif?>
 					<h2 class="sr-only">Address</h2>
-					<p><?php echo $location_address_1; ?><br/>
-					<?php echo $location_address_2 ? $location_address_2.'<br/>' : ''; ?>
-					<?php echo $location_city; ?>, <?php echo $location_state; ?> <?php echo $location_zip; ?></p>
+					<p><?php echo esc_html(uamswp_fad_str($location_address_1)); ?><br/>
+					<?php echo $location_address_2 ? $location_address_2.'<br/>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part of the address is escaped where it is read above.?>
+					<?php echo esc_html(uamswp_fad_str($location_city)); ?>, <?php echo esc_html(uamswp_fad_str($location_state)); ?> <?php echo esc_html(uamswp_fad_str($location_zip)); ?></p>
 						<div class="btn-container">
 							<div class="inner-container">
 								<?php if (isset($map['lat'], $map['lng'])) { ?>
-								<a class="btn btn-primary" href="https://www.google.com/maps/dir/Current+Location/<?php echo $map['lat'] ?>,<?php echo $map['lng'] ?>" target="_blank" aria-label="Get directions to <?php echo $page_title_phrase; ?>" data-typetitle="Get directions to the clinic">Get Directions</a>
+								<a class="btn btn-primary" href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($map['lat'])); ?>,<?php echo esc_attr(uamswp_fad_str($map['lng'])); ?>" target="_blank" aria-label="Get directions to <?php echo esc_attr($page_title_phrase); ?>" data-typetitle="Get directions to the clinic">Get Directions</a>
 								<?php } // endif $map?>
 								<?php if ($show_parking_section) { ?>
-									<a class="btn btn-outline-primary" href="#parking-info" aria-label="Parking instructions for <?php echo $page_title_phrase; ?>" data-typetitle="Parking instructions for the clinic">Parking Instructions</a>
+									<a class="btn btn-outline-primary" href="#parking-info" aria-label="Parking instructions for <?php echo esc_attr($page_title_phrase); ?>" data-typetitle="Parking instructions for the clinic">Parking Instructions</a>
 								<?php } // endif $show_parking_section?>
 
 							</div>
@@ -801,10 +801,10 @@ while (have_posts()) {
 						// Schema data
     $location_schema = '"address": {
 						"@type": "PostalAddress",
-						"streetAddress": "'.$location_address_1.' '.$location_address_2_schema.'",
-						"addressLocality": "'.$location_city.'",
-						"addressRegion": "'.$location_state.'",
-						"postalCode": "'.$location_zip.'"
+						"streetAddress": "'.uamswp_fad_schema_text($location_address_1).' '.uamswp_fad_schema_text($location_address_2_schema).'",
+						"addressLocality": "'.uamswp_fad_schema_text($location_city).'",
+						"addressRegion": "'.uamswp_fad_schema_text($location_state).'",
+						"postalCode": "'.uamswp_fad_schema_text($location_zip).'"
 						},
 						';
     $phone_schema = '';
@@ -846,7 +846,7 @@ while (have_posts()) {
 
     if ($hoursvary) {
         echo '<h2>Hours Vary</h2>';
-        echo $hoursvary_info;
+        echo uamswp_fad_rich_text($hoursvary_info);
     } else {
         if ($modified) {
             ?>
@@ -862,9 +862,9 @@ while (have_posts()) {
             // A start date is midnight and the cut-off is the current time thirty days on, so they are never equal.
             // @pest-mutate-ignore: SmallerOrEqualToSmaller
             if (strtotime($modified_start) <= $today_30 && (strtotime($modified_end_date) >= $today || ! $modified_end)) {
-                $modified_text = $modified_reason;
-                $modified_text .= '<p class="small font-italic">These modified hours start on '.$modified_start.', ';
-                $modified_text .= $modified_end && $modified_end_date ? 'and are scheduled to end after '.$modified_end_date.'.' : 'and will remain in effect until further notice.';
+                $modified_text = uamswp_fad_rich_text($modified_reason);
+                $modified_text .= '<p class="small font-italic">These modified hours start on '.esc_html(uamswp_fad_str($modified_start)).', ';
+                $modified_text .= $modified_end && $modified_end_date ? 'and are scheduled to end after '.esc_html(uamswp_fad_str($modified_end_date)).'.' : 'and will remain in effect until further notice.';
                 $modified_text .= '</p>';
 
                 if ($modified_hours) {
@@ -872,9 +872,9 @@ while (have_posts()) {
                     foreach ($modified_hours as $modified_hour) {
 
                         $modified_title = $modified_hour['location_modified_hours_title'];
-                        $modified_text .= $modified_title ? '<h3 class="h4">'.$modified_title.'</h3>' : '';
+                        $modified_text .= $modified_title ? '<h3 class="h4">'.esc_html(uamswp_fad_str($modified_title)).'</h3>' : '';
                         $modified_info = $modified_hour['location_modified_hours_information'];
-                        $modified_text .= $modified_info ?: '';
+                        $modified_text .= uamswp_fad_rich_text($modified_info);
                         $modified_times = $modified_hour['location_modified_hours_times'];
                         $modified_hours247 = $modified_hour['location_modified_hours_24_7'];
 
@@ -909,7 +909,7 @@ while (have_posts()) {
                                 $modified_text .= '<dl class="hours">';
                                 foreach ($modified_times as $modified_time) {
 
-                                    $modified_text .= $modified_day !== $modified_time['location_modified_hours_day'] ? '<dt>'.$modified_time['location_modified_hours_day'].'</dt> ' : '';
+                                    $modified_text .= $modified_day !== $modified_time['location_modified_hours_day'] ? '<dt>'.esc_html(uamswp_fad_str($modified_time['location_modified_hours_day'])).'</dt> ' : '';
                                     $modified_text .= '<dd>';
 
                                     if ($i !== 1) {
@@ -940,7 +940,7 @@ while (have_posts()) {
 														],
 														';
                                     } else {
-                                        $modified_hours_schema .= '"dayOfWeek": "'.$modified_time['location_modified_hours_day'].'",
+                                        $modified_hours_schema .= '"dayOfWeek": "'.uamswp_fad_schema_text($modified_time['location_modified_hours_day']).'",
 														'; // substr($modified_time['location_modified_hours_day'], 0, 2);
                                     }
 
@@ -961,7 +961,7 @@ while (have_posts()) {
 														';
                                     }
                                     if ($modified_time['location_modified_hours_comment']) {
-                                        $modified_text .= ' <br /><span class="subtitle">'.$modified_time['location_modified_hours_comment'].'</span>';
+                                        $modified_text .= ' <br /><span class="subtitle">'.esc_html(uamswp_fad_str($modified_time['location_modified_hours_comment'])).'</span>';
                                     }
                                     $modified_text .= '</dd>';
                                     $modified_day = $modified_time['location_modified_hours_day']; // Reset the day
@@ -978,7 +978,7 @@ while (have_posts()) {
             }
 
             if ($modified_text !== '') {
-                echo '<h2>Modified Hours</h2>'.$modified_text;
+                echo '<h2>Modified Hours</h2>'.$modified_text; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part is escaped where the text is built above.
             }
 
         } // End Modified Hours
@@ -1011,7 +1011,7 @@ while (have_posts()) {
                     $i = 1;
                     foreach ($hours as $hour) {
                         // if( $day !== $hour['day'] || $comment ) { // change for single day
-                        $hours_text .= $day !== $hour['day'] ? '<dt>'.$hour['day'].'</dt> ' : '';
+                        $hours_text .= $day !== $hour['day'] ? '<dt>'.esc_html(uamswp_fad_str($hour['day'])).'</dt> ' : '';
                         $hours_text .= '<dd>';
                         if (! $hour['closed']) {
                             if ($i !== 1) {
@@ -1022,7 +1022,7 @@ while (have_posts()) {
                         if ($hour['day'] === 'Mon - Fri' && ! $hour['closed']) {
                             $hours_schema .= 'Mo-Fr';
                         } elseif (! $hour['closed']) {
-                            $hours_schema .= substr($hour['day'], 0, 2);
+                            $hours_schema .= uamswp_fad_schema_text(substr(uamswp_fad_str($hour['day']), 0, 2));
                         }
                         // } else { // Changed for single day
                         // 	$hours_text .= ', ';
@@ -1039,7 +1039,7 @@ while (have_posts()) {
                             $hours_schema .= date('H:i', (int) strtotime($hour['close']));
                         }
                         if ($hour['comment']) {
-                            $hours_text .= ' <br /><span class="subtitle">'.$hour['comment'].'</span>';
+                            $hours_text .= ' <br /><span class="subtitle">'.esc_html(uamswp_fad_str($hour['comment'])).'</span>';
                         }
                         // if( $day !== $hour['day'] && $comment ) { // change for single day
                         $hours_text .= '</dd>';
@@ -1054,7 +1054,7 @@ while (have_posts()) {
                             $i++;
                         }
                     }
-                    echo $hours_text;
+                    echo $hours_text; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part is escaped where the text is built above.
                     $hours_schema .= '],';
                     echo '</dl>';
                 }
@@ -1096,7 +1096,7 @@ while (have_posts()) {
                                 echo '<dl class="hours">';
                                 $i++;
                             }
-                            echo '<dt>'.$row['label'].'<br />'.$holidayDate.'<br/>';
+                            echo '<dt>'.esc_html(uamswp_fad_str($row['label'])).'<br />'.esc_html(uamswp_fad_str($holidayDate)).'<br/>';
                             echo '</dt>'.'<dd>';
                             if ($row['closed']) {
                                 echo 'Closed</dd>';
@@ -1117,10 +1117,10 @@ while (have_posts()) {
     } // endif ( if $hoursvary )
     if ($location_hours_group['location_after_hours'] && ! $location_hours_group['location_24_7']) { ?>
 						<h2>After Hours</h2>
-						<?php echo $location_hours_group['location_after_hours']; ?>
+						<?php echo uamswp_fad_rich_text($location_hours_group['location_after_hours']); ?>
 					<?php } elseif (! $location_hours_group['location_24_7']) { ?>
 						<h2>After Hours</h2>
-						<?php echo $afterhours_system; ?>
+						<?php echo uamswp_fad_rich_text($afterhours_system); ?>
 					<?php } // endif (after hours)?>
 				</div>
 			</div>
@@ -1130,19 +1130,19 @@ while (have_posts()) {
 					<?php if ($location_images_count === 1) { ?>
 						<picture>
 							<?php if (function_exists('bis_get_attachment_image') && ! empty($location_images[0])) { ?>
-								<source srcset="<?php echo image_sizer($location_images[0], 630, 473, 'center', 'center', 'aspect-4-3'); ?>"
+								<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 630, 473, 'center', 'center', 'aspect-4-3'))); ?>"
 									media="(min-width: 1350px)">
-								<source srcset="<?php echo image_sizer($location_images[0], 572, 429, 'center', 'center', 'aspect-4-3'); ?>"
+								<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 572, 429, 'center', 'center', 'aspect-4-3'))); ?>"
 									media="(min-width: 992px)">
-								<source srcset="<?php echo image_sizer($location_images[0], 992, 558, 'center', 'center', 'aspect-16-9'); ?>"
+								<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 992, 558, 'center', 'center', 'aspect-16-9'))); ?>"
 									media="(min-width: 768px)">
-								<source srcset="<?php echo image_sizer($location_images[0], 768, 432, 'center', 'center', 'aspect-16-9'); ?>"
+								<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 768, 432, 'center', 'center', 'aspect-16-9'))); ?>"
 									media="(min-width: 576px)">
-								<source srcset="<?php echo image_sizer($location_images[0], 576, 324, 'center', 'center', 'aspect-16-9-small'); ?>"
+								<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 576, 324, 'center', 'center', 'aspect-16-9-small'))); ?>"
 									media="(min-width: 1px)">
-								<img src="<?php echo image_sizer($location_images[0], 630, 473, 'center', 'center', 'aspect-4-3'); ?>" alt="<?php echo $location_image_alt($location_images[0]); ?>" class="single-image" />
+								<img src="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[0], 630, 473, 'center', 'center', 'aspect-4-3'))); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[0])); ?>" class="single-image" />
 							<?php } else {  ?>
-								<img src="<?php echo wp_get_attachment_image_url($location_images[0], 'large'); ?>" class="single-image">
+								<img src="<?php echo esc_url(uamswp_fad_str(wp_get_attachment_image_url($location_images[0], 'large'))); ?>" class="single-image">
 							<?php } // endif?>
 						</picture>
 					<?php } else { ?>
@@ -1154,19 +1154,19 @@ while (have_posts()) {
 									<div class="carousel-item<?php echo ($location_carousel_slide === 1) ? ' active' : '' ?>">
 										<picture>
 											<?php if (function_exists('bis_get_attachment_image')) { ?>
-												<source srcset="<?php echo image_sizer($location_images_item, 630, 473, 'center', 'center', 'aspect-4-3'); ?>"
+												<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 630, 473, 'center', 'center', 'aspect-4-3'))); ?>"
 													media="(min-width: 1350px)">
-												<source srcset="<?php echo image_sizer($location_images_item, 572, 429, 'center', 'center', 'aspect-4-3'); ?>"
+												<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 572, 429, 'center', 'center', 'aspect-4-3'))); ?>"
 													media="(min-width: 992px)">
-												<source srcset="<?php echo image_sizer($location_images_item, 992, 558, 'center', 'center', 'aspect-16-9'); ?>"
+												<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 992, 558, 'center', 'center', 'aspect-16-9'))); ?>"
 													media="(min-width: 768px)">
-												<source srcset="<?php echo image_sizer($location_images_item, 768, 432, 'center', 'center', 'aspect-16-9'); ?>"
+												<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 768, 432, 'center', 'center', 'aspect-16-9'))); ?>"
 													media="(min-width: 576px)">
-												<source srcset="<?php echo image_sizer($location_images_item, 576, 324, 'center', 'center', 'aspect-16-9-small'); ?>"
+												<source srcset="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 576, 324, 'center', 'center', 'aspect-16-9-small'))); ?>"
 													media="(min-width: 1px)">
-												<img src="<?php echo image_sizer($location_images_item, 630, 473, 'center', 'center', 'aspect-4-3'); ?>" alt="<?php echo $location_image_alt($location_images_item); ?>" />
+												<img src="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images_item, 630, 473, 'center', 'center', 'aspect-4-3'))); ?>" alt="<?php echo esc_attr($location_image_alt($location_images_item)); ?>" />
 											<?php } else {  ?>
-												<img src="<?php echo wp_get_attachment_image_url($location_images_item, 'large'); ?>">
+												<img src="<?php echo esc_url(uamswp_fad_str(wp_get_attachment_image_url($location_images_item, 'large'))); ?>">
 											<?php } // endif?>
 										</picture>
 									</div>
@@ -1186,11 +1186,11 @@ while (have_posts()) {
 							</a>
 							<ol class="carousel-indicators">
 								<?php for ($i = 0; $i < $location_images_count; $i++) { ?>
-									<li data-target="#location-info-carousel" data-slide-to="<?php echo $i; ?>" <?php echo $i === 0 ? 'class="active"' : ''; ?>>
+									<li data-target="#location-info-carousel" data-slide-to="<?php echo esc_attr(uamswp_fad_str($i)); ?>" <?php echo $i === 0 ? 'class="active"' : ''; ?>>
 										<?php if (function_exists('bis_get_attachment_image')) { ?>
-											<img src="<?php echo image_sizer($location_images[$i], 60, 45, 'center', 'center', 'thumbnail'); ?>" alt="<?php echo $location_image_alt($location_images[$i]); ?>" />
+											<img src="<?php echo esc_url(uamswp_fad_str(image_sizer($location_images[$i], 60, 45, 'center', 'center', 'thumbnail'))); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[$i])); ?>" />
 										<?php } else {  ?>
-											<img src="<?php echo wp_get_attachment_image_url($location_images[$i], 'small'); ?>" alt="<?php echo $location_image_alt($location_images[$i]); ?>">
+											<img src="<?php echo esc_url(uamswp_fad_str(wp_get_attachment_image_url($location_images[$i], 'small'))); ?>" alt="<?php echo esc_attr($location_image_alt($location_images[$i])); ?>">
 										<?php } // endif?>
 									</li>
 								<?php } ?>
@@ -1214,7 +1214,7 @@ while (have_posts()) {
 				<ul class="nav navbar-nav">
 					<?php if ($show_location_alert_section) { ?>
 						<li class="nav-item">
-							<a class="nav-link" href="#location-alert" title="Jump to the section of this page with the alert regarding this location"><?php echo $location_alert_title ?: 'Alert'; ?></a>
+							<a class="nav-link" href="#location-alert" title="Jump to the section of this page with the alert regarding this location"><?php echo esc_html(uamswp_fad_str($location_alert_title) ?: 'Alert'); ?></a>
 						</li>
 					<?php } ?>
 					<?php if ($show_closing_section) { ?>
@@ -1224,7 +1224,7 @@ while (have_posts()) {
 					<?php } ?>
 					<?php if ($show_about_section) { ?>
 						<li class="nav-item<?php echo $about_section_submenu ? ' dropdown' : '' ?>">
-							<a class="nav-link" href="#description" title="<?php echo $about_section_label; ?>"><?php echo $about_section_title_short; ?></a>
+							<a class="nav-link" href="#description" title="<?php echo esc_attr($about_section_label); ?>"><?php echo esc_html(uamswp_fad_str($about_section_title_short)); ?></a>
 							<?php if ($about_section_submenu) { ?>
 								<ul class="dropdown-menu">
 								<?php if ($location_affiliation) { ?>
@@ -1253,7 +1253,7 @@ while (have_posts()) {
 					<?php } ?>
 					<?php if ($show_mychart_scheduling_section) { ?>
 						<li class="nav-item">
-							<a class="nav-link" href="#scheduling" title="Jump to the section of this page about scheduling an appointment in MyChart"><?php echo $location_scheduling_title; ?></a>
+							<a class="nav-link" href="#scheduling" title="Jump to the section of this page about scheduling an appointment in MyChart"><?php echo esc_html(uamswp_fad_str($location_scheduling_title)); ?></a>
 						</li>
 					<?php } ?>
 					<?php if ($show_telemed_section) { ?>
@@ -1304,12 +1304,12 @@ while (have_posts()) {
 
     // Begin Location Alert Section
     if ($show_location_alert_section) { ?>
-	<section class="uams-module location-alert location-<?php echo $location_alert_color ?: 'alert-warning'; ?>" id="location-alert">
+	<section class="uams-module location-alert location-<?php echo esc_attr(uamswp_fad_str($location_alert_color) ?: 'alert-warning'); ?>" id="location-alert">
 		<div class="container-fluid">
 			<div class="row">
 				<div class="col-xs-12">
-					<h2 class="module-title<?php echo empty($location_alert_title) ? ' sr-only' : ''; ?>"><?php echo $location_alert_title ?: 'Alert'; ?></h2>
-					<?php echo $location_alert_text ? '<div class="module-body"><p>'.$location_alert_text.'</p></div>' : ''; ?>
+					<h2 class="module-title<?php echo empty($location_alert_title) ? ' sr-only' : ''; ?>"><?php echo esc_html(uamswp_fad_str($location_alert_title) ?: 'Alert'); ?></h2>
+					<?php echo $location_alert_text ? '<div class="module-body"><p>'.uamswp_fad_rich_text($location_alert_text).'</p></div>' : ''; ?>
 				</div>
 			</div>
 		</div>
@@ -1325,7 +1325,7 @@ while (have_posts()) {
 					<div class="col-xs-12">
 						<h2 class="module-title"><span class="title">Closing Information</span></h2>
 						<div class="module-body">
-							<?php echo $location_closing_info; ?>
+							<?php echo uamswp_fad_rich_text($location_closing_info); ?>
 						</div>
 					</div>
 				</div>
@@ -1341,19 +1341,19 @@ while (have_posts()) {
 			<div class="container-fluid">
 				<div class="row">
 					<div class="col-xs-12">
-						<h2 class="module-title"><span class="title"><?php echo $about_section_title; ?></span></h2>
+						<h2 class="module-title"><span class="title"><?php echo esc_html(uamswp_fad_str($about_section_title)); ?></span></h2>
 						<div class="module-body">
-							<?php echo $location_about ?: ''; ?>
+							<?php echo uamswp_fad_rich_text($location_about); ?>
 							<?php if ($location_youtube_link) { ?>
 								<?php if (function_exists('lyte_preparse')) {
 								    echo '<div class="alignwide">';
 								    /** @var string $youtube_embed */
 								    $youtube_embed = lyte_parse(str_replace(['https:', 'http:'], 'httpv:', $location_youtube_link));
-								    echo $youtube_embed;
+								    echo $youtube_embed; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WP YouTube Lyte builds the player markup and escapes the address in it.
 								    echo '</div>';
 								} else {
 								    echo '<div class="alignwide wp-block-embed is-type-video embed-responsive embed-responsive-16by9">';
-								    echo wp_oembed_get($location_youtube_link);
+								    echo wp_oembed_get($location_youtube_link); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The embed markup comes from WordPress' oEmbed, which filters it.
 								    echo '</div>';
 								} ?>
 							<?php }
@@ -1361,13 +1361,13 @@ while (have_posts()) {
 							    if ($location_about || $prescription) {
 							        echo '<h3 id="affiliation">Affiliation</h3>';
 							    }
-							    echo $location_affiliation;
+							    echo uamswp_fad_rich_text($location_affiliation);
 							}
         if ($prescription) {
             if ($location_about || $location_affiliation) {
                 echo '<h3 id="prescription-info">Prescription Information</h3>';
             }
-            echo $prescription;
+            echo uamswp_fad_rich_text($prescription);
         } ?>
 						</div>
 					</div>
@@ -1390,12 +1390,12 @@ while (have_posts()) {
 							<h2 class="module-title"><span class="title"><?php echo $location_parking ? 'Parking Information' : 'Directions From the Parking Area'; // Display parking heading if parking has value. Otherwise, display directions heading.?></span></h2>
 							<div class="module-body">
 						<?php } // endif?>
-							<?php echo $location_parking; ?>
+							<?php echo uamswp_fad_rich_text($location_parking); ?>
 							<?php if ($parking_map) { ?>
-								<a class="btn btn-primary" href="https://www.google.com/maps/dir/Current+Location/<?php echo $parking_map['lat'] ?>,<?php echo $parking_map['lng'] ?>" target="_blank" aria-label="Get directions to the parking area" data-typetitle="Get directions to the parking area">Get Directions</a>
+								<a class="btn btn-primary" href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($parking_map['lat'])); ?>,<?php echo esc_attr(uamswp_fad_str($parking_map['lng'])); ?>" target="_blank" aria-label="Get directions to the parking area" data-typetitle="Get directions to the parking area">Get Directions</a>
 							<?php } // endif?>
 							<?php echo $location_parking && $location_direction ? '<h3>Directions From the Parking Area</h3>' : ''; // Display the directions heading here if there is a value for parking.?>
-							<?php echo $location_direction; ?>
+							<?php echo uamswp_fad_rich_text($location_direction); ?>
 						</div>
 					</div>
 					<?php if ($parking_map) { ?>
@@ -1436,8 +1436,8 @@ while (have_posts()) {
 								/* [lat, lon, fillColor, strokeColor, labelClass, iconText, popupText] */
 								var markers = [
 									// example [ 34.74376029995541, -92.31828863640054, "00F","000","white","A","I am a blue icon." ],
-									[ <?php echo floatval($map_lat); ?>, <?php echo floatval($map_lng); ?>, "9d2235","222", "transparentwhite", '1', 'Clinic<br/><a href="https://www.google.com/maps/dir/Current+Location/<?php echo $map_lat ?>,<?php echo $map_lng ?>" target="_blank" aria-label="Get directions to <?php echo esc_js($page_title_phrase); ?>" data-typetitle="Get directions to the clinic">Get Directions</a>' ],
-									[ <?php echo floatval($parking_map['lat']); ?>, <?php echo floatval($parking_map['lng']); ?>, "9d2235","222", "transparentwhite", '2', 'Parking<br/><a href="https://www.google.com/maps/dir/Current+Location/<?php echo $parking_map['lat'] ?>,<?php echo $parking_map['lng'] ?>" target="_blank" aria-label="Get directions to the parking area" data-typetitle="Get directions to the parking area">Get Directions</a>' ]
+									[ <?php echo floatval($map_lat); ?>, <?php echo floatval($map_lng); ?>, "9d2235","222", "transparentwhite", '1', 'Clinic<br/><a href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($map_lat)); ?>,<?php echo esc_attr(uamswp_fad_str($map_lng)); ?>" target="_blank" aria-label="Get directions to <?php echo esc_js($page_title_phrase); ?>" data-typetitle="Get directions to the clinic">Get Directions</a>' ],
+									[ <?php echo floatval($parking_map['lat']); ?>, <?php echo floatval($parking_map['lng']); ?>, "9d2235","222", "transparentwhite", '2', 'Parking<br/><a href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($parking_map['lat'])); ?>,<?php echo esc_attr(uamswp_fad_str($parking_map['lng'])); ?>" target="_blank" aria-label="Get directions to the parking area" data-typetitle="Get directions to the parking area">Get Directions</a>' ]
 								]
 								//Loop through the markers array
 								var markerArray = [];
@@ -1463,8 +1463,8 @@ while (have_posts()) {
 							</script>
 							<div class="map-legend bg-info" aria-label="Legend for map">
 								<ol data-categorytitle="Directions">
-									<li>Clinic (<a href="https://www.google.com/maps/dir/Current+Location/<?php echo $map_lat ?>,<?php echo $map_lng ?>" target="_blank" aria-label="Get directions to <?php echo esc_attr($page_title_phrase); ?>" data-typetitle="Get directions to the clinic">Get Directions</a>)</li>
-									<li>Parking (<a href="https://www.google.com/maps/dir/Current+Location/<?php echo $parking_map['lat'] ?>,<?php echo $parking_map['lng'] ?>" target="_blank" aria-label="Get directions to the parking area" data-typetitle="Get directions to the parking area">Get Directions</a>)</li>
+									<li>Clinic (<a href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($map_lat)); ?>,<?php echo esc_attr(uamswp_fad_str($map_lng)); ?>" target="_blank" aria-label="Get directions to <?php echo esc_attr($page_title_phrase); ?>" data-typetitle="Get directions to the clinic">Get Directions</a>)</li>
+									<li>Parking (<a href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($parking_map['lat'])); ?>,<?php echo esc_attr(uamswp_fad_str($parking_map['lng'])); ?>" target="_blank" aria-label="Get directions to the parking area" data-typetitle="Get directions to the parking area">Get Directions</a>)</li>
 								</ol>
 							</div>
 						</div>
@@ -1486,36 +1486,36 @@ while (have_posts()) {
 				<div class="row">
 					<div class="col-xs-12">
 						<?php if ($location_appointment) { ?>
-							<h2 class="module-title"><span class="title"><?php echo $location_appointment_heading; ?></span></h2>
+							<h2 class="module-title"><span class="title"><?php echo esc_html(uamswp_fad_str($location_appointment_heading)); ?></span></h2>
 							<div class="module-body">
-								<?php echo $location_appointment; ?>
+								<?php echo uamswp_fad_rich_text($location_appointment); ?>
 								<?php if ($location_appointment_bring) { ?>
-									<h3><?php echo $location_appointment_bring_heading; ?></h3>
-									<?php echo $location_appointment_bring; ?>
+									<h3><?php echo esc_html(uamswp_fad_str($location_appointment_bring_heading)); ?></h3>
+									<?php echo uamswp_fad_rich_text($location_appointment_bring); ?>
 								<?php } // endif?>
 								<?php if ($location_appointment_expect) { ?>
-									<h3><?php echo $location_appointment_expect_heading; ?></h3>
-									<?php echo $location_appointment_expect; ?>
+									<h3><?php echo esc_html(uamswp_fad_str($location_appointment_expect_heading)); ?></h3>
+									<?php echo uamswp_fad_rich_text($location_appointment_expect); ?>
 								<?php } // endif?>
 							</div>
 
 						<?php } elseif ($location_appointment_bring && $location_appointment_expect) { ?>
-							<h2 class="module-title"><span class="title"><?php echo $location_appointment_heading; ?></span></h2>
+							<h2 class="module-title"><span class="title"><?php echo esc_html(uamswp_fad_str($location_appointment_heading)); ?></span></h2>
 							<div class="module-body">
-								<h3><?php echo $location_appointment_bring_heading; ?></h3>
-								<?php echo $location_appointment_bring; ?>
-								<h3><?php echo $location_appointment_expect_heading; ?></h3>
-								<?php echo $location_appointment_expect; ?>
+								<h3><?php echo esc_html(uamswp_fad_str($location_appointment_bring_heading)); ?></h3>
+								<?php echo uamswp_fad_rich_text($location_appointment_bring); ?>
+								<h3><?php echo esc_html(uamswp_fad_str($location_appointment_expect_heading)); ?></h3>
+								<?php echo uamswp_fad_rich_text($location_appointment_expect); ?>
 							</div>
 						<?php } elseif ($location_appointment_bring) { ?>
-							<h2 class="module-title"><span class="title"><?php echo $location_appointment_bring_heading; ?></span></h2>
+							<h2 class="module-title"><span class="title"><?php echo esc_html(uamswp_fad_str($location_appointment_bring_heading)); ?></span></h2>
 							<div class="module-body">
-								<?php echo $location_appointment_bring; ?>
+								<?php echo uamswp_fad_rich_text($location_appointment_bring); ?>
 							</div>
 						<?php } elseif ($location_appointment_expect) { ?>
-							<h2 class="module-title"><span class="title"><?php echo $location_appointment_expect_heading; ?></span></h2>
+							<h2 class="module-title"><span class="title"><?php echo esc_html(uamswp_fad_str($location_appointment_expect_heading)); ?></span></h2>
 							<div class="module-body">
-								<?php echo $location_appointment_expect; ?>
+								<?php echo uamswp_fad_rich_text($location_appointment_expect); ?>
 							</div>
 						<?php } // endif?>
 					</div>
@@ -1531,9 +1531,9 @@ while (have_posts()) {
 			<div class="container-fluid">
 				<div class="row">
 					<div class="col-xs-12">
-						<h2 class="module-title"><span class="title"><?php echo $location_scheduling_title; ?></span></h2>
+						<h2 class="module-title"><span class="title"><?php echo esc_html(uamswp_fad_str($location_scheduling_title)); ?></span></h2>
 						<?php if (! empty($location_scheduling_intro)) { ?>
-							<p class="note"><?php echo $location_scheduling_intro; ?></p>
+							<p class="note"><?php echo uamswp_fad_rich_text($location_scheduling_intro); ?></p>
 						<?php } ?>
 						<div class="module-body">
 							<?php if ($location_scheduling_query && (count((array) $location_scheduling_options) > 1)) { ?>
@@ -1546,10 +1546,10 @@ while (have_posts()) {
 											    $location_scheduling_item_title_nested = $title['location_scheduling_item_title_nested'];
 											    $location_scheduling_item_title_nested = (! empty($location_scheduling_item_title_nested)) ? $location_scheduling_item_title_nested : 'Schedule an Appointment Online';
 											    ?>
-												<option value="<?= $key; ?>"<?php // echo ($key == $provider_title) ? ' selected' : '';?>><?php echo $location_scheduling_item_title_nested; ?></option>
+												<option value="<?php echo esc_attr(uamswp_fad_str($key)); ?>"<?php // echo ($key == $provider_title) ? ' selected' : '';?>><?php echo esc_html(uamswp_fad_str($location_scheduling_item_title_nested)); ?></option>
 											<?php } ?>
 										</select>
-										<input type="hidden" id="pid" name="pid" value="<?php echo get_the_id(); ?>">
+										<input type="hidden" id="pid" name="pid" value="<?php echo esc_attr(uamswp_fad_str(get_the_id())); ?>">
 									</div>
 								</form>
 								<div class="mychart-scheduling"></div>
@@ -1562,7 +1562,7 @@ while (have_posts()) {
 							    $location_scheduling_fallback = $row['location_scheduling_fallback'];
 							    ?>
 								<div id="scheduleContainer">
-									<iframe id="openSchedulingFrame" title="MyChart Scheduling" class="widgetframe" scrolling="no" src="https://<?php echo esc_attr($mychart_scheduling_domain); ?>/<?php echo esc_attr($mychart_scheduling_instance); ?>/SignupAndSchedule/EmbeddedSchedule?id=<?php echo $location_scheduling_ser; ?>&dept=<?php echo $location_scheduling_dep; ?>&vt=<?php echo $location_scheduling_vt; ?>&linksource=<?php echo $mychart_scheduling_linksource; ?>"></iframe>
+									<iframe id="openSchedulingFrame" title="MyChart Scheduling" class="widgetframe" scrolling="no" src="https://<?php echo esc_attr($mychart_scheduling_domain); ?>/<?php echo esc_attr($mychart_scheduling_instance); ?>/SignupAndSchedule/EmbeddedSchedule?id=<?php echo esc_attr(rawurlencode(uamswp_fad_str($location_scheduling_ser))); ?>&dept=<?php echo esc_attr(rawurlencode(uamswp_fad_str($location_scheduling_dep))); ?>&vt=<?php echo esc_attr(rawurlencode(uamswp_fad_str($location_scheduling_vt))); ?>&linksource=<?php echo esc_attr(rawurlencode(uamswp_fad_str($mychart_scheduling_linksource))); ?>"></iframe>
 								</div>
 
 								<!-- <link href="https://<?php echo esc_attr($mychart_scheduling_domain); ?>/<?php echo esc_attr($mychart_scheduling_instance); ?>/Content/EmbeddedWidget.css" rel="stylesheet" type="text/css"> -->
@@ -1588,7 +1588,7 @@ while (have_posts()) {
 								</script>
 								<?php if (! empty($location_scheduling_fallback)) { ?>
 									<div class="more">
-										<?php echo $location_scheduling_fallback; ?>
+										<?php echo uamswp_fad_rich_text($location_scheduling_fallback); ?>
 									</div>
 								<?php } ?>
 							<?php } ?>
@@ -1613,7 +1613,7 @@ while (have_posts()) {
 									<?php if ($location_closing_date_past) { ?>
 										Telemedicine is not available while this location is <?php echo $location_closing_length === 'temporary' ? 'temporarily' : 'permanently'; ?> closed.
 									<?php } else { ?>
-										Telemedicine will not be available after this location closes <?php echo $location_closing_length === 'temporary' ? 'temporarily beginning' : 'permanently'; ?> on <?php echo $location_closing_date; ?>.
+										Telemedicine will not be available after this location closes <?php echo $location_closing_length === 'temporary' ? 'temporarily beginning' : 'permanently'; ?> on <?php echo esc_html(uamswp_fad_str($location_closing_date)); ?>.
 									<?php } // endif?>
 								</strong></p>
 							</div>
@@ -1621,7 +1621,7 @@ while (have_posts()) {
 							<div class="row content-split-lg">
 								<div class="col-xs-12 col-lg-7">
 									<div class="content-width">
-										<?php echo $telemed_info; ?>
+										<?php echo uamswp_fad_rich_text($telemed_info); ?>
 										<p>
 											<?php // Declare which patients can use the service.
                                             if ($telemed_patients === 'all') { ?>
@@ -1635,16 +1635,16 @@ while (have_posts()) {
 						    // Declare which phone number should be called.
 
 						    if (! $location_clinic_phone_query) { // If there is only one phone number?>
-													Patients should call <?php echo $location_phone_link; ?> to schedule a telemedicine appointment.
+													Patients should call <?php echo $location_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?> to schedule a telemedicine appointment.
 												<?php } elseif (! $location_appointment_phone_query) { // If there is only one appointment number?>
-													Patients should call <?php echo $location_new_appointments_phone_link; ?> to schedule a telemedicine appointment.
+													Patients should call <?php echo $location_new_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?> to schedule a telemedicine appointment.
 												<?php } else { // If there are two appointment numbers (one for new, one for existing)
 												    if ($telemed_patients === 'all') { ?>
-														New patients should call <?php echo $location_new_appointments_phone_link; ?> to schedule a telemedicine appointment, while existing patients should call <?php echo $location_return_appointments_phone_link; ?>.
+														New patients should call <?php echo $location_new_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?> to schedule a telemedicine appointment, while existing patients should call <?php echo $location_return_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?>.
 													<?php } elseif ($telemed_patients === 'new') { ?>
-														Patients should call <?php echo $location_new_appointments_phone_link; ?> to schedule a telemedicine appointment.
+														Patients should call <?php echo $location_new_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?> to schedule a telemedicine appointment.
 													<?php } elseif ($telemed_patients === 'existing') { ?>
-														Patients should call <?php echo $location_return_appointments_phone_link; ?> to schedule a telemedicine appointment.
+														Patients should call <?php echo $location_return_appointments_phone_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- templates/blocks/locations-phone.php builds this link; escaping its parts is #1689.?> to schedule a telemedicine appointment.
 													<?php }
 													} // endif?>
 										</p>
@@ -1668,9 +1668,9 @@ while (have_posts()) {
 						        // A start date is midnight and the cut-off is the current time thirty days on, so they are never equal.
 						        // @pest-mutate-ignore: SmallerOrEqualToSmaller
 						        if (strtotime($telemed_modified_start) <= $telemed_today_30 && (strtotime($telemed_modified_end_date) >= $telemed_today || ! $telemed_modified_end)) {
-						            $telemed_modified_text = $telemed_modified_reason;
-						            $telemed_modified_text .= '<p class="small font-italic">These modified hours start on '.$telemed_modified_start.', ';
-						            $telemed_modified_text .= $telemed_modified_end && $telemed_modified_end_date ? 'and are scheduled to end after '.$telemed_modified_end_date.'.' : 'and will remain in effect until further notice.';
+						            $telemed_modified_text = uamswp_fad_rich_text($telemed_modified_reason);
+						            $telemed_modified_text .= '<p class="small font-italic">These modified hours start on '.esc_html(uamswp_fad_str($telemed_modified_start)).', ';
+						            $telemed_modified_text .= $telemed_modified_end && $telemed_modified_end_date ? 'and are scheduled to end after '.esc_html(uamswp_fad_str($telemed_modified_end_date)).'.' : 'and will remain in effect until further notice.';
 						            $telemed_modified_text .= '</p>';
 
 						            if ($telemed_modified_hours247) {
@@ -1684,7 +1684,7 @@ while (have_posts()) {
 						                    $telemed_modified_text .= '<dl class="hours">';
 						                    foreach ($telemed_modified_times as $telemed_modified_time) {
 
-						                        $telemed_modified_text .= $telemed_modified_day !== $telemed_modified_time['location_telemed_modified_hours_day'] ? '<dt>'.$telemed_modified_time['location_telemed_modified_hours_day'].'</dt> ' : '';
+						                        $telemed_modified_text .= $telemed_modified_day !== $telemed_modified_time['location_telemed_modified_hours_day'] ? '<dt>'.esc_html(uamswp_fad_str($telemed_modified_time['location_telemed_modified_hours_day'])).'</dt> ' : '';
 						                        $telemed_modified_text .= '<dd>';
 
 						                        if ($telemed_modified_time['location_telemed_modified_hours_closed']) {
@@ -1693,7 +1693,7 @@ while (have_posts()) {
 						                            $telemed_modified_text .= ($telemed_modified_time['location_telemed_modified_hours_open'] && $telemed_modified_time['location_telemed_modified_hours_open'] !== '00:00:00') ? ap_time_span(strtotime($telemed_modified_time['location_telemed_modified_hours_open']), strtotime($telemed_modified_time['location_telemed_modified_hours_close'])) : '';
 						                        }
 						                        if ($telemed_modified_time['location_telemed_modified_hours_comment']) {
-						                            $telemed_modified_text .= ' <br /><span class="subtitle">'.$telemed_modified_time['location_telemed_modified_hours_comment'].'</span>';
+						                            $telemed_modified_text .= ' <br /><span class="subtitle">'.esc_html(uamswp_fad_str($telemed_modified_time['location_telemed_modified_hours_comment'])).'</span>';
 						                        }
 						                        $telemed_modified_text .= '</dd>';
 						                        $telemed_modified_day = $telemed_modified_time['location_telemed_modified_hours_day']; // Reset the day
@@ -1706,7 +1706,7 @@ while (have_posts()) {
 						        }
 
 						        if ($telemed_modified_text !== '') {
-						            echo '<h3>Modified Hours</h3>'.$telemed_modified_text;
+						            echo '<h3>Modified Hours</h3>'.$telemed_modified_text; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part is escaped where the text is built above.
 						        }
 
 						    } // End Modified Hours
@@ -1727,7 +1727,7 @@ while (have_posts()) {
 						                $telemed_hours_text = '';
 						                $telemed_day = null; // Previous Day
 						                foreach ($telemed_hours as $telemed_hour) {
-						                    $telemed_hours_text .= $telemed_day !== $telemed_hour['day'] ? '<dt>'.$telemed_hour['day'].'</dt> ' : '';
+						                    $telemed_hours_text .= $telemed_day !== $telemed_hour['day'] ? '<dt>'.esc_html(uamswp_fad_str($telemed_hour['day'])).'</dt> ' : '';
 						                    $telemed_hours_text .= '<dd>';
 
 						                    if ($telemed_hour['closed']) {
@@ -1736,12 +1736,12 @@ while (have_posts()) {
 						                        $telemed_hours_text .= ($telemed_hour['open'] && $telemed_hour['open'] !== '00:00:00') ? ap_time_span(strtotime($telemed_hour['open']), strtotime($telemed_hour['close'])) : '';
 						                    }
 						                    if ($telemed_hour['comment']) {
-						                        $telemed_hours_text .= ' <br /><span class="subtitle">'.$telemed_hour['comment'].'</span>';
+						                        $telemed_hours_text .= ' <br /><span class="subtitle">'.esc_html(uamswp_fad_str($telemed_hour['comment'])).'</span>';
 						                    }
 						                    $telemed_hours_text .= '</dd>';
 						                    $telemed_day = $telemed_hour['day']; // Reset the day
 						                }
-						                echo $telemed_hours_text;
+						                echo $telemed_hours_text; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part is escaped where the text is built above.
 						                echo '</dl>';
 						            }
 						        }
@@ -1776,13 +1776,13 @@ while (have_posts()) {
 					<div class="col-12">
 						<div class="inner-container">
 							<div class="cta-heading">
-								<h2><?php echo $portal_name; ?></h2>
+								<h2><?php echo esc_html(uamswp_fad_str($portal_name)); ?></h2>
 							</div>
 							<?php if ($portal_content || $portal_link) { ?>
 							<div class="cta-body">
 								<?php if ($portal_content) { ?>
 								<div class="text-container">
-									<?php echo $portal_content; ?>
+									<?php echo uamswp_fad_rich_text($portal_content); ?>
 								</div>
 								<?php }
 								if ($portal_link) { ?>
@@ -1808,7 +1808,7 @@ while (have_posts()) {
 			<div class="container-fluid">
 				<div class="row">
 					<div class="col-12">
-						<h2 class="module-title"><span class="title">Providers at <?php echo $page_title_phrase; ?></span></h2>
+						<h2 class="module-title"><span class="title">Providers at <?php echo esc_html($page_title_phrase); ?></span></h2>
 						<?php echo do_shortcode('[uamswp_provider_title_ajax_filter providers="'.implode(',', $provider_ids).'"]'); ?>
 						<div class="card-list-container">
 							<div class="card-list card-list-doctors">
@@ -1821,7 +1821,7 @@ while (have_posts()) {
             include UAMS_FAD_PATH.'/templates/loops/physician-card.php';
             $title_list[] = get_field('physician_title', $id);
         }
-        echo '<data id="provider_ids" data-postids="'.implode(',', $provider_ids).'," data-titles="'.implode(',', array_unique($title_list)).',"></data>';
+        echo '<data id="provider_ids" data-postids="'.esc_attr(implode(',', uamswp_fad_ids($provider_ids))).'," data-titles="'.esc_attr(implode(',', array_unique($title_list))).',"></data>';
         wp_reset_postdata();
         ?>
 							</div>
@@ -1847,8 +1847,8 @@ while (have_posts()) {
         foreach ($conditions_cpt_query->posts as $condition) {
             $condition_schema .= '{
 			"@type": "MedicalSpecialty",
-			"name": "'.$condition->post_title.'",
-			"url":"'.get_the_permalink($condition->ID).'"
+			"name": "'.uamswp_fad_schema_text($condition->post_title).'",
+			"url":"'.uamswp_fad_schema_text(get_the_permalink($condition->ID)).'"
 			},';
         } // endforeach
     } // endif
@@ -1864,8 +1864,8 @@ while (have_posts()) {
         foreach ($treatments_cpt_query->posts as $treatment) {
             $treatment_schema .= '{
 			"@type": "MedicalSpecialty",
-			"name": "'.$treatment->post_title.'",
-			"url":"'.get_the_permalink($treatment->ID).'"
+			"name": "'.uamswp_fad_schema_text($treatment->post_title).'",
+			"url":"'.uamswp_fad_schema_text(get_the_permalink($treatment->ID)).'"
 			},';
         } // endforeach
     } // endif
@@ -1877,7 +1877,7 @@ while (have_posts()) {
 			<div class="container-fluid">
 				<div class="row">
 					<div class="col-12">
-						<h2 class="module-title"><span class="title">Areas of Expertise Represented at <?php echo $page_title_phrase; ?></span></h2>
+						<h2 class="module-title"><span class="title">Areas of Expertise Represented at <?php echo esc_html($page_title_phrase); ?></span></h2>
 						<div class="card-list-container">
 							<div class="card-list card-list-expertise">
 							<?php
@@ -1903,7 +1903,7 @@ while (have_posts()) {
 			<div class="container-fluid">
 				<div class="row">
 					<div class="col-12">
-						<h2 class="module-title" id="sub-location-title"><span class="title">Additional Clinics Within <?php echo $page_title_phrase; ?></span></h2>
+						<h2 class="module-title" id="sub-location-title"><span class="title">Additional Clinics Within <?php echo esc_html($page_title_phrase); ?></span></h2>
 						<div class="card-list-container">
 							<div class="card-list">
 								<?php
@@ -1948,15 +1948,15 @@ if (! function_exists('uams_physician_schema')) { ?>
 {
   "@context": "https://schema.org",
   "@type": "MedicalClinic",
-  "name": "<?php echo $page_title; ?>",
-  "url": "<?php echo get_permalink(); ?>",
-  "image": "<?php echo $locationphoto; ?>",
-  <?php echo $condition_schema !== '' || $treatment_schema !== '' ? '"medicalSpecialty": ['.$condition_schema.$treatment_schema.'"" ],' : ''; ?>
-  <?php echo $location_schema; ?>
-  <?php echo $modified_hours_schema; ?>
-  <?php echo $hoursvary ? '' : $hours_schema; ?>
-  <?php echo $phone_schema; ?>
-  "logo": "<?php echo get_stylesheet_directory_uri().'/assets/svg/uams-logo_health_horizontal_dark_386x50.png'; ?>"
+  "name": "<?php echo uamswp_fad_schema_text($page_title); ?>",
+  "url": "<?php echo uamswp_fad_schema_text(get_permalink()); ?>",
+  "image": "<?php echo uamswp_fad_schema_text($locationphoto); ?>",
+  <?php echo $condition_schema !== '' || $treatment_schema !== '' ? '"medicalSpecialty": ['.$condition_schema.$treatment_schema.'"" ],' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built above.?>
+  <?php echo $location_schema; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built above.?>
+  <?php echo $modified_hours_schema; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built above.?>
+  <?php echo $hoursvary ? '' : $hours_schema; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built above.?>
+  <?php echo $phone_schema; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value in it is encoded with uamswp_fad_schema_text() where the schema is built above.?>
+  "logo": "<?php echo uamswp_fad_schema_text(get_stylesheet_directory_uri().'/assets/svg/uams-logo_health_horizontal_dark_386x50.png'); ?>"
 }
 </script>
 

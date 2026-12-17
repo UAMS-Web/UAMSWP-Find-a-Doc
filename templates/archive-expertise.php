@@ -15,9 +15,9 @@ $expertise_text = get_field('expertise_archive_intro_text', 'option');
     <main id="genesis-content">
         <section class="archive-description">
             <header class="entry-header">
-                <h1 class="entry-title" itemprop="headline"><?php echo $expertise_title; ?></h1>
+                <h1 class="entry-title" itemprop="headline"><?php echo esc_html(uamswp_fad_str($expertise_title)); ?></h1>
             </header>
-            <?php echo $expertise_text ? '<div class="entry-content clearfix" itemprop="text">'.$expertise_text.'</div>' : ''; ?>
+            <?php echo $expertise_text ? '<div class="entry-content clearfix" itemprop="text">'.uamswp_fad_rich_text($expertise_text).'</div>' : ''; ?>
         </section>
         <section class="uams-module" id="expertise">
             <div class="container-fluid">
@@ -26,13 +26,13 @@ $expertise_text = get_field('expertise_archive_intro_text', 'option');
                         <h2 class="module-title sr-only">List of Areas of Expertise</h2>
                         <div class="card-list-container">
                             <div class="card-list card-list-expertise">
-                                <?php echo uamswp_fad_str(facetwp_display('template', 'expertise')); ?>
+                                <?php echo uamswp_fad_facetwp_display('template', 'expertise'); ?>
                                 <?php // get_template_part( 'templates/physician-loop' );?>
                             </div>
                         </div>
                         <div class="row list-pagination">
                             <div class="col">
-                                <?php echo uamswp_fad_str(facetwp_display('pager')); ?>
+                                <?php echo uamswp_fad_facetwp_display('pager'); ?>
                             </div>
                         </div>
                     </div>

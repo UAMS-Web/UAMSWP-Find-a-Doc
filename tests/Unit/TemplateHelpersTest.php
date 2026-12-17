@@ -249,3 +249,52 @@ test('each listing template shows its images with a function named for the templ
     expect(substr_count($source, "add_action('genesis_loop', '".$function."');"))->toBe(1)
         ->and(preg_match('/^function '.$function.'\(\): void/m', $source))->toBe(1);
 })->with(['doximity-list', 'mychart-list-provider', 'provider-image']);
+
+test('the A to Z links escape the address and the noun they print', function (): void {
+    $html = uamswp_fad_archive_alpha_links('https://example.test/c/?a=1&b="2"', 'b', 'items <b>here</b>');
+
+    expect($html)->toContain('href="https://example.test/c/?a=1&#038;b=2"')
+        ->toContain('href="https://example.test/c/?a=1&#038;b=2?alpha=0"')
+        ->toContain('aria-label="Show only the items &lt;b&gt;here&lt;/b&gt; that begin with the letter B"')
+        ->not->toContain('<b>');
+});
+
+test('the page links escape the addresses and the label they print', function (): void {
+    $html = uamswp_fad_archive_page_links('https://example.test/c/"x"/', 1, 2, '?alpha=b&z=1', 'List <i>pages</i>');
+
+    expect($html)->toContain('<nav aria-label="List &lt;i&gt;pages&lt;/i&gt;">')
+        ->toContain('href="https://example.test/c/x/page/2/?alpha=b&#038;z=1"')
+        ->not->toContain('<i>');
+});
+
+test('the FacetWP markup is returned as FacetWP built it, with or without a name', function (): void {
+    when('facetwp_display')->alias(static fn (string ...$args): string => '<div class="facetwp">'.implode(':', $args).'</div>');
+
+    expect(uamswp_fad_facetwp_display('pager'))->toBe('<div class="facetwp">pager</div>')
+        ->and(uamswp_fad_facetwp_display('facet', 'alpha'))->toBe('<div class="facetwp">facet:alpha</div>');
+
+    when('facetwp_display')->justReturn();
+
+    expect(uamswp_fad_facetwp_display('counts'))->toBe('');
+});
+
+test('a schema value is JSON-encoded without its quotes, so it cannot close the script', function (mixed $value, string $expected): void {
+    when('wp_json_encode')->alias(static fn (mixed $data, int $flags): string|false => json_encode($data, $flags));
+
+    expect(uamswp_fad_schema_text($value))->toBe($expected);
+})->with([
+    'ordinary text' => ['Little Rock Clinic', 'Little Rock Clinic'],
+    'an address' => ['https://example.test/a/b/', 'https://example.test/a/b/'],
+    'a letter with an accent' => ["Caf\u{E9}", "Caf\u{E9}"],
+    'quotes and a backslash' => ['A "B" \\ C', 'A \\"B\\" \\\\ C'],
+    'a closing script tag' => ['</script>', '\\u003C/script\\u003E'],
+    'an ampersand' => ['A & B', 'A \\u0026 B'],
+    'a number' => [12, '12'],
+    'not a scalar' => [['a'], ''],
+]);
+
+test('a schema value that cannot be encoded is empty', function (): void {
+    when('wp_json_encode')->justReturn(false);
+
+    expect(uamswp_fad_schema_text('x'))->toBe('');
+});

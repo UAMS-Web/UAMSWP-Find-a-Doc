@@ -55,7 +55,7 @@ if ($show_academic_section) { ?>
                         <?php } // endif
     if ($academic_bio) { ?>
                             <h3 class="sr-only">Academic Biography</h3>
-                            <?php echo $academic_bio; ?>
+                            <?php echo uamswp_fad_rich_text($academic_bio); ?>
                         <?php } // endif?>
                         <?php if ($physician_academic_split) { ?>
                             </div>
@@ -73,8 +73,8 @@ if ($show_academic_section) { ?>
                                             $department_name = uamswp_fad_term_name(get_sub_field('department'), 'academic_department');
                                         $academic_admin_title_name = uamswp_fad_term_name(get_sub_field('academic_admin_title_tax'), 'academic_admin_title');
                                         ?>
-                                        <dt><?php echo $department_name; ?></dt>
-                                        <dd><?php echo $academic_admin_title_name; ?></dd>
+                                        <dt><?php echo esc_html(uamswp_fad_str($department_name)); ?></dt>
+                                        <dd><?php echo esc_html(uamswp_fad_str($academic_admin_title_name)); ?></dd>
                                     <?php } ?>
                                     </dl>
                             <?php } ?>
@@ -95,8 +95,8 @@ if ($show_academic_section) { ?>
                                             $academic_title = get_sub_field('academic_title');
                                         }
                                         ?>
-                                        <dt><?php echo $department_name; ?></dt>
-                                        <dd><?php echo $academic_title; ?></dd>
+                                        <dt><?php echo esc_html(uamswp_fad_str($department_name)); ?></dt>
+                                        <dd><?php echo esc_html(uamswp_fad_str($academic_title)); ?></dd>
                                     <?php } ?>
                                     </dl>
                             <?php } ?>
@@ -104,8 +104,8 @@ if ($show_academic_section) { ?>
                                 if ($resident) { ?>
                                     <h3 class="h4">Residency Program</h3>
                                     <dl>
-                                        <dt><?php echo $resident_academic_department_name; ?></dt>
-                                        <dd><?php echo $resident_academic_name; ?></dd>
+                                        <dt><?php echo esc_html(uamswp_fad_str($resident_academic_department_name)); ?></dt>
+                                        <dd><?php echo esc_html(uamswp_fad_str($resident_academic_name)); ?></dd>
                                     </dl>
                             <?php } ?>
                             <?php
@@ -117,8 +117,8 @@ if ($show_academic_section) { ?>
                                         $school_name = uamswp_fad_term_name(get_sub_field('school'), 'school');
                                         $education_type = uamswp_fad_term_name(get_sub_field('education_type'), 'educationtype');
                                         ?>
-                                        <dt><?php echo $education_type; ?></dt>
-                                        <dd><?php echo $school_name; ?><?php echo get_sub_field('description') ? '<br /><span class="subtitle">'.uamswp_fad_str(get_sub_field('description')).'</span>' : ''; ?></dd>
+                                        <dt><?php echo esc_html(uamswp_fad_str($education_type)); ?></dt>
+                                        <dd><?php echo esc_html(uamswp_fad_str($school_name)); ?><?php echo get_sub_field('description') ? '<br /><span class="subtitle">'.esc_html(uamswp_fad_str(get_sub_field('description'))).'</span>' : ''; ?></dd>
                                     <?php } ?>
                                     </dl>
                             <?php }
@@ -128,7 +128,7 @@ if ($show_academic_section) { ?>
                             <ul>
                             <?php foreach ($boards as $board) {
                                 $board_name = uamswp_fad_term_name($board, 'board'); ?>
-                                <li><?php echo $board_name; ?></li>
+                                <li><?php echo esc_html(uamswp_fad_str($board_name)); ?></li>
                                 <?php // };?>
                             <?php } ?>
                             </ul>
@@ -139,7 +139,7 @@ if ($show_academic_section) { ?>
                             <ul>
                             <?php foreach ($associations as $association) {
                                 $association_name = uamswp_fad_term_name($association, 'association'); ?>
-                                <li><?php echo $association_name; ?></li>
+                                <li><?php echo esc_html(uamswp_fad_str($association_name)); ?></li>
                                 <?php // };?>
                             <?php } ?>
                             </ul>
