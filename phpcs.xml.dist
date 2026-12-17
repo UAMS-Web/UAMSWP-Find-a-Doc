@@ -71,13 +71,6 @@
     <rule ref="WordPress.DB.PreparedSQL"/>
     <rule ref="WordPress.DB.PreparedSQLPlaceholders"/>
 
-    <!-- Findings the plugin already had when the sniffs were turned on (#1630): 944 in 54 files, of which the WordPress.DB ones are cleared. Each rule below
-         keeps one sniff out of the files that already carry it, so a new file gets every sniff and a listed file
-         keeps the gap for that sniff alone. Clearing the list is tracked in #1650. -->
-    <!-- Output printed without late escaping: ACF values and WordPress functions are echoed as they are. Clearing each file is tracked in #1650. -->
-    <rule ref="WordPress.Security.EscapeOutput.OutputNotEscaped">
-    </rule>
-
     <!-- Optional: capability checks name real capabilities. Keep when the
          repository already runs it; list its custom capabilities here, as
          uamswp-mcp does. -->
