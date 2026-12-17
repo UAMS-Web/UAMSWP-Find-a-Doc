@@ -34,7 +34,7 @@ test('every profile value the parts use is one the profile declares, and the pro
     sort($declared);
     $used = provider_profile_used_names();
 
-    expect($used)->toHaveCount(92)
+    expect($used)->toHaveCount(95)
         ->and(array_values(array_diff($used, $declared)))->toBe([])
         ->and(array_values(array_diff($declared, $used)))->toBe([]);
 });
