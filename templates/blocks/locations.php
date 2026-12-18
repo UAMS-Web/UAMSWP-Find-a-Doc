@@ -91,11 +91,9 @@ $filter_region = get_field('block_fad_locations_filter_region');
 $filter_aoe = get_field('block_fad_locations_filter_aoe') ?: [];
 
 $post_ids = [];
+// An area of expertise filter limits the locations to the ones it links, so one that links none leaves none (#1735)
 if (! empty($filter_aoe)) {
-    $aoe_ids = uamswp_fad_relationship_meta_query('location', 'location_expertise', $filter_aoe);
-}
-if (! empty($aoe_ids)) {
-    $post_ids = $aoe_ids;
+    $post_ids = uamswp_fad_relationship_meta_query('location', 'location_expertise', $filter_aoe);
 }
 
 $tax_query = [];
@@ -116,7 +114,10 @@ if (! empty($filter_region)) {
 }
 
 if ($filter_type || $filter_region || $filter_aoe || $filter_ids) {
-    if ($filter_type || $filter_region || $filter_aoe) {
+    // WP_Query reads an empty post__in as no limit, so an expertise filter that leaves no locations runs no query
+    if ($filter_aoe && $post_ids === []) {
+        $post_ids = $filter_ids;
+    } elseif ($filter_type || $filter_region || $filter_aoe) {
         // Build Query to get Ids from filters
         $args = ([
             'post_type' => 'location',
@@ -143,9 +144,9 @@ if ($filter_type || $filter_region || $filter_aoe || $filter_ids) {
         'post_status' => 'publish',
         'post__in' => $post_ids,
     ]);
-    $location_query = new WP_Query($args);
+    $location_query = $post_ids === [] ? null : new WP_Query($args);
 
-    if ($location_query->have_posts()) { ?>
+    if ($location_query instanceof WP_Query && $location_query->have_posts()) { ?>
         <section class="uams-module location-list alignfull <?php echo esc_attr(uamswp_fad_str($background_color) ?: 'bg-auto'); ?>" id="<?php echo esc_attr($id); ?>">
             <div class="container-fluid">
                 <div class="row">

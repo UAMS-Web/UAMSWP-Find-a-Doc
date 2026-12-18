@@ -332,6 +332,40 @@ test('the providers block builds no id list from an empty location or expertise 
     expect(WP_Query::$queries[0]['post__in'])->toBe([]);
 });
 
+test('the providers block prints nothing and runs no query when its location filter links no provider', function (): void {
+    // An unpublished location links no providers; an empty post__in would ask WP_Query for every provider (#1735).
+    $output = providers_block(['block_fad_providers_filter_location' => [3], 'block_fad_providers_filter_region' => [7]], [[41, 42, 43], [41, 42, 43]], ['block' => ['id' => 'abc']]);
+
+    expect($output)->toBe('')
+        ->and(WP_Query::$queries)->toBe([]);
+});
+
+test('the providers block shows no expertise match when its location filter links no provider', function (): void {
+    $output = providers_block([
+        'block_fad_providers_filter_location' => [3],
+        'block_fad_providers_filter_aoe' => [4],
+        '__table:physician_expertise' => [42],
+    ], [[42], [42]], ['block' => ['id' => 'abc']]);
+
+    expect($output)->toBe('')
+        ->and(WP_Query::$queries)->toBe([]);
+});
+
+test('the providers block keeps its specific ids when its location filter links no provider', function (): void {
+    $output = providers_block(['block_fad_providers_filter_ids' => [41], 'block_fad_providers_filter_location' => [3]], [[41]], ['block' => ['id' => 'abc']]);
+
+    expect(WP_Query::$queries)->toHaveCount(1)
+        ->and(WP_Query::$queries[0]['post__in'])->toBe([41])
+        ->and(substr_count($output, '<div class="card">'))->toBe(1);
+});
+
+test('the providers block runs no main query when its filters find no provider', function (): void {
+    $output = providers_block(['block_fad_providers_filter_region' => [7]], [[], [41, 42, 43]], ['block' => ['id' => 'abc']]);
+
+    expect($output)->toBe('')
+        ->and(WP_Query::$queries)->toHaveCount(1);
+});
+
 test('the providers block ends with a link button when it has one', function (): void {
     $fields = [
         'block_fad_providers_filter_ids' => [41],
