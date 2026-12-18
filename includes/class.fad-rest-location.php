@@ -697,6 +697,18 @@ function get_location_meta($object)
 
     $data['location_directions_link'] = is_array($map) ? '<a class="btn btn-outline-primary" href="https://www.google.com/maps/dir/Current+Location/'.uamswp_fad_str($map['lat']).','.uamswp_fad_str($map['lng']).'" target="_blank" aria-label="Get Directions to '.get_the_title(uamswp_fad_int($postId)).'">Get Directions</a>' : '';
 
+    // A mobile unit's street address, pin and directions are left out (#1725); its parking stays.
+
+    if (uamswp_fad_location_hides_address(uamswp_fad_int($postId))) {
+
+        foreach (['location_address_1', 'location_address_2', 'location_building', 'location_building_floor', 'location_suite', 'location_city', 'location_state', 'location_zip', 'location_lat', 'location_lng', 'location_directions_link'] as $key) {
+
+            $data[$key] = '';
+
+        }
+
+    }
+
     return $data;
 
 }

@@ -24,6 +24,9 @@ $featured_image = '';
 $card_id = uamswp_fad_int($id);
 $location_source_ids = uamswp_fad_location_source_ids($card_id);
 
+// A mobile unit's street address and Get Directions are left out (#1725). A name of its own, because cards render inside templates that keep their own flag.
+$card_hides_address = uamswp_fad_location_hides_address($card_id);
+
 // $child_location_list indicates whether this is a list of child locations within this location
 // Check if $child_location_list is set. Otherwise create the variable and set its value to false.
 $child_location_list ??= false;
@@ -256,10 +259,12 @@ if ($location_closing_display || $location_modified_hours_display) {
             </div>
         <?php } // endif?>
         <?php $map = uamswp_fad_assoc(get_field('location_map', $location_source_ids['map'])); ?>
+        <?php if (! $card_hides_address) { ?>
         <p class="card-text"><?php echo esc_html(uamswp_fad_str($location_address_1)); ?><br/>
             <?php echo $location_address_2 ? $location_address_2.'<br/>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part of the address is escaped where it is read above.?>
             <?php echo esc_html(uamswp_fad_str($location_city).', '.uamswp_fad_str($location_state).' '.uamswp_fad_str($location_zip)); ?>
         </p>
+        <?php } // endif $card_hides_address?>
         <?php
         // Phone values
         $phone_output_id = $id;
@@ -270,7 +275,7 @@ include UAMS_FAD_PATH.'/templates/blocks/locations-phone.php';
     <div class="btn-container">
         <div class="inner-container">
             <a href="<?php echo esc_url(uamswp_fad_str(get_permalink($card_id))); ?>" class="btn btn-primary" aria-label="View location page for <?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>" data-categorytitle="View Location" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>">View Location</a>
-            <?php if ($map !== []) { ?>
+            <?php if (! $card_hides_address && $map !== []) { ?>
             <a class="btn btn-outline-primary" href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($map['lat'] ?? null)); ?>,<?php echo esc_attr(uamswp_fad_str($map['lng'] ?? null)); ?>" target="_blank" aria-label="Get Directions to <?php echo esc_attr(uamswp_fad_str($location_title)); ?>" data-categorytitle="Get Directions" data-itemtitle="<?php echo esc_attr(uamswp_fad_str($location_title_attr)); ?>">Get Directions</a>
             <?php } ?>
         </div>

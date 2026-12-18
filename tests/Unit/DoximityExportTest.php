@@ -254,12 +254,13 @@ test('a provider who does not qualify adds no row', function (string $case): voi
         'no affiliation' => $fields['physician_affiliation|'.$provider] = [],
         'no location' => $fields['physician_locations|'.$provider] = [],
         'only a draft location' => $statuses[$fields['physician_locations|'.$provider][0]] = 'draft',
+        'only a mobile unit location' => [$fields['location_type|'.$fields['physician_locations|'.$provider][0]] = [977], $terms['location_type:977'] = 'Mobile Unit'],
     };
 
     expect(doximity_run([$provider], $fields, $objects, $terms, $statuses))->toBe([DOXIMITY_HEAD]);
 })->with([
     'no NPI', 'an NPI of zero', 'an NPI of 00, which compares equal to zero', 'no degree', 'a degree that is not one of them', 'a PA, then an M.D.',
-    'a degree that is not a term', 'no affiliation', 'no location', 'only a draft location',
+    'a degree that is not a term', 'no affiliation', 'no location', 'only a draft location', 'only a mobile unit location',
 ]);
 
 test('a provider who does not qualify, between two who do, adds no row and leaves the next row its own', function (): void {
@@ -339,6 +340,23 @@ test('the address comes from the first published location, after any that are no
     $row = doximity_run([$provider], $fields, $objects, $terms, [$draft => 'draft'])[1];
 
     expect([$row[6], $row[8]])->toBe(['4301 W. Markham St.', 'Little Rock']);
+});
+
+test('the address comes from the first published location that is not a mobile unit', function (): void {
+    // A mobile unit is not an office, so its address is never written (#1725).
+    [$provider, $fields, $objects, $terms] = doximity_provider();
+    $fixed = $fields['physician_locations|'.$provider][0];
+    $unit = gmb_next_id();
+    $fields['physician_locations|'.$provider] = [$unit, $fixed];
+    $fields['location_address_1|'.$unit] = 'Unit Base';
+    $fields['location_city|'.$unit] = 'Conway';
+    $fields['location_type|'.$unit] = [977];
+    $objects['location_building_floor|'.$unit] = ['value' => '0', 'choices' => []];
+    $mobile = $terms + ['location_type:977' => 'Mobile Unit'];
+    $clinic = $terms + ['location_type:977' => 'Clinic'];
+
+    expect(array_slice(doximity_run([$provider], $fields, $objects, $mobile)[1], 6, 3))->toBe(['4301 W. Markham St.', '', 'Little Rock'])
+        ->and(doximity_run([$provider], $fields, $objects, $clinic)[1][6])->toBe('Unit Base');
 });
 
 test('the second address line joins the building, the floor and the suite', function (array $location_fields, array $floor, array $extra_terms, string $address_2): void {

@@ -575,3 +575,53 @@ function uamswp_fad_location_source_ids($post_id = 0)
     return $ids;
 
 }
+
+/**
+ * The slug of the location type that marks a mobile unit (#1725).
+ */
+const UAMSWP_FAD_MOBILE_UNIT_TYPE = 'mobile-unit';
+
+/**
+ * Whether a location's street address and map pin are left out wherever they would show.
+ *
+ * True when the location, or the location that supplies its street address, carries the
+ * `mobile-unit` location type: a unit that travels has no address to send a patient to. The
+ * stored address, pin and region stay as they are; only what is shown changes (#1725).
+ *
+ * @param  int  $post_id  The location; 0 means the current post.
+ */
+function uamswp_fad_location_hides_address(int $post_id): bool
+{
+    $ids = uamswp_fad_location_source_ids($post_id);
+
+    foreach (array_unique([uamswp_fad_int($ids['self']), uamswp_fad_int($ids['street'])]) as $id) {
+
+        if ($id && uamswp_fad_location_is_mobile_unit($id)) {
+            return true;
+        }
+
+    }
+
+    return false;
+}
+
+/**
+ * Whether one location carries the `mobile-unit` location type itself.
+ *
+ * @param  int  $post_id  The location.
+ */
+function uamswp_fad_location_is_mobile_unit(int $post_id): bool
+{
+    foreach (uamswp_fad_arr(get_field('location_type', $post_id)) as $type) {
+
+        $term = get_term(uamswp_fad_int($type), 'location_type');
+
+        // A missing term reads as false and an error carries no slug, so neither matches
+        if (isset($term->slug) && $term->slug === UAMSWP_FAD_MOBILE_UNIT_TYPE) {
+            return true;
+        }
+
+    }
+
+    return false;
+}

@@ -157,7 +157,9 @@ function uamswp_test_main_loop(array $ids): void
 {
     $position = new stdClass;
     $position->index = 0;
-    $position->current = 0;
+    // On a singular request WordPress sets the global post to the queried post before the loop, so get_the_ID()
+    // already answers with it there; a template that reads it before the loop gets the right post (#1725).
+    $position->current = $ids[0] ?? 0;
     $position->checks = 0;
 
     // A loop whose the_post() call is gone would never advance; cap the checks so a mutant of it ends and fails a test.

@@ -128,9 +128,10 @@ function doximity_csv_export(): false
             $locations = get_field('physician_locations', $post_id);
             $location_valid = false;
             foreach (uamswp_fad_arr($locations) as $location) {
+                // A mobile unit is not an office: its location writes no row and is never the address of one (#1725).
                 // get_post_status() returns a string or false, so a loose and a strict comparison agree.
                 // @pest-mutate-ignore: EqualToIdentical
-                if (get_post_status(uamswp_fad_int($location)) == 'publish') {
+                if (get_post_status(uamswp_fad_int($location)) == 'publish' && ! uamswp_fad_location_hides_address(uamswp_fad_int($location))) {
                     $location_valid = true;
 
                 }
@@ -218,9 +219,10 @@ function doximity_csv_export(): false
                 if ($locations) {
                     foreach (uamswp_fad_arr($locations) as $location) {
                         if ($l < 2) {
+                            // A mobile unit is not an office: its location writes no row and is never the address of one (#1725).
                             // get_post_status() returns a string or false, so a loose and a strict comparison agree.
                             // @pest-mutate-ignore: EqualToIdentical
-                            if (get_post_status(uamswp_fad_int($location)) == 'publish') {
+                            if (get_post_status(uamswp_fad_int($location)) == 'publish' && ! uamswp_fad_location_hides_address(uamswp_fad_int($location))) {
                                 $primary_appointment_address_1 = get_field('location_address_1', $location); // Get the street address
 
                                 // Construct the value for Address 2

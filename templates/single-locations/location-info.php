@@ -16,6 +16,7 @@
  * @var string $location_reopen_date
  * @var bool $location_reopen_date_past
  * @var string|false|null $location_reopen_known
+ * @var bool $location_hides_address
  * @var array<mixed> $location_source_ids
  * @var string $page_title
  * @var ''|WP_Post|null $parent_location
@@ -426,13 +427,15 @@ if ($jump_link_count >= $jump_link_count_min) {
 							<?php } ?>
 						</div>
 					<?php } // endif?>
+					<?php if (! $location_hides_address) { ?>
 					<h2 class="sr-only">Address</h2>
 					<p><?php echo esc_html(uamswp_fad_str($location_address_1)); ?><br/>
 					<?php echo $location_address_2 ? $location_address_2.'<br/>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part of the address is escaped where it is read above.?>
 					<?php echo esc_html(uamswp_fad_str($location_city)); ?>, <?php echo esc_html(uamswp_fad_str($location_state)); ?> <?php echo esc_html(uamswp_fad_str($location_zip)); ?></p>
+					<?php } // endif $location_hides_address?>
 						<div class="btn-container">
 							<div class="inner-container">
-								<?php if (isset($map['lat'], $map['lng'])) { ?>
+								<?php if (! $location_hides_address && isset($map['lat'], $map['lng'])) { ?>
 								<a class="btn btn-primary" href="https://www.google.com/maps/dir/Current+Location/<?php echo esc_attr(uamswp_fad_str($map['lat'])); ?>,<?php echo esc_attr(uamswp_fad_str($map['lng'])); ?>" target="_blank" aria-label="Get directions to <?php echo esc_attr($page_title_phrase); ?>" data-typetitle="Get directions to the clinic">Get Directions</a>
 								<?php } // endif $map?>
 								<?php if ($show_parking_section) { ?>
@@ -444,8 +447,8 @@ if ($jump_link_count >= $jump_link_count_min) {
 						<?php if ($location_web_name && $location_url) { ?>
 							<p><a class="btn btn-secondary" href="<?php echo esc_url($location_url['url']); ?>" target="_blank" data-categorytitle="External Link"><?php echo esc_html($location_web_name); ?> <span class="far fa-external-link-alt"></span></span></a></p>
 					<?php }
-						// Schema data
-$location_schema = '"address": {
+						// Schema data: no address for a mobile unit (#1725)
+$location_schema = $location_hides_address ? '' : '"address": {
 						"@type": "PostalAddress",
 						"streetAddress": "'.uamswp_fad_schema_text($location_address_1).' '.uamswp_fad_schema_text($location_address_2_schema).'",
 						"addressLocality": "'.uamswp_fad_schema_text($location_city).'",

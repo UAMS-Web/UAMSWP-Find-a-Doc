@@ -17,6 +17,8 @@ use UamswpFindADoc\Tests\Support\UnitTestCase;
 use function Brain\Monkey\Filters\expectApplied;
 use function Brain\Monkey\Functions\when;
 
+require_once __DIR__.'/../Support/functions-file.php';
+
 final class SpotlightCtaTest extends UnitTestCase
 {
     private const URL = 'https://example.test/provider/jane-doe/';
@@ -62,6 +64,9 @@ final class SpotlightCtaTest extends UnitTestCase
         when('esc_url')->returnArg();
         when('esc_attr')->alias(fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES));
         when('esc_html')->alias(fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES));
+        // Load the real definition first: a stub of a function that does not exist yet declares it, and a later test in
+        // the same process that loads the functions file then fails to redeclare it.
+        uamswp_test_functions_file();
         when('uamswp_attr_conversion')->returnArg();
         when('sanitize_title_with_dashes')->alias(fn ($v) => strtolower(str_replace(' ', '-', (string) $v)));
         when('format_phone_dash')->alias(fn ($p) => preg_replace('/^(\d{3})(\d{3})(\d{4})$/', '$1-$2-$3', (string) $p));

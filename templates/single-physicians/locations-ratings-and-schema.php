@@ -35,8 +35,12 @@ declare(strict_types=1);
                                      * @var string|false|null $location_state
                                      * @var string|false|null $location_zip
                                      * @var string|false|null $location_phone
+                                     * @var bool $card_hides_address
                                      */
-                                    // Schema data
+                                    // Schema data: no address for a mobile unit (#1725)
+                                    if ($card_hides_address) {
+                                        continue;
+                                    }
                                     if ($l > 1) {
                                         $profile->location_schema .= ',';
                                     }

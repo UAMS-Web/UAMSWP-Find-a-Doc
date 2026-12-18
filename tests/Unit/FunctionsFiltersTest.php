@@ -1420,6 +1420,76 @@ final class FunctionsFiltersTest extends UnitTestCase
     }
 
     /**
+     * Stub the location types, as term ids per location, and count the reads of each.
+     *
+     * @param  array<string, mixed>  $fields  The source fields, keyed `<id>:<field>`.
+     * @param  array<int, list<int>>  $types  The location type term ids of each location.
+     * @param  array<int, \WP_Post>  $posts  The posts get_post() finds.
+     * @return \ArrayObject<int, int> The number of `location_type` reads, per location.
+     */
+    private function mobileUnitStubs(array $fields, array $types, array $posts = []): \ArrayObject
+    {
+        /** @var \ArrayObject<int, int> $reads */
+        $reads = new \ArrayObject;
+        when('get_the_ID')->justReturn(0);
+        when('get_post')->alias(static fn (int $id): ?\WP_Post => $posts[$id] ?? null);
+        when('get_field')->alias(static function (string $field, mixed $id = null) use ($fields, $types, $reads): mixed {
+            if ($field === 'location_type') {
+                $reads[(int) $id] = ($reads[(int) $id] ?? 0) + 1;
+
+                return $types[(int) $id] ?? false;
+            }
+
+            return $fields[$id.':'.$field] ?? false;
+        });
+        when('get_term')->alias(static fn (int $id): object|false => match ($id) {
+            77 => (object) ['slug' => 'mobile-unit'],
+            78 => (object) ['slug' => 'clinic'],
+            79 => new \WP_Error,
+            default => false,
+        });
+
+        return $reads;
+    }
+
+    public function test_a_top_level_mobile_unit_hides_its_address(): void
+    {
+        $this->mobileUnitStubs([], [9301 => [78, 77]]);
+
+        $this->assertTrue(\uamswp_fad_location_hides_address(9301));
+    }
+
+    public function test_a_top_level_location_that_supplies_its_own_street_has_its_types_read_once(): void
+    {
+        $reads = $this->mobileUnitStubs([], [9302 => [78]]);
+
+        $this->assertFalse(\uamswp_fad_location_hides_address(9302));
+        $this->assertSame([9302 => 1], $reads->getArrayCopy());
+    }
+
+    public function test_a_child_mobile_unit_hides_its_address_even_where_its_parent_supplies_the_street(): void
+    {
+        $this->mobileUnitStubs(['9311:location_parent' => true, '9311:location_parent_id' => 9310], [9311 => [77], 9310 => [78]], [9310 => $this->location(9310)]);
+
+        $this->assertTrue(\uamswp_fad_location_hides_address(9311));
+    }
+
+    public function test_a_child_whose_street_comes_from_a_mobile_unit_parent_hides_its_address(): void
+    {
+        $this->mobileUnitStubs(['9321:location_parent' => true, '9321:location_parent_id' => 9320], [9321 => [78], 9320 => [77]], [9320 => $this->location(9320)]);
+
+        $this->assertTrue(\uamswp_fad_location_hides_address(9321));
+    }
+
+    public function test_a_location_with_other_types_a_missing_term_or_an_error_shows_its_address(): void
+    {
+        $this->mobileUnitStubs(['9331:location_parent' => true, '9331:location_parent_id' => 9330], [9331 => [78, 80], 9330 => [79]], [9330 => $this->location(9330)]);
+
+        $this->assertFalse(\uamswp_fad_location_hides_address(9331));
+        $this->assertFalse(\uamswp_fad_location_is_mobile_unit(9330));
+    }
+
+    /**
      * Run a filter callback with a region in the query string and the cookie, and return the cookies it set.
      *
      * @param  string  $callback  The filter callback to run.

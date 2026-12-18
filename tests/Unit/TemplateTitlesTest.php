@@ -10,6 +10,7 @@ declare(strict_types=1);
 use function Brain\Monkey\Functions\when;
 
 require_once __DIR__.'/../Support/acf-functions.php';
+require_once __DIR__.'/../Support/functions-file.php';
 require_once __DIR__.'/../../includes/class.fad-template-helpers.php';
 require_once __DIR__.'/../../includes/class.fad-template-titles.php';
 require_once __DIR__.'/../../includes/class.fad-helper-functions.php';
@@ -32,6 +33,11 @@ function titles_test_profile(string $name, string $occupation = '', string $city
 
 beforeEach(function (): void {
     when('get_bloginfo')->justReturn('UAMS Health');
+    // The real mobile-unit check is loaded before it is stubbed, so the stub never declares it (#1725).
+    uamswp_test_functions_file();
+    $this->mobileUnit = false;
+    when('get_the_ID')->justReturn(41);
+    when('uamswp_fad_location_hides_address')->alias(fn (int $id): bool => $id === 41 && $this->mobileUnit);
 });
 
 afterEach(function (): void {
@@ -99,7 +105,26 @@ test('a provider title grows from the name through the clinical title, city and 
         ->and($title('Little Rock', 'Heart'))->toBe('Jo Smith | Cardiologist | Heart | Little Rock | UAMS Health')
         ->and($title('Little Rock', 'Heart and vascular medicine'))->toBe('Jo Smith | Cardiologist | Little Rock | UAMS Health')
         ->and($title('', 'Heart and vascular medicine'))->toBe('Jo Smith | Cardiologist | UAMS Health')
-        ->and($title('', '', str_repeat('t', 50)))->toBe('Jo Smith | UAMS Health');
+        ->and($title('', '', str_repeat('t', 50)))->toBe('Jo Smith | UAMS Health')
+        // No city (a mobile unit, #1725): the area of expertise needs one, so no empty segment is printed.
+        ->and($title('', 'Heart'))->toBe('Jo Smith | Cardiologist | UAMS Health');
+});
+
+test("a mobile unit's location title names no city, and a title without a city has no empty segment", function (): void {
+    $GLOBALS['page_title_attr'] = 'Mammovan';
+    $GLOBALS['location_city'] = 'Little Rock';
+
+    expect(uamswp_fad_title_single_locations('x'))->toBe('Mammovan | Little Rock | UAMS Health');
+
+    // A mobile unit has no city to name (#1725), whatever its stored city.
+    $this->mobileUnit = true;
+
+    expect(uamswp_fad_title_single_locations('x'))->toBe('Mammovan | UAMS Health');
+
+    $this->mobileUnit = false;
+    $GLOBALS['location_city'] = '';
+
+    expect(uamswp_fad_title_single_locations('x'))->toBe('Mammovan | UAMS Health');
 });
 
 test('a provider title keeps each longer form at exactly 60 characters and drops to the next form at 61', function (string $occupation, string $city, string $expertise, string $expected): void {

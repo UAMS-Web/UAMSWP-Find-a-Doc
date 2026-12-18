@@ -35,8 +35,8 @@ test('the title for attributes swaps quotes and entities', function (): void {
 test('a location with no parent is its own source of images', function (): void {
     $vars = single_location();
 
-    // The main loop has not started yet when the template reads the id, so it is 0.
-    expect($vars['post_id'])->toBe(0)
+    // WordPress answers get_the_ID() with the queried post before the loop starts, so the location is its own source.
+    expect($vars['post_id'])->toBe($vars['single_location_id'])
         ->and($vars['parent_location'])->toBe('')
         ->and($vars['parent_title_phrase'])->toBe('');
 });
@@ -68,7 +68,7 @@ test('a parent flag without a parent id leaves the location on its own', functio
     $vars = single_location(['location_parent' => true]);
 
     expect($vars['parent_location'])->toBe('')
-        ->and($vars['post_id'])->toBe(0);
+        ->and($vars['post_id'])->toBe($vars['single_location_id']);
 });
 
 test('the images are the wayfinding photo followed by the gallery', function (): void {
@@ -834,4 +834,46 @@ test('a floor without a label and a location without a floor have empty floor va
 
 test('the about section has an empty short title without text to show', function (): void {
     expect(single_location()['about_section_title_short'])->toBe('');
+});
+
+/**
+ * Render a location with its full address, its pin and a parking pin, whose one location type has the slug given.
+ *
+ * @return array<string, mixed>
+ */
+function single_location_of_type(string $slug): array
+{
+    return single_location([
+        'location_address_1' => '1 Main St', 'location_city' => 'Little Rock', 'location_state' => 'AR', 'location_zip' => '72205',
+        'location_map' => ['lat' => 34.75, 'lng' => -92.32],
+        'location_parking_map' => ['lat' => 34.76, 'lng' => -92.33],
+        'location_type' => [77],
+    ], ['terms' => [77 => 'Type'], 'slugs' => [77 => $slug]]);
+}
+
+test('a mobile unit page leaves out its address, pin, directions and structured address, and keeps its contact information and parking', function (): void {
+    // A mobile unit has no address to send a patient to (#1725).
+    $vars = single_location_of_type('mobile-unit');
+    $output = (string) $vars['single_location_output'];
+
+    expect($output)->not->toContain('1 Main St')
+        ->and($output)->not->toContain('Little Rock, AR')
+        ->and($output)->not->toContain('34.75,-92.32')
+        ->and($output)->not->toContain('Clinic (<a')
+        ->and($vars['location_schema'])->toBe('')
+        ->and($output)->toContain('<h2>Contact Information</h2>')
+        ->and($output)->toContain('Current+Location/34.76,-92.33')
+        ->and(preg_replace('/\s+/', ' ', $output))->toContain('"transparentwhite", \'1\', \'Parking<br/>');
+});
+
+test('a location of another type shows its address, pin, directions and structured address', function (): void {
+    $vars = single_location_of_type('clinic');
+    $output = (string) $vars['single_location_output'];
+
+    expect($output)->toContain('1 Main St<br/>')
+        ->and($output)->toContain('Little Rock, AR')
+        ->and($output)->toContain('Current+Location/34.75,-92.32')
+        ->and($output)->toContain('Clinic (<a')
+        ->and($vars['location_schema'])->toContain('"PostalAddress"')
+        ->and(preg_replace('/\s+/', ' ', $output))->toContain('"transparentwhite", \'2\', \'Parking<br/>');
 });
