@@ -97,6 +97,18 @@ function single_treatment_cta(array $values = []): array
 }
 
 // The lite YouTube plugin's function stays defined for the rest of the process once a test stubs it, so this runs first.
+// First in the file, so that where this file is the first in its process to render through the harness, the stale
+// value below is already a global when the harness reads its baseline (#1732).
+test('a providers query another template left behind is cleared before a treatment without providers renders', function (): void {
+    $GLOBALS['physicians_query'] = new WP_Query([]);
+    uamswp_test_promoted_globals('physicians_query');
+
+    $vars = single_treatment();
+
+    expect(isset($vars['physicians_query']))->toBeFalse()
+        ->and($vars['show_providers_section'])->toBeFalse();
+});
+
 test('a video is embedded when the lite YouTube plugin is not active', function (): void {
     if (function_exists('lyte_preparse')) {
         $this->markTestSkipped('An earlier test defined lyte_preparse() for the rest of the process.');
