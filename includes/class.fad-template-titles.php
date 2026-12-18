@@ -182,7 +182,7 @@ function uamswp_fad_title_single_locations($html): string
     $meta_title_chars_max = 60; // Set the maximum number of characters to be used in the <title /> value.
     $meta_title_base = $page_title_attr.' | '.get_bloginfo('name'); // Define the base <title /> value: "[location name] | [site name]"
     // A mobile unit has no city to name (#1725)
-    $city = uamswp_fad_location_hides_address((int) get_the_ID()) ? '' : uamswp_fad_str($location_city);
+    $city = uamswp_fad_location_hides_address(uamswp_fad_int(get_the_ID())) ? '' : uamswp_fad_str($location_city);
     $meta_title_enhanced_addition = ' | '.$city; // Define a string with the location's city that may be injected into the <title /> value
     $meta_title_enhanced = $page_title_attr.$meta_title_enhanced_addition.' | '.get_bloginfo('name'); // Define the enhanced <title /> value: "[location name] | [city] | [site name]"
     $meta_title_enhanced_chars = strlen($meta_title_enhanced); // Count the number of characters in the enhanced <title /> value

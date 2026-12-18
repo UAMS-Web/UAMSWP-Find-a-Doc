@@ -70,7 +70,7 @@ if ($parent_location) {
 $location_source_ids = uamswp_fad_location_source_ids((int) get_the_ID());
 
 // A mobile unit's street address and map pin are left out wherever they would show (#1725)
-$location_hides_address = uamswp_fad_location_hides_address((int) get_the_ID());
+$location_hides_address = uamswp_fad_location_hides_address(uamswp_fad_int(get_the_ID()));
 
 // Image values
 $override_parent_photo = get_field('location_image_override_parent');

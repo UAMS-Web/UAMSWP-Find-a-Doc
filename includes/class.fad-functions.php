@@ -588,9 +588,9 @@ const UAMSWP_FAD_MOBILE_UNIT_TYPE = 'mobile-unit';
  * `mobile-unit` location type: a unit that travels has no address to send a patient to. The
  * stored address, pin and region stay as they are; only what is shown changes (#1725).
  *
- * @param  int|WP_Post  $post_id  The location; 0 means the current post.
+ * @param  int  $post_id  The location; 0 means the current post.
  */
-function uamswp_fad_location_hides_address($post_id = 0): bool
+function uamswp_fad_location_hides_address(int $post_id): bool
 {
     $ids = uamswp_fad_location_source_ids($post_id);
 
@@ -616,7 +616,8 @@ function uamswp_fad_location_is_mobile_unit(int $post_id): bool
 
         $term = get_term(uamswp_fad_int($type), 'location_type');
 
-        if (is_object($term) && ($term->slug ?? '') === UAMSWP_FAD_MOBILE_UNIT_TYPE) {
+        // A missing term reads as false and an error carries no slug, so neither matches
+        if (isset($term->slug) && $term->slug === UAMSWP_FAD_MOBILE_UNIT_TYPE) {
             return true;
         }
 
