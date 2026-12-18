@@ -13,7 +13,7 @@
 // Hours values
 $hoursvary = $location_hours_group['location_hours_variable'];
 $hoursvary_info = $location_hours_group['location_hours_variable_info'];
-$hours247 = $location_hours_group['location_24_7'];
+$hours247 = uamswp_fad_location_open_24_7($location_hours_group);
 $modified = $location_hours_group['location_modified_hours'];
 $modified_reason = $location_hours_group['location_modified_hours_reason'];
 $modified_start = $location_hours_group['location_modified_hours_start_date'];
@@ -299,10 +299,10 @@ if ($hoursvary) {
 						<?php }
         } // endif
 } // endif ( if $hoursvary )
-if ($location_hours_group['location_after_hours'] && ! $location_hours_group['location_24_7']) { ?>
+if ($location_hours_group['location_after_hours'] && ! $hours247) { ?>
 						<h2>After Hours</h2>
 						<?php echo uamswp_fad_rich_text($location_hours_group['location_after_hours']); ?>
-					<?php } elseif (! $location_hours_group['location_24_7']) { ?>
+					<?php } elseif (! $hours247) { ?>
 						<h2>After Hours</h2>
 						<?php echo uamswp_fad_rich_text($afterhours_system); ?>
 					<?php } // endif (after hours)?>

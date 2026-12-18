@@ -606,6 +606,21 @@ function uamswp_fad_location_hides_address(int $post_id): bool
 }
 
 /**
+ * Whether a location's hours group says it is typically open 24/7.
+ *
+ * The editor hides the 24/7 field while the hours vary, and ACF keeps a hidden field's value, so a
+ * location switched to variable hours can still carry a stored 24/7 value. Variable hours win (#1740).
+ *
+ * @param  mixed  $hours_group  The location's `location_hours_group` field value.
+ */
+function uamswp_fad_location_open_24_7(mixed $hours_group): bool
+{
+    $hours_group = uamswp_fad_arr($hours_group);
+
+    return ! empty($hours_group['location_24_7']) && empty($hours_group['location_hours_variable']);
+}
+
+/**
  * Whether one location carries the `mobile-unit` location type itself.
  *
  * @param  int  $post_id  The location.
