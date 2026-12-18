@@ -443,18 +443,18 @@ test('location hours preserve repeater order and pass telemedicine values throug
     ]);
 });
 
-test('location 24/7 is reported only when the hours do not vary', function (mixed $open, mixed $varies, bool $expected): void {
+test('location 24/7 is reported only when the hours do not vary', function (mixed $open, mixed $varies, string $expected): void {
     // The editor hides the 24/7 field while the hours vary, and ACF keeps its value (#1740).
     $this->locationFields[101]['location_hours_group']['location_24_7'] = $open;
     $this->locationFields[101]['location_hours_group']['location_hours_variable'] = $varies;
 
     expect(get_location_meta(['id' => 101])['location_24_7'])->toBe($expected);
 })->with([
-    'open 24/7, hours do not vary' => [true, false, true],
-    'open 24/7, hours vary' => [true, true, false],
-    'not 24/7, hours vary' => [false, true, false],
-    'not 24/7, hours do not vary' => [false, false, false],
-    'never saved' => [null, null, false],
+    'open 24/7, hours do not vary' => ['1', '0', '1'],
+    'open 24/7, hours vary' => ['1', '1', '0'],
+    'not 24/7, hours vary' => ['0', '1', '0'],
+    'not 24/7, hours do not vary' => ['0', '0', '0'],
+    'never saved' => [null, null, '0'],
 ]);
 
 test('location taxonomy names are empty for missing or erroneous terms', function (): void {
