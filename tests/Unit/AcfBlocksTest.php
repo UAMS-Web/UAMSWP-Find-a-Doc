@@ -304,13 +304,31 @@ final class AcfBlocksTest extends UnitTestCase
         ], $names);
     }
 
+    public function test_the_body_of_the_locations_and_providers_blocks_is_optional(): void
+    {
+        // A block without body text is a valid block, so the editor does not ask for one (#1736).
+        $body = [];
+        foreach (self::$groups as $group) {
+            foreach ((array) ($group['fields'] ?? []) as $field) {
+                if (is_array($field) && in_array($field['name'] ?? null, ['block_fad_locations_description', 'block_fad_providers_description'], true)) {
+                    $body[$field['name']] = [$field['label'], $field['required']];
+                }
+            }
+        }
+
+        $this->assertSame([
+            'block_fad_locations_description' => ['Body', 0],
+            'block_fad_providers_description' => ['Body', 0],
+        ], $body);
+    }
+
     public function test_the_whole_definition_of_every_group_is_pinned(): void
     {
         // The groups are declarative data; a snapshot catches a change to any key, label, choice or default.
         $this->assertSame(
             [
-                '8af4da2b8bb59a40a6109f2aa944a1bbfed67f0d',
-                '8fc21ac23076f0eb339b21ddc2b3453fccfbb694',
+                'e1e765371a2b0c80086b7bc1a8b7d72daafd133c',
+                '6ace4170502343c34219c8ab901d3f80333a3cf9',
                 'b26080fb00d8e340ed0f8c11719b84771f5ed217',
             ],
             array_map(static fn (array $group): string => sha1((string) json_encode($group)), self::$groups)
