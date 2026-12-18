@@ -480,6 +480,16 @@ test('the providers block prints no description without one, and restores the po
         ->and($GLOBALS['provider_blocks_resets'])->toBe(1);
 });
 
+test('the providers block prints no description element for an empty body', function (): void {
+    // The Body field is optional (#1736); an editor who clears it saves an empty string.
+    $output = providers_block(['block_fad_providers_heading' => 'Our Providers', 'block_fad_providers_description' => '', 'block_fad_providers_filter_ids' => [41]], [[41]], ['block' => ['id' => 'abc']]);
+
+    expect($output)->not->toContain('module-description')
+        ->and($output)->not->toContain('<p></p>')
+        ->and((string) preg_replace('/>\s+</', '><', $output))->toContain('<span class="title">Our Providers</span></h2><div class="card-list-container">')
+        ->and(substr_count($output, '<div class="card">'))->toBe(1);
+});
+
 test('the providers block reads a link array without an address as no address, with no warning', function (): void {
     $output = '';
     $warnings = uamswp_test_capture_warnings(static function () use (&$output): void {
