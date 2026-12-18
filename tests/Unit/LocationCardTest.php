@@ -560,6 +560,21 @@ test('the locations block prints a card for each location of the ids it was give
         ->and(WP_Query::$queries[0])->toMatchArray(['post_type' => 'location', 'order' => 'ASC', 'orderby' => 'title', 'posts_per_page' => -1, 'post_status' => 'publish', 'post__in' => [61, 62]]);
 });
 
+test('the locations block prints no description element without a body, empty or missing', function (?string $body): void {
+    // The Body field is optional (#1736), so a block saved without one prints the heading and the cards only.
+    $fields = ['block_fad_locations_heading' => 'Our Locations', 'block_fad_locations_filter_ids' => [61]];
+    if ($body !== null) {
+        $fields['block_fad_locations_description'] = $body;
+    }
+
+    $output = locations_block($fields, [[61]], ['block' => ['id' => 'abc']]);
+
+    expect($output)->not->toContain('module-description')
+        ->and($output)->not->toContain('<p></p>')
+        ->and((string) preg_replace('/>\s+</', '><', $output))->toContain('<span class="title">Our Locations</span></h2><div class="card-list-container')
+        ->and(substr_count($output, '<div class="card">'))->toBe(1);
+})->with(['missing' => [null], 'empty' => ['']]);
+
 test('the locations block takes the section id from the block id and ignores the module and index variables', function (): void {
     $fields = ['block_fad_locations_filter_ids' => [61]];
     $withBlock = locations_block($fields, [[61]], ['block' => ['id' => 'block_abc']]);

@@ -55,7 +55,7 @@ return [
                 'name' => 'block_fad_locations_description',
                 'type' => 'textarea',
                 'instructions' => '',
-                'required' => 1,
+                'required' => 0,
                 'conditional_logic' => 0,
                 'wrapper' => [
                     'width' => '',
@@ -414,7 +414,7 @@ return [
                 'name' => 'block_fad_providers_description',
                 'type' => 'textarea',
                 'instructions' => '',
-                'required' => 1,
+                'required' => 0,
                 'conditional_logic' => 0,
                 'wrapper' => [
                     'width' => '',
