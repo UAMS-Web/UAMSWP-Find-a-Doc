@@ -602,6 +602,29 @@ test('the locations block filters by type, region and area of expertise, then ad
         ->and(substr_count($output, '<div class="card">'))->toBe(2);
 });
 
+test('the locations block prints nothing and runs no query when its expertise filter links no location', function (): void {
+    // An empty post__in would ask WP_Query for every location of the type (#1735).
+    $output = locations_block(['block_fad_locations_filter_aoe' => [4], 'block_fad_locations_filter_type' => [3]], [[61, 62], [61, 62]], ['block' => ['id' => 'abc']]);
+
+    expect($output)->toBe('')
+        ->and(WP_Query::$queries)->toBe([]);
+});
+
+test('the locations block keeps its specific ids when its expertise filter links no location', function (): void {
+    $output = locations_block(['block_fad_locations_filter_ids' => [61], 'block_fad_locations_filter_aoe' => [4]], [[61]], ['block' => ['id' => 'abc']]);
+
+    expect(WP_Query::$queries)->toHaveCount(1)
+        ->and(WP_Query::$queries[0]['post__in'])->toBe([61])
+        ->and(substr_count($output, '<div class="card">'))->toBe(1);
+});
+
+test('the locations block runs no main query when its filters find no location', function (): void {
+    $output = locations_block(['block_fad_locations_filter_type' => [3]], [[], [61, 62]], ['block' => ['id' => 'abc']]);
+
+    expect($output)->toBe('')
+        ->and(WP_Query::$queries)->toHaveCount(1);
+});
+
 test('the locations block uses one taxonomy filter without the relation', function (): void {
     locations_block(['block_fad_locations_filter_type' => [3]], [[61], [61]], ['block' => ['id' => 'abc']]);
 

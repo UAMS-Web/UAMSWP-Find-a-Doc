@@ -87,8 +87,6 @@ if (empty($count)) {
 
 // Set up Vars to hold Post Ids
 $post_ids = [];
-$location_ids = [];
-$aoe_ids = [];
 // Grab ACF values
 /** @var array<int, int|string> $filter_id */
 $filter_id = get_field('block_fad_providers_filter_ids') ?: [];
@@ -107,25 +105,24 @@ if (! empty($filter_region)) {
         'terms' => $filter_region,
     ];
 }
-// The providers linked to the chosen locations and areas of expertise
+// The providers linked to the chosen locations and areas of expertise. A filter that is set limits the providers to
+// the ones it links, so one that links none (an unpublished location, say) leaves none (#1735).
+$relationship_filtered = false;
 if (! empty($filter_location)) {
-    $location_ids = uamswp_fad_relationship_meta_query('provider', 'physician_locations', $filter_location);
+    $post_ids = uamswp_fad_relationship_meta_query('provider', 'physician_locations', $filter_location);
+    $relationship_filtered = true;
 }
 if (! empty($filter_aoe)) {
     $aoe_ids = uamswp_fad_relationship_meta_query('provider', 'physician_expertise', $filter_aoe);
-}
-
-// Build $post_ids from $location_ids and $aoe_ids
-if ($location_ids !== [] && $aoe_ids !== []) {
-    $post_ids = array_intersect($location_ids, $aoe_ids);
-} else {
-    $post_ids = array_merge($location_ids, $aoe_ids);
+    $post_ids = $relationship_filtered ? array_intersect($post_ids, $aoe_ids) : $aoe_ids;
+    $relationship_filtered = true;
 }
 
 // If values are set
 if ($filter_id || $filter_region || $filter_location || $filter_aoe) {
     // If region or location
-    if ($filter_region || $filter_location || $filter_aoe) {
+    // WP_Query reads an empty post__in as no limit, so a filter that leaves no providers runs no query
+    if (($filter_region || $relationship_filtered) && (! $relationship_filtered || $post_ids !== [])) {
         // Build Query to get Ids from filters
         $args = ([
             'post_type' => 'provider',
@@ -149,13 +146,13 @@ if ($filter_id || $filter_region || $filter_location || $filter_aoe) {
         'post_status' => 'publish',
         'post__in' => $filter_id,
     ]);
-    $provider_query = new WP_Query($args);
+    $provider_query = $filter_id === [] ? null : new WP_Query($args);
 
     // echo '<pre>'; print_r($SQL); echo '</pre>';
     // echo '<pre>'; print_r($post_ids); echo '</pre>';
     // echo '<pre>'; print_r($args); echo '</pre>';
 
-    if ($provider_query->have_posts()) { ?>
+    if ($provider_query instanceof WP_Query && $provider_query->have_posts()) { ?>
         <section class="uams-module provider-list  alignfull <?php echo esc_attr(uamswp_fad_str($background_color) ?: 'bg-auto'); ?>" id="<?php echo esc_attr($id); ?>">
             <div class="container-fluid">
                 <div class="row">
