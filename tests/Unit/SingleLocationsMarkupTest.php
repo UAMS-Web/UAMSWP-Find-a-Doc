@@ -188,6 +188,25 @@ test('the after hours text is the location text or else the system text', functi
         ->and($system)->toContain('<h2>After Hours</h2><p>System.</p>');
 });
 
+test('a stored 24/7 value is ignored when the hours vary, so the after hours text still prints', function (): void {
+    // The editor hides the 24/7 field while the hours vary, and ACF keeps its value (#1740).
+    $varies = ['location_hours_variable' => true, 'location_hours_variable_info' => '<p>Call first.</p>', 'location_24_7' => true];
+    $own = single_location_markup(single_location_hours([], $varies + ['location_after_hours' => '<p>Call us.</p>']));
+    $system = single_location_markup(single_location_hours([], $varies), ['option' => ['location_afterhours_descr_system' => '<p>System.</p>']]);
+
+    expect($own)->toContain('<h2>Hours Vary</h2><p>Call first.</p>')
+        ->and($own)->not->toContain('Open 24/7')
+        ->and($own)->toContain('<h2>After Hours</h2><p>Call us.</p>')
+        ->and($system)->toContain('<h2>After Hours</h2><p>System.</p>');
+});
+
+test('a location open 24/7 whose hours do not vary prints no after hours text, even with its own', function (): void {
+    $output = single_location_markup(single_location_hours([], ['location_24_7' => true, 'location_after_hours' => '<p>Call us.</p>']));
+
+    expect($output)->toContain('<strong>Open 24/7</strong>')
+        ->and($output)->not->toContain('<h2>After Hours</h2>');
+});
+
 test('the structured data lists the typical hours', function (): void {
     $output = single_location_markup(single_location_hours([single_location_day('Mon - Fri'), single_location_day('Sat', '09:00:00', '12:00:00'), single_location_day('Sun', '00:00:00', '00:00:00', true)]));
 

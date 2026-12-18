@@ -383,7 +383,6 @@ test('location hours preserve repeater order and pass telemedicine values throug
     $mapping = [
         'location_hours_variable' => 'location_hours_variable',
         'location_hours_variable_info' => 'location_hours_variable_info',
-        'location_24_7' => 'location_24_7',
         'location_modified_hours' => 'location_modified',
         'location_modified_hours_reason' => 'location_modified_reason',
         'location_modified_hours_start_date' => 'location_modified_start_date',
@@ -443,6 +442,20 @@ test('location hours preserve repeater order and pass telemedicine values throug
         8 => ['day' => 'Monday', 'closed' => true, 'open' => '', 'close' => ''],
     ]);
 });
+
+test('location 24/7 is reported only when the hours do not vary', function (mixed $open, mixed $varies, bool $expected): void {
+    // The editor hides the 24/7 field while the hours vary, and ACF keeps its value (#1740).
+    $this->locationFields[101]['location_hours_group']['location_24_7'] = $open;
+    $this->locationFields[101]['location_hours_group']['location_hours_variable'] = $varies;
+
+    expect(get_location_meta(['id' => 101])['location_24_7'])->toBe($expected);
+})->with([
+    'open 24/7, hours do not vary' => [true, false, true],
+    'open 24/7, hours vary' => [true, true, false],
+    'not 24/7, hours vary' => [false, true, false],
+    'not 24/7, hours do not vary' => [false, false, false],
+    'never saved' => [null, null, false],
+]);
 
 test('location taxonomy names are empty for missing or erroneous terms', function (): void {
     // Select a deleted building, a region whose lookup fails, and a deleted type between two types.

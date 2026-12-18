@@ -294,7 +294,8 @@ function get_location_meta($object)
     $location_hours_group = get_field('location_hours_group', $postId);
     $data['location_hours_variable'] = $location_hours_group['location_hours_variable'];
     $data['location_hours_variable_info'] = $location_hours_group['location_hours_variable_info'];
-    $data['location_24_7'] = $location_hours_group['location_24_7'];
+    // Stored 24/7 values on a location whose hours vary are ignored, as the location page ignores them (#1740)
+    $data['location_24_7'] = uamswp_fad_location_open_24_7($location_hours_group);
     $data['location_modified'] = uamswp_fad_arr($location_hours_group)['location_modified_hours'];
     $data['location_modified_reason'] = uamswp_fad_arr($location_hours_group)['location_modified_hours_reason'];
     $data['location_modified_start_date'] = uamswp_fad_arr($location_hours_group)['location_modified_hours_start_date'];
