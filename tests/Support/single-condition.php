@@ -128,12 +128,15 @@ function uamswp_test_single_ontology(string $template, array $fields = [], array
         $calls->footers++;
     });
 
-    // A render promotes its variables to globals, so the ones an earlier render left are cleared first.
+    // A render promotes its variables to globals, so the ones an earlier render left are cleared first. The baseline is
+    // read on this harness's first call in the process, so a name another template's render promoted before then is
+    // in it, and is cleared by name instead (#1732).
     static $baseline = null;
     $baseline ??= array_keys($GLOBALS);
+    $promoted = uamswp_test_promoted_globals();
 
     foreach (array_keys($GLOBALS) as $name) {
-        if (! in_array($name, $baseline, true)) {
+        if (! in_array($name, $baseline, true) || in_array($name, $promoted, true)) {
             unset($GLOBALS[$name]);
         }
     }

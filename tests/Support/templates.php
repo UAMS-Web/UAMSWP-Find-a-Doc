@@ -59,6 +59,26 @@ function uamswp_test_template(string $name): array
 }
 
 /**
+ * The names uamswp_test_render_template() has promoted to globals in this process.
+ *
+ * A harness that clears an earlier render's variables reads this, because a name promoted before the harness first
+ * ran looks like part of the process's own globals.
+ *
+ * @param  string|null  $add  A name just promoted, to record.
+ * @return list<string>
+ */
+function uamswp_test_promoted_globals(?string $add = null): array
+{
+    static $promoted = [];
+
+    if ($add !== null) {
+        $promoted[$add] = true;
+    }
+
+    return array_keys($promoted);
+}
+
+/**
  * Run a template as WordPress would for a request, and return what it printed.
  *
  * Unlike uamswp_test_template() this runs the file every time it is called, so a test can run one template more
@@ -101,6 +121,7 @@ function uamswp_test_render_template(string $name, array $variables = []): strin
         foreach (get_defined_vars() as $variable => $value) {
             if (! in_array($variable, ['name', 'output', 'render', 'variables'], true)) {
                 $GLOBALS[$variable] = $value;
+                uamswp_test_promoted_globals($variable);
             }
         }
 
