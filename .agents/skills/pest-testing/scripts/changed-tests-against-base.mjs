@@ -15,7 +15,7 @@
 // the base branch's version (a modified file restored, an added file deleted, a deleted file put
 // back, a rename undone), so the tree is the base branch with the pull request's test side laid
 // over it. The test side is everything under the test directories (`tests/` by default) and the
-// root support files (`tests/Pest.php`, `tests/bootstrap.php`, `tests/*TestCase.php`) whichever
+// root support files (`tests/Pest.php`, `tests/bootstrap.php`, `tests/*TestCase.php`) and `tests/Support/` whichever
 // directories are named: the changed test files and the support files beside them (fixtures,
 // helpers), because those are part of what the tests say, and a helper a new test calls is not a behavior
 // of the source. The report lists every support file laid over, and every source file left at
@@ -68,9 +68,10 @@ import { fileURLToPath } from 'node:url'
 
 export const DEFAULT_TEST_DIRS = ['tests/']
 const TEST_FILE = /Test\.php$/
-// The files at the root of `tests/` that every directory below it loads. A caller naming only those directories
-// would otherwise run a changed test against the base's copy of them (UAMS-Web/uams-claude-skills#1215).
-const ROOT_SUPPORT = /^tests\/(?:Pest|bootstrap|[^/]*TestCase)\.php$/
+// The files at the root of `tests/` that every directory below it loads, and everything under `tests/Support/`, which
+// `tests/Pest.php` requires. A caller naming only the test directories would otherwise run a changed test against the
+// base's copy of them (UAMS-Web/uams-claude-skills#1215, #1261).
+const ROOT_SUPPORT = /^tests\/(?:(?:Pest|bootstrap|[^/]*TestCase)\.php|Support\/.+)$/
 
 /** Failure messages that mean the base lacks something the test calls, not that behavior differs. */
 export const NEEDS_SOURCE = /Call to undefined (?:method|function)\b|(?:[Cc]lass|Interface|Trait|Enum) "[^"]+" not found|Undefined constant\b|No class, trait or method named \[[^\]]+\] has been found/
