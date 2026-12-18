@@ -192,7 +192,7 @@ export function personalSteps(profile, visibility) {
         return [
             `add the repository to shared/manifest.json in UAMS-Web/uams-claude-skills (public: ${isPublic}, profiles core, patches), ${sync}`,
             'create the wiki\'s first page',
-            'tag the package\'s first release, which a consumer reads through a vcs entry (no Packagist)',
+            'tag the package\'s first release, and publish the package on Packagist, which is where a consumer reads it',
         ]
     }
     if (profile === 'plugin') {
