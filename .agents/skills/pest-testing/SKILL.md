@@ -344,7 +344,7 @@ The per-band measured ceilings, the backstop values and the skip counts that cam
 
 [`scripts/changed-tests-against-base.mjs`](scripts/changed-tests-against-base.mjs) answers the question a coverage or bug-fix pull request leaves open: do the tests it adds or changes already pass against the source as it was? The pull request's own run cannot say, because it runs the new tests against the new source (UAMS-Web/uams-claude-skills#357, #391).
 
-It builds a scratch git worktree of the pull request, outside the checkout, and reverts every change the pull request makes outside `tests/` to the base branch's version. `--tests <dir>` narrows that to the directories named, and the root support files (`tests/Pest.php`, `tests/bootstrap.php`, `tests/*TestCase.php`) keep the pull request's version even then (UAMS-Web/uams-claude-skills#1215). Then it installs dependencies there, runs only the changed test files, and reports each one:
+It builds a scratch git worktree of the pull request, outside the checkout, and reverts every change the pull request makes outside `tests/` to the base branch's version. `--tests <dir>` narrows that to the directories named, and the root support files (`tests/Pest.php`, `tests/bootstrap.php`, `tests/*TestCase.php`) and everything under `tests/Support/` keep the pull request's version even then (UAMS-Web/uams-claude-skills#1215, #1261). Then it installs dependencies there, runs only the changed test files, and reports each one:
 
 | Report | Meaning |
 | --- | --- |
