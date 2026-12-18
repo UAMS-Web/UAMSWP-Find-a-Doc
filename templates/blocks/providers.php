@@ -114,7 +114,7 @@ if (! empty($filter_location)) {
 }
 if (! empty($filter_aoe)) {
     $aoe_ids = uamswp_fad_relationship_meta_query('provider', 'physician_expertise', $filter_aoe);
-    $post_ids = $relationship_filtered ? array_values(array_intersect($post_ids, $aoe_ids)) : $aoe_ids;
+    $post_ids = $relationship_filtered ? array_intersect($post_ids, $aoe_ids) : $aoe_ids;
     $relationship_filtered = true;
 }
 
