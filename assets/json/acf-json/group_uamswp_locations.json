@@ -104,7 +104,7 @@
 			"label": "Location Type",
 			"name": "location_type",
 			"type": "taxonomy",
-			"instructions": "Used for filtering only",
+			"instructions": "Used for filtering. The Mobile Unit type also hides the location's address, map pin and Get Directions buttons.",
 			"required": 0,
 			"conditional_logic": 0,
 			"wrapper": {

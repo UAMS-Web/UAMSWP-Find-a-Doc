@@ -60,7 +60,7 @@ The two *Google Business Profile Categories* taxonomies supply the categories th
 
 ### Mobile units
 
-A location with the *Location Types* term whose slug is `mobile-unit` is a mobile unit: it travels, so it has no address to send a patient to. Create the term once in WP-Admin under **Locations > Location Types**, with exactly that slug, and set it on each unit. For a mobile unit, and for a child location that takes its street address from one:
+A location with the *Location Types* term whose slug is `mobile-unit` is a mobile unit: it travels, so it has no address to send a patient to. Create the term once in WP-Admin under **Locations > Types of Locations**, with exactly that slug, and set it on each unit. For a mobile unit, and for a child location that takes its street address from one:
 
 - The address, the map pin and the *Get Directions* buttons are left out of the location page, its parking map, its cards and the provider pages that list it. Its phone numbers, email and other contact information still show.
 - The page title names no city, and the structured data carries no address for it.

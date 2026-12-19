@@ -93,6 +93,20 @@ final class LocationFieldGroupTest extends TestCase
     }
 
     /**
+     * The Mobile Unit type also hides the location's address (#1725), so the field tells the editor who sets it (#1743).
+     */
+    public function test_the_location_type_says_the_mobile_unit_type_hides_the_address(): void
+    {
+        $found = $this->findAll('location_type');
+
+        $this->assertCount(1, $found, 'field location_type appears once in the group');
+        $this->assertSame('field_location_type', $found[0]['key']);
+        $this->assertSame('taxonomy', $found[0]['type']);
+        $this->assertStringContainsString('Used for filtering.', $found[0]['instructions']);
+        $this->assertStringContainsString("Mobile Unit type also hides the location's address, map pin and Get Directions buttons", $found[0]['instructions']);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function group(): array
