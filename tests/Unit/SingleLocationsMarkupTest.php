@@ -201,6 +201,72 @@ test('a stored 24/7 value is ignored when the hours vary, so the after hours tex
         ->and($system)->toContain('<h2>After Hours</h2><p>System.</p>');
 });
 
+/**
+ * The Schedule section a location whose hours are on a LiveWhale calendar prints after About (#1747).
+ */
+function single_location_schedule(string $id): string
+{
+    return '<section class="uams-module bg-auto" id="schedule"><div class="container-fluid"><div class="row"><div class="col-xs-12"><h2 class="module-title"><span class="title">Clinic Schedule</span></h2><div class="module-body"><div class="lwcw" data-options="id='.$id.'&amp;format=html"></div><script type="text/javascript" id="lw_lwcw" src="https://calendar.uams.edu/livewhale/theme/core/scripts/lwcw.js"></script></div></div></div></div></section>';
+}
+
+test('hours on a calendar print the Schedule section after About and no Hours Vary section', function (): void {
+    $group = ['location_hours_variable' => '1', 'location_hours_variable_calendar' => '1', 'location_hours_variable_calendar_id' => '56', 'location_hours_variable_info' => '<p>Call first.</p>'];
+    $output = single_location_markup(['location_about' => '<p>About.</p>', 'location_parking' => '<p>Park.</p>'] + single_location_hours([single_location_day()], $group));
+
+    $about = strpos($output, 'id="description"');
+    $schedule = strpos($output, single_location_schedule('56'));
+    $parking = strpos($output, 'id="parking-info"');
+
+    expect($schedule)->toBeInt()
+        ->and($about)->toBeInt()->toBeLessThan($schedule)
+        ->and($parking)->toBeInt()->toBeGreaterThan($schedule)
+        ->and($output)->not->toContain('Hours Vary')
+        ->and($output)->not->toContain('Call first.')
+        ->and($output)->not->toContain('<dl class="hours">')
+        ->and(substr_count($output, 'class="lwcw"'))->toBe(1);
+});
+
+test('hours on a calendar print the Schedule section when there is no About section', function (): void {
+    $group = ['location_hours_variable' => '1', 'location_hours_variable_calendar' => '1', 'location_hours_variable_calendar_id' => 2];
+    $output = single_location_markup(single_location_hours([], $group));
+
+    expect($output)->toContain(single_location_schedule('2'))
+        ->and($output)->not->toContain('id="description"')
+        ->and($output)->not->toContain('Hours Vary');
+});
+
+test('hours on a calendar with no ID print neither the Schedule nor the Hours Vary section', function (): void {
+    $output = single_location_markup(single_location_hours([], ['location_hours_variable' => '1', 'location_hours_variable_calendar' => '1', 'location_hours_variable_info' => '<p>Call first.</p>']));
+
+    expect($output)->not->toContain('id="schedule"')
+        ->and($output)->not->toContain('lwcw')
+        ->and($output)->not->toContain('Hours Vary')
+        ->and($output)->not->toContain('Call first.');
+});
+
+test('hours that vary without a calendar print the Hours Vary section and no Schedule section, even with an ID left from before', function (string $answer): void {
+    $group = ['location_hours_variable' => '1', 'location_hours_variable_calendar_id' => '56', 'location_hours_variable_info' => '<p>Call first.</p>'];
+    if ($answer !== 'unanswered') {
+        $group['location_hours_variable_calendar'] = $answer;
+    }
+
+    $output = single_location_markup(single_location_hours([], $group));
+
+    expect($output)->toContain('<h2>Hours Vary</h2><p>Call first.</p>')
+        ->and($output)->not->toContain('id="schedule"')
+        ->and($output)->not->toContain('lwcw');
+})->with(['no' => '0', 'unanswered' => 'unanswered']);
+
+test('hours that do not vary print the typical hours and no Schedule section, even with a calendar left from before', function (): void {
+    $group = ['location_hours_variable' => '0', 'location_hours_variable_calendar' => '1', 'location_hours_variable_calendar_id' => '56'];
+    $output = single_location_markup(single_location_hours([single_location_day()], $group));
+
+    expect($output)->toContain('<dl class="hours">')
+        ->and($output)->not->toContain('id="schedule"')
+        ->and($output)->not->toContain('lwcw')
+        ->and($output)->not->toContain('Hours Vary');
+});
+
 test('a location open 24/7 whose hours do not vary prints no after hours text, even with its own', function (): void {
     $output = single_location_markup(single_location_hours([], ['location_hours_variable' => '0', 'location_24_7' => '1', 'location_after_hours' => '<p>Call us.</p>']));
 

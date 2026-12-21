@@ -29,8 +29,11 @@ $active_start = '';
 $active_end = '';
 
 if ($hoursvary) {
-    echo '<h2>Hours Vary</h2>';
-    echo uamswp_fad_rich_text($hoursvary_info);
+    // Hours on a calendar show in the Schedule section after About instead (#1747).
+    if (! uamswp_fad_location_hours_on_calendar($location_hours_group)) {
+        echo '<h2>Hours Vary</h2>';
+        echo uamswp_fad_rich_text($hoursvary_info);
+    }
 } else {
     if ($modified) {
         ?>

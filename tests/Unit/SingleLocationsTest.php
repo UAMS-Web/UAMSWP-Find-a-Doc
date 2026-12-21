@@ -643,9 +643,10 @@ test('the featured image comes from the location only when it overrides the pare
 test('the hours group holds every field the template reads, each empty when missing', function (): void {
     $group = single_location(['location_hours_group' => ['location_hours' => 'x']])['location_hours_group'];
 
-    expect($group)->toHaveCount(23)
+    expect($group)->toHaveCount(25)
         ->and($group['location_hours'])->toBe('x')
-        ->and($group)->toHaveKeys(['location_telemed_modified_hours_group', 'location_telemed_modified_hours_times']);
+        ->and($group)->toHaveKeys(['location_telemed_modified_hours_group', 'location_telemed_modified_hours_times', 'location_hours_variable_calendar', 'location_hours_variable_calendar_id'])
+        ->and($group['location_hours_variable_calendar_id'])->toBeNull();
 });
 
 test('an empty after hours text takes the default for emergencies', function (): void {

@@ -155,6 +155,8 @@ $location_hours_group = get_field('location_hours_group');
  *     location_after_hours: string|null,
  *     location_hours: list<array{day: string, closed: bool|string, open: string, close: string, comment: string}>|null,
  *     location_hours_variable: bool|string|null,
+ *     location_hours_variable_calendar: bool|string|null,
+ *     location_hours_variable_calendar_id: int|string|null,
  *     location_hours_variable_info: string|null,
  *     location_modified_hours: bool|string|null,
  *     location_modified_hours_end: bool|string|null,
@@ -186,6 +188,8 @@ $location_hours_group = array_merge(array_fill_keys([
     'location_after_hours',
     'location_hours',
     'location_hours_variable',
+    'location_hours_variable_calendar',
+    'location_hours_variable_calendar_id',
     'location_hours_variable_info',
     'location_modified_hours',
     'location_modified_hours_end',
@@ -388,7 +392,7 @@ while (have_posts()) {
     include UAMS_FAD_PATH.'/templates/single-locations/location-info.php'; // Address values, which sections and jump links display, and the location header with its address and phone numbers
     include UAMS_FAD_PATH.'/templates/single-locations/hours.php'; // Hours, after hours and the image gallery
     include UAMS_FAD_PATH.'/templates/single-locations/jump-links-alert-and-closing.php'; // Jump links, the location alert and closing information
-    include UAMS_FAD_PATH.'/templates/single-locations/about-and-parking.php'; // About, parking and directions
+    include UAMS_FAD_PATH.'/templates/single-locations/about-and-parking.php'; // About, a calendar's schedule, parking and directions
     include UAMS_FAD_PATH.'/templates/single-locations/appointments.php'; // Appointment information and MyChart scheduling
     include UAMS_FAD_PATH.'/templates/single-locations/telemedicine-and-portal.php'; // Telemedicine information and the patient portal
     include UAMS_FAD_PATH.'/templates/single-locations/providers-and-medical-content.php'; // Providers, conditions, treatments and areas of expertise
