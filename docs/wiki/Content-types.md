@@ -68,3 +68,14 @@ A location with the *Location Types* term whose slug is `mobile-unit` is a mobil
 - The Doximity list and export treat it as no location: a provider's office address comes from their first published location that is not a mobile unit, and a provider whose only location is a mobile unit gets no row.
 
 The address, pin and region stay stored and required, so nothing about editing the location changes. Keep the unit excluded from the [Business Profile sync](Business-Profile-sync.md) with its two exclusion switches.
+
+### Hours that vary
+
+In a location's *Typical In-Person Hours* tab, choosing Yes for *Do the location's typical in-person hours of operation vary?* shows a second question, *Are the location's in-person hours represented on a calendar?* Both are required while they show.
+
+| Answer | Field that shows | Field name |
+| --- | --- | --- |
+| No | *Information about the Location's Variable Hours of Operation*, a description of how the hours work | `location_hours_variable_info` |
+| Yes | *LiveWhale Calendar ID Number of Widget*, the ID of the calendar that shows the hours: `2` in `<div class="lwcw" data-options="id=2&format=html">` | `location_hours_variable_calendar_id` |
+
+The question itself is stored as `location_hours_variable_calendar`, `1` for Yes and `0` for No. A location saved before the question existed has no answer: the editor shows its description as before, and its stored values do not change until it is edited and saved. The location page does not show the calendar yet: until it does, it shows the description stored before the answer changed to Yes, or nothing under *Hours Vary* when there is none.

@@ -532,6 +532,8 @@ return [
     'location_hours' => 'array<int, mixed>|false|null',
     'location_hours_group' => 'array<string, mixed>|false|null',
     'location_hours_variable' => 'string|false|null',
+    'location_hours_variable_calendar' => 'string|false|null',
+    'location_hours_variable_calendar_id' => 'int|float|string|false|null',
     'location_hours_variable_info' => 'string|false|null',
     'location_image_override_parent' => 'string|false|null',
     'location_image_override_parent_featured' => 'string|false|null',
