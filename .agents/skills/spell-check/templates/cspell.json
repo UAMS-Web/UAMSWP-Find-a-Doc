@@ -20,6 +20,7 @@
     // .claude/, .agents/ and .cursor/ hold the files the sync writes: their spelling is checked at
     // the source, in UAMS-Web/uams-claude-skills, and a word list copied here for them would only
     // grow. A repository with its own skills or rules there removes the entry that covers them.
+    // .phpstan/ is the result cache the shared PHPStan templates write (their `tmpDir`).
     "ignorePaths": [
         ".git/**",
         ".claude/**",
@@ -32,6 +33,7 @@
         "build/**",
         "dist/**",
         "storage/**",
+        ".phpstan/**",
         "bootstrap/cache/**",
         "**/*.lock",
         "package-lock.json",

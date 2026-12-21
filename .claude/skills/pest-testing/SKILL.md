@@ -352,6 +352,7 @@ It builds a scratch git worktree of the pull request, outside the checkout, and 
 | failed | the base behaves differently, which a bug fix is expected to show; the failing cases are named, and the pull request body says which failures are expected |
 | needs the pull request's source | every failure is a class, method, function, interface, trait, enum or constant the base does not have **and the pull request's changed source declares**, so the test calls something the pull request added; this is not a behavior change. A missing symbol the pull request does not declare, such as a typo'd call the pull request fixes, is reported as failed |
 | skipped | every case skipped or marked todo, so nothing was compared; skipped cases are never counted as passing |
+| cannot be compared | the file names a class under a PSR-4 prefix that the pull request's `composer.json` adds, and that the pull request holds: a namespace rename the base cannot load. The job succeeds (UAMS-Web/uams-claude-skills#1282) |
 | did not run | the file aborted against the base for another reason, and the job fails |
 
 - **It reports and never gates.** A failure against the base is information for the reviewer, so the job succeeds once the report exists. It fails only when it cannot do the comparison: the base does not resolve, the scratch tree cannot be built or installed, the runner writes no results, or a test file did not run.

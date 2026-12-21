@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Rector\CodeQuality\Rector\ClassMethod\LocallyCalledStaticMethodToNonStaticRector;
 use Rector\Config\RectorConfig;
+use Rector\Configuration\Deprecation\Contract\DeprecatedInterface;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 use Rector\Php82\Rector\Class_\ReadOnlyClassRector;
@@ -51,7 +52,14 @@ $sweepOnlyRules = [
     // hook registered as a `[Class::class, 'method']` callable, or another
     // package, and will happily demote a method that is still called statically
     // from outside those paths.
-    LocallyCalledStaticMethodToNonStaticRector::class,
+    //
+    // From the floor through Rector 2.9.4 the `codeQuality` set registers it.
+    // Rector 2.9.5 deprecated it, took it out of the set, and warns on every run
+    // that skips it, so it is listed only while it is still a live rule.
+    ...(class_exists(LocallyCalledStaticMethodToNonStaticRector::class)
+        && ! is_a(LocallyCalledStaticMethodToNonStaticRector::class, DeprecatedInterface::class, true)
+            ? [LocallyCalledStaticMethodToNonStaticRector::class]
+            : []),
 
     // Docblock removal conflicts with the PHPDoc conventions these repositories
     // use. What it reaches is past what Pint owns: Pint's docblock fixers already

@@ -33,6 +33,10 @@ on:
         description: On a pull request or a push, collect coverage only from the test files that cover the changed files, in place of running the whole suite first (UAMS-Web/uams-ci-workflows#162). The command runs with --configuration naming a copy of phpunit.xml whose only suite lists the chosen test files, and writes a PHP coverage report to the path in MUTATE_COVERAGE_OUT, such as vendor/bin/pest --coverage-php="$MUTATE_COVERAGE_OUT". The files are chosen from the report of the base branch's latest full pass, which has to set this input and mutate-shared-coverage to keep one, plus the test files the change touches. A run with no such report, with a test in the report it cannot find, with no test to run, whose chosen tests fail or whose coverage reaches no line of a changed file runs its own initial suite and says so. Empty, the default, changes nothing.
         type: string
         default: ''
+      mutate-changed-report-uncovered:
+        description: With mutate-changed-coverage-command set, a changed-files run that would have run the whole suite for its coverage does not run it (UAMS-Web/uams-ci-workflows#196). The changed files with no tests to run are not mutated, and the job lists each in its summary and in a warning, with the reason, and passes; a changed file the chosen tests do reach is still mutated. It does nothing while mutate-changed-coverage-command is empty. The default, false, runs the whole suite as before.
+        type: boolean
+        default: false
       mutate-coverage-command:
         description: The command the mutate-coverage job runs first, to write a PHP coverage report to the path in MUTATE_COVERAGE_OUT. The default runs the tests outside the `serial` group under --parallel.
         type: string
@@ -868,18 +872,44 @@ jobs:
       # fails the step in place of cancelling the job (UAMS-Web/uams-ci-workflows#151). `JOB_MINUTES` repeats the job's
       # `timeout-minutes` expression.
       - name: Collect coverage for the changed files
+        id: changed
         if: inputs.mutate-changed-coverage-command != '' && steps.select.outputs.mode == 'changed'
         env:
           COMMAND: ${{ inputs.mutate-changed-coverage-command }}
           REPORT: ${{ runner.temp }}/mutate-coverage/report.php
           MATCHED: ${{ steps.base.outputs.cache-matched-key }}
           PATHS: ${{ steps.select.outputs.paths }}
+          SHARD_ID: ${{ matrix.shard.id }}
+          SHARD_OF: ${{ matrix.shard.of }}
+          REPORT_UNCOVERED: ${{ inputs.mutate-changed-report-uncovered }}
           JOB_MINUTES: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.mutate-full-timeout-minutes || (inputs.mutate-timeout-minutes > 360 && 360 || inputs.mutate-timeout-minutes) }}
         run: |
           own="this run runs its own initial suite"
           # A block scalar leaves a newline that would cut the arguments off the command
           COMMAND="${COMMAND%"${COMMAND##*[![:space:]]}"}"
+          # With mutate-changed-report-uncovered, the files given are not mutated: each is named in one warning and in the
+          # job summary (UAMS-Web/uams-ci-workflows#196). $1 is the reason; the files arrive on stdin, one a line.
+          leave_out() {
+            local files names
+            files=$(cat)
+            names=$(paste -sd ' ' - <<< "$files")
+            names="${names//%/%25}"
+            echo "::warning title=Changed files not mutated::$1, so these were not mutated: $names"
+            {
+              printf '### Changed files not mutated (leg %s of %s)\n\n%s, so these were not mutated. No mutation result covers them.\n\n' "$((SHARD_ID + 1))" "$SHARD_OF" "$1"
+              while IFS= read -r f; do printf -- '- `%s`\n' "$f"; done <<< "$files"
+              printf '\n'
+            } >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+          }
+          # Ends the step, and so the mutation run, where the whole suite would otherwise start
+          stop() {
+            if [ "$REPORT_UNCOVERED" != "true" ]; then return 0; fi
+            leave_out "$1" <<< "$(tr ',' '\n' <<< "$PATHS")"
+            echo "none-left=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
           if [ ! -s "$REPORT" ]; then
+            stop "No coverage report of a full pass was restored from the cache"
             echo "No coverage report of a full pass was restored from the cache, so $own."
             exit 0
           fi
@@ -893,6 +923,7 @@ jobs:
           source=phpunit.xml
           if [ ! -f "$source" ]; then source=phpunit.xml.dist; fi
           if [ ! -f "$source" ]; then
+            stop "There is no phpunit.xml or phpunit.xml.dist to take the suite's settings from"
             echo "No phpunit.xml or phpunit.xml.dist to take the suite's settings from, so $own."
             exit 0
           fi
@@ -972,7 +1003,7 @@ jobs:
 
           $xml = new DOMDocument;
           if (! $xml->load($source)) {
-              exit(1);
+              exit(4);
           }
           $held = ['directory' => [], 'file' => [], 'exclude' => []];
           foreach (array_keys($held) as $tag) {
@@ -1035,10 +1066,16 @@ jobs:
           status=0
           php "$work/choose.php" "$REPORT" "$PATHS" "$work" "$source" "$config" > "$work/tests.txt" || status=$?
           if [ "$status" -eq 3 ]; then
+            stop "The base report names a test class with no file in this checkout"
             echo "The tests to run cannot all be named, so $own."
             exit 0
           fi
+          if [ "$status" -eq 4 ] && [ "$REPORT_UNCOVERED" = "true" ]; then
+            echo "::error::$source could not be read as XML, so no test can be chosen."
+            exit 1
+          fi
           if [ "$status" -ne 0 ]; then
+            stop "The base report could not be read"
             echo "::warning::The base report could not be read, so $own."
             exit 0
           fi
@@ -1046,6 +1083,7 @@ jobs:
           tests=()
           while IFS= read -r line; do tests+=("$line"); done < <(tr -d '\r' < "$work/tests.txt")
           if [ "${#tests[@]}" -eq 0 ]; then
+            stop "No test file ran a changed file or is touched by this change"
             echo "No test file ran a changed file or is touched by this change, so $own."
             exit 0
           fi
@@ -1057,7 +1095,18 @@ jobs:
           left=$(( JOB_MINUTES - ( started - $(cat "$RUNNER_TEMP/job-start.txt") ) / 60 - 5 ))
           if [ "$left" -lt 1 ]; then left=1; fi
           # A subset can fail where the whole suite passes, such as on a helper a file left out declares
-          if ! timeout "${left}m" bash -c "$COMMAND \"\$@\"" mutate-coverage "--configuration=$config"; then
+          ran=0
+          timeout "${left}m" bash -c "$COMMAND \"\$@\"" mutate-coverage "--configuration=$config" || ran=$?
+          if [ "$ran" -ne 0 ]; then
+            # 126 and 127 are a command that cannot start, which no file left out would explain
+            if [ "$REPORT_UNCOVERED" = "true" ] && { [ "$ran" -eq 126 ] || [ "$ran" -eq 127 ]; }; then
+              echo "::error::mutate-changed-coverage-command could not be run (exit $ran). Check the command."
+              exit 1
+            fi
+            if [ "$ran" -eq 124 ]; then
+              stop "mutate-changed-coverage-command ran out of time on the chosen tests"
+            fi
+            stop "mutate-changed-coverage-command failed on the chosen tests"
             echo "::warning::mutate-changed-coverage-command failed on the chosen tests, so $own."
             exit 0
           fi
@@ -1095,10 +1144,19 @@ jobs:
           }
           PHP
           if ! php "$work/reached.php" "$MUTATE_COVERAGE_OUT" "$PATHS" > "$work/missed.txt"; then
+            stop "The new coverage report could not be read"
             echo "::warning::The new report could not be read, so $own."
             exit 0
           fi
-          if [ -s "$work/missed.txt" ]; then
+          if [ -s "$work/missed.txt" ] && [ "$REPORT_UNCOVERED" = "true" ]; then
+            leave_out "The chosen tests reach no line of them" < <(tr -d '\r' < "$work/missed.txt")
+            kept=$(tr ',' '\n' <<< "$PATHS" | grep -vxF -f <(tr -d '\r' < "$work/missed.txt") | paste -sd ',' - || true)
+            if [ -z "$kept" ]; then
+              echo "none-left=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "paths=$kept" >> "$GITHUB_OUTPUT"
+          elif [ -s "$work/missed.txt" ]; then
             echo "The chosen tests reach no line of these changed files, so $own:"
             sed 's/^/  /' "$work/missed.txt"
             exit 0
@@ -1119,7 +1177,7 @@ jobs:
       # (1 for a child that cannot launch or reach a test, 2 for a control that measured nothing) fails the job, and so
       # does a caller with neither the script nor the delivered check.
       - name: Check a mutant child can launch
-        if: steps.select.outputs.mode != 'none'
+        if: steps.select.outputs.mode != 'none' && steps.changed.outputs.none-left != 'true'
         run: |
           check=.claude/skills/pcov-setup/scripts/check-mutation-instrument.php
           if [ -f composer.json ] && jq -e '.scripts["test:mutation-instrument"] != null' composer.json >/dev/null; then
@@ -1136,7 +1194,7 @@ jobs:
       # What the working tree holds before the run, so the step after it can name what the run itself changed or added
       # (UAMS-Web/uams-ci-workflows#91). `mutate.log` is the run's own output and is left out of both.
       - name: Record the working tree
-        if: steps.select.outputs.mode != 'none'
+        if: steps.select.outputs.mode != 'none' && steps.changed.outputs.none-left != 'true'
         run: |
           git status --porcelain --untracked-files=all -- . ':(exclude)mutate.log' | sort > "$RUNNER_TEMP/tree-before.txt"
           echo "The working tree holds $(grep -c . "$RUNNER_TEMP/tree-before.txt" || true) modified or untracked path(s) before the run."
@@ -1150,7 +1208,7 @@ jobs:
       # together. Five minutes stay for the steps after the run, and the limit is never under one minute.
       - name: Set the time limit of the mutation run
         id: limit
-        if: steps.select.outputs.mode != 'none'
+        if: steps.select.outputs.mode != 'none' && steps.changed.outputs.none-left != 'true'
         env:
           JOB_MINUTES: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.mutate-full-timeout-minutes || (inputs.mutate-timeout-minutes > 360 && 360 || inputs.mutate-timeout-minutes) }}
         run: |
@@ -1168,11 +1226,11 @@ jobs:
       # zero mutants is left to the check step, so Pest is told not to fail it.
       - name: Run mutation testing
         id: mutation
-        if: steps.select.outputs.mode != 'none'
+        if: steps.select.outputs.mode != 'none' && steps.changed.outputs.none-left != 'true'
         timeout-minutes: ${{ fromJSON(steps.limit.outputs.minutes) }}
         env:
           MODE: ${{ steps.select.outputs.mode }}
-          PATHS: ${{ steps.select.outputs.paths }}
+          PATHS: ${{ steps.changed.outputs.paths || steps.select.outputs.paths }}
           PARALLEL: ${{ inputs.mutate-parallel }}
         run: |
           # `mutate-parallel` adds --parallel to every mode (UAMS-Web/uams-ci-workflows#103); false adds nothing.
@@ -1189,7 +1247,7 @@ jobs:
       # what is new since `Record the working tree` counts, so a caller whose setup leaves a path behind is told, not failed.
       # A path already modified before the run and modified again shows the same status line and is not seen.
       - name: Check the working tree is clean
-        if: always() && steps.select.outputs.mode != 'none'
+        if: always() && steps.select.outputs.mode != 'none' && steps.changed.outputs.none-left != 'true'
         run: |
           if [ ! -f "$RUNNER_TEMP/tree-before.txt" ]; then
             echo "No working tree was recorded before the run, so there is nothing to compare."
@@ -1227,10 +1285,10 @@ jobs:
       # `mutate.log` is that failure's consequence and is named in one line rather than failed again
       # (UAMS-Web/uams-ci-workflows#175). A run that happened and left no log still fails.
       - name: Check the mutation run
-        if: always() && steps.select.outputs.mode != 'none'
+        if: always() && steps.select.outputs.mode != 'none' && steps.changed.outputs.none-left != 'true'
         env:
           MODE: ${{ steps.select.outputs.mode }}
-          PATHS: ${{ steps.select.outputs.paths }}
+          PATHS: ${{ steps.changed.outputs.paths || steps.select.outputs.paths }}
           MUTATION_OUTCOME: ${{ steps.mutation.outcome }}
         run: |
           if [ ! -f mutate.log ] && [ "$MUTATION_OUTCOME" = "skipped" ]; then
@@ -1271,12 +1329,12 @@ jobs:
 
       # What this leg did, in one place, so a caller can re-balance the shards from a single run (UAMS-Web/uams-ci-workflows#62).
       - name: Report the leg
-        if: always() && steps.select.outputs.mode != 'none'
+        if: always() && steps.select.outputs.mode != 'none' && steps.changed.outputs.none-left != 'true'
         env:
           MODE: ${{ steps.select.outputs.mode }}
           SHARD_ID: ${{ matrix.shard.id }}
           SHARD_OF: ${{ matrix.shard.of }}
-          PATHS: ${{ steps.select.outputs.paths }}
+          PATHS: ${{ steps.changed.outputs.paths || steps.select.outputs.paths }}
           MUTATION_OUTCOME: ${{ steps.mutation.outcome }}
         run: |
           if [ ! -f mutate.log ] && [ "$MUTATION_OUTCOME" = "skipped" ]; then
@@ -1311,12 +1369,12 @@ jobs:
       # heading nor line, which leaves timed-out mutants to the totals; the note under the table says how many. This step
       # only reads the log: what fails the run is the check step above and `--min=100`.
       - name: Summarize the mutants that did not die
-        if: always() && steps.select.outputs.mode != 'none'
+        if: always() && steps.select.outputs.mode != 'none' && steps.changed.outputs.none-left != 'true'
         env:
           SHARD_ID: ${{ matrix.shard.id }}
           SHARD_OF: ${{ matrix.shard.of }}
           WORKSPACE: ${{ github.workspace }}
-          SELECTED_PATHS: ${{ steps.select.outputs.paths }}
+          SELECTED_PATHS: ${{ steps.changed.outputs.paths || steps.select.outputs.paths }}
         run: |
           if [ ! -f mutate.log ]; then echo "This leg wrote no mutate.log, so there is no table to build."; exit 0; fi
           clean=$(sed "s/$(printf '\033')\[[0-9;]*m//g" mutate.log | tr -d '\r')
@@ -1380,7 +1438,7 @@ jobs:
       # The whole log, from every leg and whether the leg passed or failed, so a run needs no second pass to list the
       # mutants (UAMS-Web/uams-ci-workflows#89). Named by the leg's number, which the job's own name carries too.
       - name: Keep the mutation log
-        if: always() && steps.select.outputs.mode != 'none'
+        if: always() && steps.select.outputs.mode != 'none' && steps.changed.outputs.none-left != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: mutate-log-${{ matrix.shard.n }}
