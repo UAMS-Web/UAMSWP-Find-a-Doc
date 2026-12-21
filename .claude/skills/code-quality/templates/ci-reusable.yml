@@ -59,9 +59,20 @@ name: CI chain
 # (`phpcs-command`). Each is off until its boolean input is `true` and Linux only. A plugin caller passes
 # `mutate: false`, those three jobs on, and `pest-command: composer test:unit` when its unit suite is
 # that script. A plugin that does not receive the `pest-testing` skill also passes `mutate: false`, which skips the
-# `mutate-ignore` job, and `global-test-symbols: false`. Its WordPress integration matrix (a MySQL service, a WordPress download, single and multisite) stays a
-# plain job in the caller beside the call, listed in the `needs:` of its `CI` job; this chain does not run it. That job can
-# stand the environment up with the same composite action the `mutate` job uses under `mutate-wordpress`.
+# `mutate-ignore` job, and `global-test-symbols: false`. An Integration suite that runs twice, at the current versions and at
+# the supported floor, is the `integration` input below. Any other shape, such as a single and multisite matrix, stays a
+# plain job in the caller beside the call, listed in the `needs:` of its `CI` job. That job can stand the environment up
+# with the same composite action the `integration` and `mutate` jobs use.
+#
+# `integration: true` runs a caller's Integration suite at two points, each from its own locked Composer setup
+# (UAMS-Web/uams-claude-skills#1286). The `integration` job runs the repository's setup action, stands WordPress up from
+# `tests/Integration` with `.github/actions/wordpress-integration` of this repository, and runs `composer test:integration`.
+# The `integration-floor` job installs PHP `integration-floor-php` and nothing from the root, since the root dependencies
+# may need a newer PHP, stands WordPress up from `tests/IntegrationFloor`, fails unless the PHP and WordPress under test
+# are `integration-floor-php` and `integration-floor-wordpress`, and runs `composer test:integration:floor`. Both floor
+# inputs are `major.minor` and both are required. The caller carries the two directories, each with a `composer.json` and
+# a `composer.lock` that names `wp-phpunit/wp-phpunit` (the WordPress downloaded is the locked version), and the two
+# Composer scripts. Both jobs are Linux only. Off by default.
 #
 # Two more optional jobs serve any repository (UAMS-Web/uams-claude-skills#620), each off until its boolean input is `true` and
 # Linux only: `guard` (input `guard-patterns`, extra patterns added to the built-in ones, and input `guard-exclude`, exact
@@ -180,6 +191,18 @@ on:
         description: The summed class time, in seconds, below which the pest job's Slowest class step skips its share check (UAMS-Web/uams-claude-skills#505). 0 never skips it.
         type: number
         default: 10
+      integration:
+        description: Run the integration and integration-floor jobs, which run the caller's Integration suite at the current versions and at the supported floor (UAMS-Web/uams-claude-skills#1286). The caller carries tests/Integration and tests/IntegrationFloor, each with a composer.json and composer.lock, and the Composer scripts test:integration and test:integration:floor. The default, false, runs neither.
+        type: boolean
+        default: false
+      integration-floor-php:
+        description: With integration, the PHP minor the floor leg installs and requires, such as 8.2. Required when integration is true.
+        type: string
+        default: ''
+      integration-floor-wordpress:
+        description: With integration, the WordPress minor the floor leg requires, such as 6.8; the version downloaded is the one tests/IntegrationFloor/composer.lock names. Required when integration is true.
+        type: string
+        default: ''
       pest:
         description: Run the pest job. Pass false in a repository that runs its Pest suite as its own jobs.
         type: boolean
@@ -264,6 +287,10 @@ on:
         description: On a pull request or a push, collect coverage only from the test files that cover the changed files, in place of running the whole suite first (UAMS-Web/uams-ci-workflows#162). The command runs with --configuration naming a copy of phpunit.xml whose only suite lists the chosen test files, and writes a PHP coverage report to the path in MUTATE_COVERAGE_OUT, such as vendor/bin/pest --coverage-php="$MUTATE_COVERAGE_OUT". The files are chosen from the report of the base branch's latest full pass, which has to set this input and mutate-shared-coverage to keep one, plus the test files the change touches. A run with no such report, with a test in the report it cannot find, with no test to run, whose chosen tests fail or whose coverage reaches no line of a changed file runs its own initial suite and says so. Empty, the default, changes nothing.
         type: string
         default: ''
+      mutate-changed-report-uncovered:
+        description: With mutate-changed-coverage-command set, a changed-files run that would have run the whole suite for its coverage does not run it (UAMS-Web/uams-ci-workflows#196). The changed files with no tests to run are not mutated, and the job lists each in its summary and in a warning, with the reason, and passes; a changed file the chosen tests do reach is still mutated. It does nothing while mutate-changed-coverage-command is empty. The default, false, runs the whole suite as before.
+        type: boolean
+        default: false
       mutate-coverage-command:
         description: The command the mutate-coverage job runs first, to write a PHP coverage report to the path in MUTATE_COVERAGE_OUT. The default runs the tests outside the `serial` group under --parallel.
         type: string
@@ -289,7 +316,7 @@ on:
         type: string
         default: ''
       php-checks:
-        description: Run composer-validate, pint, rector and phpstan, and set up PHP in vite-build. Pass false in a repository with no PHP, such as a JavaScript package (UAMS-Web/uams-ci-workflows#165), together with pest, mutate and changed-tests false, since those jobs need the PHP ones and a skipped job whose input is on fails the chain. vitest and vite-build then run without them.
+        description: Run composer-validate, pint, rector and phpstan, and set up PHP in vite-build. Pass false in a repository with no PHP, such as a JavaScript package (UAMS-Web/uams-ci-workflows#165), together with pest, mutate, changed-tests and integration false, since those jobs need the PHP ones and a skipped job whose input is on fails the chain. vitest and vite-build then run without them.
         type: boolean
         default: true
       vitest:
@@ -693,6 +720,7 @@ jobs:
       mutate: ${{ inputs.mutate }}
       mutate-advisory: ${{ inputs.mutate-advisory }}
       mutate-changed-coverage-command: ${{ inputs.mutate-changed-coverage-command }}
+      mutate-changed-report-uncovered: ${{ inputs.mutate-changed-report-uncovered }}
       mutate-coverage-command: ${{ inputs.mutate-coverage-command }}
       mutate-coverage-serial-command: ${{ inputs.mutate-coverage-serial-command }}
       mutate-coverage-suite-seconds: ${{ inputs.mutate-coverage-suite-seconds }}
@@ -1399,11 +1427,122 @@ jobs:
           if [ ${#args[@]} -eq 0 ]; then echo "::error::changed-tests is on but changed-tests-paths is empty"; exit 1; fi
           node .claude/skills/pest-testing/scripts/changed-tests-against-base.mjs "${args[@]}"
 
+  integration:
+    name: Integration (${{ matrix.os }})
+    if: inputs.integration
+    needs: [rector, phpstan]
+    # Legs: Linux only. The `wordpress-integration` action starts a database container, which it does on Linux alone.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' integration ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' integration ') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The action starts a Linux container, so a leg elsewhere would fail on an error that names no cause.
+      - name: Integration needs a Linux leg
+        if: matrix.os != 'ubuntu-latest'
+        run: |
+          echo "::error::the integration job runs on Linux only; keep it off Windows and macOS (all-platform-jobs, windows-jobs)"
+          exit 1
+      - uses: actions/checkout@v7
+      - name: Read the PHP pin
+        id: php
+        shell: bash
+        run: |
+          pin=""
+          if [ -f composer.json ]; then pin=$(jq -r '.config.platform.php // empty' composer.json); fi
+          if [ -z "$pin" ]; then
+            echo "pinned=none" >> "$GITHUB_OUTPUT"
+            echo "minor=8.4" >> "$GITHUB_OUTPUT"
+            echo "No config.platform.php in composer.json; installing the default PHP 8.4."
+          else
+            # The whole value must be a version: a prefix match let `8.4.x` through, and a newline in the pin wrote extra lines to GITHUB_OUTPUT.
+            if ! [[ "$pin" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)*$ ]]; then echo "::error::config.platform.php is '$pin', which is not a version of the form major.minor or major.minor.patch"; exit 1; fi
+            minor=$(printf '%s' "$pin" | grep -oE '^[0-9]+\.[0-9]+')
+            echo "pinned=$pin" >> "$GITHUB_OUTPUT"
+            echo "minor=$minor" >> "$GITHUB_OUTPUT"
+            echo "config.platform.php is $pin; installing PHP $minor."
+          fi
+      - uses: ./.github/actions/setup
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+      - name: Report pinned and installed PHP
+        shell: bash
+        env:
+          PINNED: ${{ steps.php.outputs.pinned }}
+        run: |
+          installed=$(php -r 'echo PHP_VERSION;')
+          echo "PHP pinned: $PINNED, installed: $installed"
+          case "$PINNED" in none|"$installed") ;; *) echo "::warning::config.platform.php pins $PINNED but the runner installed $installed; setup-php installs the newest patch of a minor" ;; esac
+      - name: Start the database and download WordPress
+        uses: $/.github/actions/wordpress-integration
+      - name: Run the Integration suite
+        run: composer test:integration
+
+  integration-floor:
+    name: Integration floor (${{ matrix.os }})
+    if: inputs.integration
+    needs: [rector, phpstan]
+    # Legs: Linux only. The `wordpress-integration` action starts a database container, which it does on Linux alone.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' integration-floor ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' integration-floor ') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Integration needs a Linux leg
+        if: matrix.os != 'ubuntu-latest'
+        run: |
+          echo "::error::the integration-floor job runs on Linux only; keep it off Windows and macOS (all-platform-jobs, windows-jobs)"
+          exit 1
+      # Before anything is installed: an empty value would make setup-php pick its own PHP and leave nothing to check.
+      - name: Check the floor inputs
+        env:
+          PHP_FLOOR: ${{ inputs.integration-floor-php }}
+          WP_FLOOR: ${{ inputs.integration-floor-wordpress }}
+        run: |
+          for pair in "integration-floor-php=$PHP_FLOOR" "integration-floor-wordpress=$WP_FLOOR"; do
+            if ! [[ "${pair#*=}" =~ ^[0-9]+\.[0-9]+$ ]]; then echo "::error::${pair%%=*} is '${pair#*=}'; with integration true it must be a major.minor version"; exit 1; fi
+          done
+      - uses: actions/checkout@v7
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ inputs.integration-floor-php }}
+          coverage: none
+          tools: composer:v2
+      - name: Start the database and download WordPress
+        uses: $/.github/actions/wordpress-integration
+        with:
+          integration-path: tests/IntegrationFloor
+      # The leg claims two versions, so it reads both and fails when either is another one.
+      - name: Check the versions under test
+        env:
+          PHP_FLOOR: ${{ inputs.integration-floor-php }}
+          WP_FLOOR: ${{ inputs.integration-floor-wordpress }}
+        run: |
+          php_version=$(php -r 'echo PHP_VERSION;')
+          wp_version=$(php -r 'include getenv("WP_TESTS_ABSPATH")."/wp-includes/version.php"; echo $wp_version;')
+          echo "PHP $php_version, floor $PHP_FLOOR"
+          echo "WordPress $wp_version, floor $WP_FLOOR"
+          case "$php_version" in "$PHP_FLOOR"|"$PHP_FLOOR".*) ;; *) echo "::error::Expected PHP $PHP_FLOOR, found $php_version"; exit 1 ;; esac
+          case "$wp_version" in "$WP_FLOOR"|"$WP_FLOOR".*) ;; *) echo "::error::Expected WordPress $WP_FLOOR, found $wp_version"; exit 1 ;; esac
+      - name: Run the Integration suite on the floor setup
+        run: composer test:integration:floor
+
   # The one job that reads every other job's result. Keep `needs:` listing every other job in the
   # file; scripts/check-templates.mjs in UAMS-Web/uams-claude-skills checks it.
   result:
     name: Chain result
-    needs: [composer-validate, synced-files, no-emoji, aggregate-needs, pint, rector, phpstan, mutation, pest, encoding-guard, vitest, vite-build, mutation-smoke, floor-lint, download-archive, phpcs, guard, dev-lint, changed-tests]
+    needs: [composer-validate, synced-files, no-emoji, aggregate-needs, pint, rector, phpstan, mutation, pest, encoding-guard, vitest, vite-build, mutation-smoke, floor-lint, download-archive, phpcs, guard, dev-lint, changed-tests, integration, integration-floor]
     if: always()
     # Legs: Linux only. It reads job results with jq.
     runs-on: ubuntu-latest
@@ -1417,7 +1556,7 @@ jobs:
       - name: Every needed job succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}
-          SWITCHED_OFF: ${{ format('{0}{1}{2}{3}{4}{5}{6}{7}{8}{9}{10}{11}{12}', !inputs.pest && 'pest ' || '', !inputs.encoding-guard && 'encoding-guard ' || '', !inputs.vitest && 'vitest ' || '', !inputs.vite-build && 'vite-build ' || '', !inputs.mutation-smoke && 'mutation-smoke ' || '', !inputs.floor-lint && 'floor-lint ' || '', !inputs.download-archive && 'download-archive ' || '', !inputs.phpcs && 'phpcs ' || '', !inputs.guard && 'guard ' || '', !inputs.dev-lint && 'dev-lint ' || '', !inputs.changed-tests && 'changed-tests ' || '', (!inputs.mutate && !inputs.mutate-ignore) && 'mutation ' || '', !inputs.php-checks && 'composer-validate pint rector phpstan ' || '') }}
+          SWITCHED_OFF: ${{ format('{0}{1}{2}{3}{4}{5}{6}{7}{8}{9}{10}{11}{12}{13}', !inputs.pest && 'pest ' || '', !inputs.encoding-guard && 'encoding-guard ' || '', !inputs.vitest && 'vitest ' || '', !inputs.vite-build && 'vite-build ' || '', !inputs.mutation-smoke && 'mutation-smoke ' || '', !inputs.floor-lint && 'floor-lint ' || '', !inputs.download-archive && 'download-archive ' || '', !inputs.phpcs && 'phpcs ' || '', !inputs.guard && 'guard ' || '', !inputs.dev-lint && 'dev-lint ' || '', !inputs.changed-tests && 'changed-tests ' || '', !inputs.integration && 'integration integration-floor ' || '', (!inputs.mutate && !inputs.mutate-ignore) && 'mutation ' || '', !inputs.php-checks && 'composer-validate pint rector phpstan ' || '') }}
           PHP_CHECKS: ${{ inputs.php-checks }}
         run: |
           results=$(echo "$NEEDS" | jq -r 'to_entries[] | "\(.key) \(.value.result)"')
