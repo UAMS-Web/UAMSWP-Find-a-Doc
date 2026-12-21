@@ -621,6 +621,45 @@ function uamswp_fad_location_open_24_7(mixed $hours_group): bool
 }
 
 /**
+ * Whether a location's hours group says its hours vary and are represented on a calendar (#1746).
+ *
+ * The editor hides the calendar question while the hours do not vary, and ACF keeps a hidden field's value, so a
+ * stored Yes counts only while the hours vary.
+ *
+ * @param  mixed  $hours_group  The location's `location_hours_group` field value.
+ */
+function uamswp_fad_location_hours_on_calendar(mixed $hours_group): bool
+{
+    $hours_group = uamswp_fad_arr($hours_group);
+
+    return ! empty($hours_group['location_hours_variable']) && ! empty($hours_group['location_hours_variable_calendar']);
+}
+
+/**
+ * The LiveWhale calendar widget ID that shows a location's hours, or 0 when it has none (#1747).
+ *
+ * An ID counts only while the hours vary and are represented on a calendar, and only when it is a whole number from 1,
+ * as the editor requires.
+ *
+ * @param  mixed  $hours_group  The location's `location_hours_group` field value.
+ * @return int<0, max>
+ */
+function uamswp_fad_location_calendar_id(mixed $hours_group): int
+{
+    if (! uamswp_fad_location_hours_on_calendar($hours_group)) {
+        return 0;
+    }
+
+    $id = uamswp_fad_arr($hours_group)['location_hours_variable_calendar_id'] ?? null;
+
+    if (\is_string($id) && ctype_digit($id)) {
+        $id = (int) $id;
+    }
+
+    return \is_int($id) ? max($id, 0) : 0;
+}
+
+/**
  * Whether one location carries the `mobile-unit` location type itself.
  *
  * @param  int  $post_id  The location.

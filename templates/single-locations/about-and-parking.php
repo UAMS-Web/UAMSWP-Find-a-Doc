@@ -8,10 +8,12 @@
  * @var string|false|null $location_affiliation
  * @var string|false|null $location_direction
  * @var bool $location_hides_address
+ * @var LocationHoursGroup $location_hours_group
  * @var string|false|null $location_parking
  * @var string $location_youtube_link
  * @var float|int|string $map_lat
  * @var float|int|string $map_lng
+ * @var string $page_title
  * @var string $page_title_phrase
  * @var array{lat: float|int|string, lng: float|int|string}|false|null $parking_map
  * @var string|false|null $prescription
@@ -61,6 +63,26 @@ if ($show_about_section) {
 		</section>
 	<?php } // endif
 // End About Section
+
+// Begin Schedule Section: hours that vary, shown on a LiveWhale calendar (#1747). The calendar loads in the browser,
+// so the page cannot tell whether it has events; an ID is the only condition.
+$location_calendar_id = uamswp_fad_location_calendar_id($location_hours_group);
+if ($location_calendar_id) { ?>
+		<section class="uams-module bg-auto" id="schedule">
+			<div class="container-fluid">
+				<div class="row">
+					<div class="col-xs-12">
+						<h2 class="module-title"><span class="title"><?php echo esc_html($page_title); ?> Schedule</span></h2>
+						<div class="module-body">
+							<div class="lwcw" data-options="id=<?php echo absint($location_calendar_id); ?>&amp;format=html"></div>
+							<script type="text/javascript" id="lw_lwcw" src="https://calendar.uams.edu/livewhale/theme/core/scripts/lwcw.js"></script>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+	<?php } // endif
+// End Schedule Section
 
 // Begin Parking and Directions Section
 if ($show_parking_section) { ?>

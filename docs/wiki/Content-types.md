@@ -78,4 +78,11 @@ In a location's *Typical In-Person Hours* tab, choosing Yes for *Do the location
 | No | *Information about the Location's Variable Hours of Operation*, a description of how the hours work | `location_hours_variable_info` |
 | Yes | *LiveWhale Calendar ID Number of Widget*, the ID of the calendar that shows the hours: `2` in `<div class="lwcw" data-options="id=2&format=html">` | `location_hours_variable_calendar_id` |
 
-The question itself is stored as `location_hours_variable_calendar`, `1` for Yes and `0` for No. A location saved before the question existed has no answer: the editor shows its description as before, and its stored values do not change until it is edited and saved. The location page does not show the calendar yet: until it does, it shows the description stored before the answer changed to Yes, or nothing under *Hours Vary* when there is none.
+The question itself is stored as `location_hours_variable_calendar`, `1` for Yes and `0` for No. A location saved before the question existed has no answer: the editor shows its description as before, and its stored values do not change until it is edited and saved. On the location page:
+
+- **Hours on a calendar, with an ID:** a *Schedule* section, headed with the location's title (for example *Mobile Health Unit Schedule*), follows the *About* section and shows the LiveWhale calendar widget for that ID. The *Hours Vary* heading and description are left out of the hours column. The calendar loads in the visitor's browser, so the page shows the section whether or not the calendar has events.
+- **Hours on a calendar, with no ID:** neither the *Schedule* section nor the *Hours Vary* heading shows.
+- **Hours that vary without a calendar:** the *Hours Vary* heading and description show, as before.
+- **Hours that do not vary:** the typical hours show, as before. A calendar answer or ID left from before is ignored.
+
+The *After Hours* text shows in every case where it showed before.

@@ -1490,6 +1490,37 @@ final class FunctionsFiltersTest extends UnitTestCase
     }
 
     /**
+     * The calendar question and ID count only while the hours vary (#1746, #1747). Button groups store '1' and '0',
+     * and the ID is a number field, read back as an integer or a string of digits.
+     *
+     * @return array<string, array{0: mixed, 1: bool, 2: int}>
+     */
+    public static function calendarHoursGroups(): array
+    {
+        return [
+            'no hours group' => [null, false, 0],
+            'hours do not vary' => [['location_hours_variable' => '0'], false, 0],
+            'hours do not vary, with a calendar answer and ID left from before' => [['location_hours_variable' => '0', 'location_hours_variable_calendar' => '1', 'location_hours_variable_calendar_id' => '56'], false, 0],
+            'hours vary, saved before the calendar question' => [['location_hours_variable' => '1'], false, 0],
+            'hours vary without a calendar, with an ID left from before' => [['location_hours_variable' => '1', 'location_hours_variable_calendar' => '0', 'location_hours_variable_calendar_id' => '56'], false, 0],
+            'hours vary on a calendar with no ID' => [['location_hours_variable' => '1', 'location_hours_variable_calendar' => '1'], true, 0],
+            'hours vary on a calendar with an empty ID' => [['location_hours_variable' => '1', 'location_hours_variable_calendar' => '1', 'location_hours_variable_calendar_id' => ''], true, 0],
+            'hours vary on a calendar with ID 0' => [['location_hours_variable' => '1', 'location_hours_variable_calendar' => '1', 'location_hours_variable_calendar_id' => '0'], true, 0],
+            'hours vary on a calendar with a negative ID' => [['location_hours_variable' => '1', 'location_hours_variable_calendar' => '1', 'location_hours_variable_calendar_id' => -3], true, 0],
+            'hours vary on a calendar with an ID that is not a whole number' => [['location_hours_variable' => '1', 'location_hours_variable_calendar' => '1', 'location_hours_variable_calendar_id' => '5.5'], true, 0],
+            'hours vary on a calendar with an ID as a string' => [['location_hours_variable' => '1', 'location_hours_variable_calendar' => '1', 'location_hours_variable_calendar_id' => '56'], true, 56],
+            'hours vary on a calendar with an ID as an integer' => [['location_hours_variable' => true, 'location_hours_variable_calendar' => true, 'location_hours_variable_calendar_id' => 2], true, 2],
+        ];
+    }
+
+    #[DataProvider('calendarHoursGroups')]
+    public function test_a_calendar_counts_only_while_the_hours_vary(mixed $group, bool $onCalendar, int $id): void
+    {
+        $this->assertSame($onCalendar, \uamswp_fad_location_hours_on_calendar($group));
+        $this->assertSame($id, \uamswp_fad_location_calendar_id($group));
+    }
+
+    /**
      * Run a filter callback with a region in the query string and the cookie, and return the cookies it set.
      *
      * @param  string  $callback  The filter callback to run.
