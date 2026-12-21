@@ -2594,6 +2594,72 @@
 					"return_format": "value"
 				},
 				{
+					"key": "field_location_hours_variable_calendar",
+					"label": "Are the location's in-person hours represented on a calendar?",
+					"name": "location_hours_variable_calendar",
+					"type": "button_group",
+					"instructions": "Choose Yes to show a LiveWhale calendar in place of a written description.",
+					"required": 1,
+					"conditional_logic": [
+						[
+							{
+								"field": "field_location_hours_variable",
+								"operator": "==",
+								"value": "1"
+							}
+						]
+					],
+					"wrapper": {
+						"width": "",
+						"class": "",
+						"id": ""
+					},
+					"acfe_permissions": "",
+					"choices": {
+						"0": "No",
+						"1": "Yes"
+					},
+					"allow_null": 1,
+					"default_value": "",
+					"layout": "horizontal",
+					"return_format": "value"
+				},
+				{
+					"key": "field_location_hours_variable_calendar_id",
+					"label": "LiveWhale Calendar ID Number of Widget",
+					"name": "location_hours_variable_calendar_id",
+					"type": "number",
+					"instructions": "e.g., 2 (<code>&lt;div class=\"lwcw\" data-options=\"id=<b>2<\/b>&format=html\"&gt;<\/code>)",
+					"required": 1,
+					"conditional_logic": [
+						[
+							{
+								"field": "field_location_hours_variable",
+								"operator": "==",
+								"value": "1"
+							},
+							{
+								"field": "field_location_hours_variable_calendar",
+								"operator": "==",
+								"value": "1"
+							}
+						]
+					],
+					"wrapper": {
+						"width": "",
+						"class": "",
+						"id": ""
+					},
+					"acfe_permissions": "",
+					"default_value": "",
+					"placeholder": "",
+					"prepend": "",
+					"append": "",
+					"min": 1,
+					"max": "",
+					"step": 1
+				},
+				{
 					"key": "field_location_hours_variable_info",
 					"label": "Information about the Location's Variable Hours of Operation",
 					"name": "location_hours_variable_info",
@@ -2605,6 +2671,11 @@
 							{
 								"field": "field_location_hours_variable",
 								"operator": "==",
+								"value": "1"
+							},
+							{
+								"field": "field_location_hours_variable_calendar",
+								"operator": "!=",
 								"value": "1"
 							}
 						]
