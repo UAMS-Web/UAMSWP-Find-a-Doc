@@ -126,9 +126,14 @@ final class ProviderMetadataTest extends IntegrationTestCase
             $terms[$key] = self::factory()->term->create(['taxonomy' => $taxonomy, 'name' => $name]);
         }
 
+        // The created terms stand in for the production IDs: Fellowship shows Specialty only, Residency both
+        $types = static fn (): array => ['degree' => [$terms['residency']], 'specialty' => [$terms['fellowship'], $terms['residency']]];
+        add_filter('uamswp_fad_education_field_types', $types);
+
         update_post_meta($provider, 'physician_education', [
             ['education_type' => $terms['fellowship'], 'school' => $terms['school_other'], 'degree' => 'Master of Science', 'specialty' => 'Cardiology', 'description' => 'Advanced training'],
             ['education_type' => $terms['residency'], 'school' => $terms['school_uams'], 'description' => 'Foundation'],
+            ['education_type' => $terms['residency'], 'school' => $terms['school_uams'], 'degree' => 'Doctor of Medicine', 'specialty' => 'Surgery', 'description' => ''],
         ]);
         update_post_meta($provider, 'physician_academic_appointment', [
             ['department' => $terms['surgery'], 'academic_title_tax' => $terms['assistant']],
@@ -140,11 +145,15 @@ final class ProviderMetadataTest extends IntegrationTestCase
         ]);
 
         $data = get_provider_meta(['id' => $provider]);
+        remove_filter('uamswp_fad_education_field_types', $types);
 
+        // The Fellowship row's Degree is hidden by its type and left out
         $this->assertSame([
-            ['type' => 'Fellowship', 'school' => 'Other School', 'degree' => 'Master of Science', 'specialty' => 'Cardiology', 'description' => 'Advanced training'],
+            ['type' => 'Fellowship', 'school' => 'Other School', 'degree' => '', 'specialty' => 'Cardiology', 'description' => 'Advanced training'],
             ['type' => 'Residency', 'school' => 'UAMS', 'degree' => '', 'specialty' => '', 'description' => 'Foundation'],
+            ['type' => 'Residency', 'school' => 'UAMS', 'degree' => 'Doctor of Medicine', 'specialty' => 'Surgery', 'description' => ''],
         ], $data['physician_education']);
+        $this->assertSame('Master of Science', get_post_meta($provider, 'physician_education', true)[0]['degree']);
         $this->assertSame([
             ['department' => 'Surgery', 'title' => 'Assistant Professor'],
             ['department' => 'Medicine', 'title' => 'Professor'],

@@ -33,6 +33,7 @@ function single_physician(array $fields = [], array $options = []): array
     require_once UAMS_FAD_PATH.'includes/class.fad-location-address.php';
     require_once UAMS_FAD_PATH.'includes/class.fad-template-helpers.php';
     require_once UAMS_FAD_PATH.'includes/class.fad-provider-profile.php';
+    require_once UAMS_FAD_PATH.'includes/class.fad-education-fields.php';
 
     $fields += ['physician_title' => 10];
     $terms = ($options['terms'] ?? []) + [10 => 'Cardiologist'];

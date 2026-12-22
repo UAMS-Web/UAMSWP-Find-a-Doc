@@ -24,6 +24,7 @@ beforeEach(function (): void {
     when('add_action')->justReturn(true);
     when('add_filter')->justReturn(true);
     require_once dirname(__DIR__, 2).'/includes/class.fad-custom-post.php';
+    require_once dirname(__DIR__, 2).'/includes/class.fad-education-fields.php';
 
     when('get_post_meta')->justReturn('');
     when('get_post_thumbnail_id')->justReturn(0);
@@ -364,7 +365,13 @@ test('provider education and academic roles keep row order with zero-based keys 
     // Give every taxonomy its own term so a crossed field or taxonomy cannot pass.
     $this->providerFields += [
         'physician_education' => [
-            ['education_type' => 11, 'school' => 12, 'degree' => 'Doctor of Medicine', 'specialty' => 'Internal Medicine', 'description' => 'Internal medicine residency'],
+            ['education_type' => 1490, 'school' => 12, 'degree' => 'Doctor of Medicine', 'specialty' => 'Internal Medicine', 'description' => 'Internal medicine residency'],
+            // A Residency row whose Degree is hidden by its type: the value stays stored and is left out
+            ['education_type' => 1475, 'school' => 12, 'degree' => 'Hidden degree', 'specialty' => 'Surgery', 'description' => ''],
+            // A Postgraduate Education row saved before the fields existed: both shown, neither stored
+            ['education_type' => 1490, 'school' => 12, 'description' => ''],
+            // A Medical School row whose Specialty is hidden by its type
+            ['education_type' => 1480, 'school' => 12, 'degree' => 'Doctor of Medicine', 'specialty' => 'Hidden specialty', 'description' => 'Honors'],
             // A row saved before the Degree and Specialty fields existed
             ['education_type' => 83, 'school' => 83, 'description' => ''],
         ],
@@ -378,7 +385,9 @@ test('provider education and academic roles keep row order with zero-based keys 
         ],
     ];
     when('get_term')->alias(fn (mixed $id, string $taxonomy): ?object => match ([$id, $taxonomy]) {
-        [11, 'educationtype'] => (object) ['name' => 'Residency'],
+        [1490, 'educationtype'] => (object) ['name' => 'Postgraduate Education'],
+        [1475, 'educationtype'] => (object) ['name' => 'Residency'],
+        [1480, 'educationtype'] => (object) ['name' => 'Medical School'],
         [12, 'school'] => (object) ['name' => 'College of Medicine'],
         [21, 'academic_title'] => (object) ['name' => 'Professor'],
         [22, 'academic_department'] => (object) ['name' => 'Surgery'],
@@ -390,7 +399,10 @@ test('provider education and academic roles keep row order with zero-based keys 
     // Compare complete rows rather than individual names.
     $data = get_provider_meta(['id' => 101]);
     expect($data['physician_education'])->toBe([
-        ['type' => 'Residency', 'school' => 'College of Medicine', 'degree' => 'Doctor of Medicine', 'specialty' => 'Internal Medicine', 'description' => 'Internal medicine residency'],
+        ['type' => 'Postgraduate Education', 'school' => 'College of Medicine', 'degree' => 'Doctor of Medicine', 'specialty' => 'Internal Medicine', 'description' => 'Internal medicine residency'],
+        ['type' => 'Residency', 'school' => 'College of Medicine', 'degree' => '', 'specialty' => 'Surgery', 'description' => ''],
+        ['type' => 'Postgraduate Education', 'school' => 'College of Medicine', 'degree' => '', 'specialty' => '', 'description' => ''],
+        ['type' => 'Medical School', 'school' => 'College of Medicine', 'degree' => 'Doctor of Medicine', 'specialty' => '', 'description' => 'Honors'],
         ['type' => '', 'school' => '', 'degree' => '', 'specialty' => '', 'description' => ''],
     ])->and($data['physician_faculty_appointment'])->toBe([
         ['department' => 'Surgery', 'title' => 'Professor'],

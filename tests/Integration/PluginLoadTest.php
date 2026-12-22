@@ -55,7 +55,7 @@ final class PluginLoadTest extends IntegrationTestCase
     {
         $files = [
             'class.fad-physicians.php', 'class.fad-custom-post.php', 'class.fad-helper-functions.php', 'class.fad-date-functions.php',
-            'class.fad-provider-text-helpers.php',
+            'class.fad-provider-text-helpers.php', 'class.fad-education-fields.php',
             'class.fad-post-types.php', 'class.fad-taxonomies-clinical.php', 'class.fad-taxonomies-academic.php', 'class.fad-taxonomies-directory.php',
             'class.fad-roles-admin.php', 'class.fad-rest-provider.php', 'class.fad-rest-location.php', 'class.fad-rest-content.php', 'class.fad-rest-resource.php',
             'class.fad-location-address.php',
@@ -94,6 +94,12 @@ final class PluginLoadTest extends IntegrationTestCase
         $this->assertSame(10, has_action('wp_dashboard_setup', 'uamswp_fad_gbp_register_dashboard_widget'));
         $this->assertSame(10, has_action('transition_post_status', 'uamswp_fad_gbp_track_unpublish'));
         $this->assertSame(10, has_action(UAMSWP_FAD_GBP_ORPHAN_HOOK, 'uamswp_fad_gbp_run_orphan_scan'));
+    }
+
+    public function test_the_loader_builds_the_degree_and_specialty_conditions_from_the_shared_lists(): void
+    {
+        $this->assertSame(10, has_filter('acf/load_field/key=field_physician_appointment_degree', 'uamswp_education_field_load_conditions'));
+        $this->assertSame(10, has_filter('acf/load_field/key=field_physician_appointment_specialty', 'uamswp_education_field_load_conditions'));
     }
 
     public function test_the_required_plugins_are_registered_when_activation_checks_run(): void

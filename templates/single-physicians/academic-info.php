@@ -106,10 +106,14 @@ if ($profile->show_academic_section) { ?>
                                     <?php while (have_rows('physician_education')) {
                                         the_row();
                                         $school_name = uamswp_fad_term_name(get_sub_field('school'), 'school');
-                                        $education_type = uamswp_fad_term_name(get_sub_field('education_type'), 'educationtype');
-                                        // Keep the degree, specialty and notes that have a value, in that order
+                                        $education_type_id = get_sub_field('education_type');
+                                        $education_type = uamswp_fad_term_name($education_type_id, 'educationtype');
+                                        // Keep the degree, specialty and notes that have a value and that the row's type shows, in that order
                                         $education_details = [];
                                         foreach (['degree', 'specialty', 'description'] as $education_detail_name) {
+                                            if (! uamswp_education_field_shown($education_detail_name, $education_type_id)) {
+                                                continue;
+                                            }
                                             $education_detail = trim(uamswp_fad_str(get_sub_field($education_detail_name)));
                                             if ($education_detail !== '') {
                                                 $education_details[] = $education_detail;

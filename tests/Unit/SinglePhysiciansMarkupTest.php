@@ -285,10 +285,10 @@ test('the academic section lists roles, appointments, education, boards and asso
 test('an education row prints its degree, specialty and notes on separate lines, leaving out blank ones', function (array $values, string $details): void {
     $output = single_physician_markup(
         ['physician_education' => [1]],
-        ['terms' => [104 => 'Harvard', 105 => 'Medical School'], 'rows' => ['physician_education' => [['school' => 104, 'education_type' => 105] + $values]]],
+        ['terms' => [104 => 'Harvard', 1490 => 'Postgraduate Education'], 'rows' => ['physician_education' => [['school' => 104, 'education_type' => 1490] + $values]]],
     );
 
-    expect($output)->toContain('<h3 class="h4">Education and Training</h3><dl><dt>Medical School</dt><dd>Harvard'.$details.'</dd></dl>');
+    expect($output)->toContain('<h3 class="h4">Education and Training</h3><dl><dt>Postgraduate Education</dt><dd>Harvard'.$details.'</dd></dl>');
 })->with([
     'all three' => [['degree' => 'Doctor of Medicine', 'specialty' => 'Surgery', 'description' => 'Honors'], '<br /><span class="subtitle">Doctor of Medicine<br />Surgery<br />Honors</span>'],
     'degree and specialty' => [['degree' => 'Doctor of Medicine', 'specialty' => 'Surgery', 'description' => ''], '<br /><span class="subtitle">Doctor of Medicine<br />Surgery</span>'],
@@ -302,6 +302,20 @@ test('an education row prints its degree, specialty and notes on separate lines,
     'a row saved before degree and specialty existed' => [['description' => 'Honors'], '<br /><span class="subtitle">Honors</span>'],
     'no detail fields at all' => [[], ''],
     'escaped' => [['degree' => 'A & B', 'specialty' => '<b>C</b>', 'description' => ''], '<br /><span class="subtitle">A &amp; B<br />&lt;b&gt;C&lt;/b&gt;</span>'],
+]);
+
+test('an education row leaves out a degree or specialty its type hides, and keeps the notes', function (int $type, string $name, string $details): void {
+    $output = single_physician_markup(
+        ['physician_education' => [1]],
+        ['terms' => [104 => 'Harvard', $type => $name], 'rows' => ['physician_education' => [['school' => 104, 'education_type' => $type, 'degree' => 'Doctor of Medicine', 'specialty' => 'Surgery', 'description' => 'Honors']]]],
+    );
+
+    expect($output)->toContain('<h3 class="h4">Education and Training</h3><dl><dt>'.$name.'</dt><dd>Harvard'.$details.'</dd></dl>');
+})->with([
+    'Medical School hides the specialty' => [1480, 'Medical School', '<br /><span class="subtitle">Doctor of Medicine<br />Honors</span>'],
+    'Residency hides the degree' => [1475, 'Residency', '<br /><span class="subtitle">Surgery<br />Honors</span>'],
+    'a type in neither list hides both' => [105, 'Graduate Education', '<br /><span class="subtitle">Honors</span>'],
+    'Undergraduate Education shows both' => [1481, 'Undergraduate Education', '<br /><span class="subtitle">Doctor of Medicine<br />Surgery<br />Honors</span>'],
 ]);
 
 test('a resident has the residency program in the academic section', function (): void {
