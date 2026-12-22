@@ -173,3 +173,13 @@ Every entry heading is `## YYYY-MM-DD`, a space, and a short title. Leave exactl
 **Rejected.** A mobile location type that swaps the address block for a stops schedule: a second shape every template, export and the sync would branch on. A home base plus a dated list of stops: it stores where the unit is twice, beside the calendar. Copy alone: the service areas would live in sync configuration and again in prose. Service-area support in this plugin's sync: built twice.
 
 **Companion.** [UAMS-Web/UAMSWP-Find-a-Doc#1720](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1720) (its `## Decision` section); follow-ups [#1725](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1725) and [#1726](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1726).
+
+## 2026-12-22 Leave a Degree or Specialty hidden by its education type out of the provider's output, and keep it stored (#1754)
+
+**Decision.** The single provider page and the provider REST output leave out an Education and Training row's Degree or Specialty when the row's Education or Training Type hides that field. The stored value is left alone, and nothing clears it on save. The type lists live once, in `uamswp_education_field_types()` in `includes/class.fad-education-fields.php`, and the field group's conditions are built from them when ACF loads the two fields; a test fails if the conditions stored in the field group JSON differ. Decided by Josh.
+
+**Why.** ACF does not submit a field its condition hides, so a value typed under one type and hidden by a later change of type stays stored and, before this, still printed though the editor could not see it (#1752). Leaving it out makes the page match the edit screen, and keeping it means a type changed by mistake loses nothing when it is changed back.
+
+**Rejected.** Clearing a hidden value on save: it destroys what an editor typed when a type is changed by mistake, and the page still prints the value until the next save. Accepting the behavior and saying so in the field instructions: the editor cannot see or clear the value without changing the type back. Doing both: the clearing adds that data loss for no gain once the output leaves the value out.
+
+**Companion.** [UAMS-Web/UAMSWP-Find-a-Doc#1754](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1754) (its `## Decision` section); build [#1755](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues/1755).
