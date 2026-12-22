@@ -282,6 +282,28 @@ test('the academic section lists roles, appointments, education, boards and asso
         ->and($output)->toContain('<h3 class="h4">Associations</h3><ul><li>Society B</li></ul>');
 });
 
+test('an education row prints its degree, specialty and notes on separate lines, leaving out blank ones', function (array $values, string $details): void {
+    $output = single_physician_markup(
+        ['physician_education' => [1]],
+        ['terms' => [104 => 'Harvard', 105 => 'Medical School'], 'rows' => ['physician_education' => [['school' => 104, 'education_type' => 105] + $values]]],
+    );
+
+    expect($output)->toContain('<h3 class="h4">Education and Training</h3><dl><dt>Medical School</dt><dd>Harvard'.$details.'</dd></dl>');
+})->with([
+    'all three' => [['degree' => 'Doctor of Medicine', 'specialty' => 'Surgery', 'description' => 'Honors'], '<br /><span class="subtitle">Doctor of Medicine<br />Surgery<br />Honors</span>'],
+    'degree and specialty' => [['degree' => 'Doctor of Medicine', 'specialty' => 'Surgery', 'description' => ''], '<br /><span class="subtitle">Doctor of Medicine<br />Surgery</span>'],
+    'degree and notes' => [['degree' => 'Doctor of Medicine', 'specialty' => '', 'description' => 'Honors'], '<br /><span class="subtitle">Doctor of Medicine<br />Honors</span>'],
+    'specialty and notes' => [['degree' => '', 'specialty' => 'Surgery', 'description' => 'Honors'], '<br /><span class="subtitle">Surgery<br />Honors</span>'],
+    'degree only' => [['degree' => 'Doctor of Medicine', 'specialty' => '', 'description' => ''], '<br /><span class="subtitle">Doctor of Medicine</span>'],
+    'specialty only' => [['degree' => '', 'specialty' => 'Surgery', 'description' => ''], '<br /><span class="subtitle">Surgery</span>'],
+    'notes only' => [['degree' => '', 'specialty' => '', 'description' => 'Honors'], '<br /><span class="subtitle">Honors</span>'],
+    'all blank' => [['degree' => '', 'specialty' => '', 'description' => ''], ''],
+    'whitespace only' => [['degree' => ' ', 'specialty' => "\t", 'description' => ' '], ''],
+    'a row saved before degree and specialty existed' => [['description' => 'Honors'], '<br /><span class="subtitle">Honors</span>'],
+    'no detail fields at all' => [[], ''],
+    'escaped' => [['degree' => 'A & B', 'specialty' => '<b>C</b>', 'description' => ''], '<br /><span class="subtitle">A &amp; B<br />&lt;b&gt;C&lt;/b&gt;</span>'],
+]);
+
 test('a resident has the residency program in the academic section', function (): void {
     $output = single_physician_markup(
         ['physician_trainee_type' => 'resident', 'physician_resident_profile_group' => ['physician_resident_academic_department' => 40, 'physician_resident_academic_chief' => false, 'physician_resident_academic_year' => 41]],
