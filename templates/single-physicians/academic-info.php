@@ -112,12 +112,15 @@ if ($profile->show_academic_section) { ?>
                                         foreach (['degree', 'specialty', 'description'] as $education_detail_name) {
                                             $education_detail = trim(uamswp_fad_str(get_sub_field($education_detail_name)));
                                             if ($education_detail !== '') {
-                                                $education_details[] = esc_html($education_detail);
+                                                $education_details[] = $education_detail;
                                             }
                                         }
                                         ?>
                                         <dt><?php echo esc_html(uamswp_fad_str($education_type)); ?></dt>
-                                        <dd><?php echo esc_html(uamswp_fad_str($school_name)); ?><?php echo $education_details !== [] ? '<br /><span class="subtitle">'.implode('<br />', $education_details).'</span>' : ''; ?></dd>
+                                        <dd><?php echo esc_html(uamswp_fad_str($school_name)); ?><?php if ($education_details !== []) { ?><br /><span class="subtitle"><?php foreach ($education_details as $education_detail_index => $education_detail) {
+                                            echo $education_detail_index > 0 ? '<br />' : '';
+                                            echo esc_html($education_detail);
+                                        } ?></span><?php } ?></dd>
                                     <?php } ?>
                                     </dl>
                             <?php }

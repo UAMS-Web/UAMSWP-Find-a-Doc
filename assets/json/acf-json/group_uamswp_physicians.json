@@ -2033,7 +2033,29 @@
 					"type": "text",
 					"instructions": "The degree earned, written out rather than abbreviated (e.g., Bachelor of Science).",
 					"required": 0,
-					"conditional_logic": 0,
+					"conditional_logic": [
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1480"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1490"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1481"
+							}
+						]
+					],
 					"wrapper": {
 						"width": "",
 						"class": "",
@@ -2052,7 +2074,71 @@
 					"type": "text",
 					"instructions": "The area of focus or specialization (e.g., Biology, Internal Medicine).",
 					"required": 0,
-					"conditional_logic": 0,
+					"conditional_logic": [
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "7541"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1494"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "7540"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1476"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1474"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "6001"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1490"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1475"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1481"
+							}
+						]
+					],
 					"wrapper": {
 						"width": "",
 						"class": "",

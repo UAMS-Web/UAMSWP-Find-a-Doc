@@ -57,6 +57,49 @@ test('the degree and specialty are optional text fields', function (string $name
     'specialty' => ['specialty', 'field_physician_appointment_specialty', 'Specialty'],
 ]);
 
+/**
+ * The Education or Training Type terms on uamshealth.com, by name, as read from production on 2026-12-22. ACF compares
+ * a taxonomy condition with the selected term's ID, so the conditions name these IDs.
+ */
+const UAMSWP_TEST_EDUCATION_TYPES = [
+    'Chief Residency' => 7541,
+    'Diploma' => 1494,
+    'Externship' => 7540,
+    'Fellowship' => 1476,
+    'Internship' => 1474,
+    'Medical School' => 1480,
+    'Postdoctoral Fellowship' => 6001,
+    'Postgraduate Education' => 1490,
+    'Residency' => 1475,
+    'Undergraduate Education' => 1481,
+];
+
+test('the type field stores the term ID that the conditions compare', function (): void {
+    $field = uamswp_test_education_sub_field('education_type');
+
+    expect($field['key'])->toBe('field_physician_appointment_education_type')
+        ->and($field['taxonomy'])->toBe('educationtype')
+        ->and($field['return_format'])->toBe('id')
+        ->and($field['multiple'])->toBe(0);
+});
+
+test('the degree and specialty show only for their education types', function (string $name, array $types): void {
+    $expected = array_map(fn (string $type): array => [[
+        'field' => 'field_physician_appointment_education_type',
+        'operator' => '==',
+        'value' => (string) UAMSWP_TEST_EDUCATION_TYPES[$type],
+    ]], $types);
+
+    expect(uamswp_test_education_sub_field($name)['conditional_logic'])->toEqualCanonicalizing($expected);
+})->with([
+    'degree' => ['degree', ['Medical School', 'Postgraduate Education', 'Undergraduate Education']],
+    'specialty' => ['specialty', ['Chief Residency', 'Diploma', 'Externship', 'Fellowship', 'Internship', 'Postdoctoral Fellowship', 'Postgraduate Education', 'Residency', 'Undergraduate Education']],
+]);
+
+test('the type, organization and notes always show', function (string $name): void {
+    expect(uamswp_test_education_sub_field($name)['conditional_logic'])->toBe(0);
+})->with(['education_type', 'school', 'description']);
+
 test('the notes field keeps the name and key it had as Description', function (): void {
     $field = uamswp_test_education_sub_field('description');
 
