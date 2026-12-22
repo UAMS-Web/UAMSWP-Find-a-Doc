@@ -96,6 +96,12 @@ final class PluginLoadTest extends IntegrationTestCase
         $this->assertSame(10, has_action(UAMSWP_FAD_GBP_ORPHAN_HOOK, 'uamswp_fad_gbp_run_orphan_scan'));
     }
 
+    public function test_the_loader_builds_the_degree_and_specialty_conditions_from_the_shared_lists(): void
+    {
+        $this->assertSame(10, has_filter('acf/load_field/key=field_physician_appointment_degree', 'uamswp_education_field_load_conditions'));
+        $this->assertSame(10, has_filter('acf/load_field/key=field_physician_appointment_specialty', 'uamswp_education_field_load_conditions'));
+    }
+
     public function test_the_required_plugins_are_registered_when_activation_checks_run(): void
     {
         $this->assertSame(10, has_action('tgmpa_register', 'uamswp_register_required_plugins'));
