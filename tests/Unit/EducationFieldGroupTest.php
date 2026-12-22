@@ -166,7 +166,7 @@ test('a field shows only for the types in its list, and the other fields show fo
 
 test('a site whose terms have other IDs replaces the lists through a filter', function (): void {
     uamswp_test_education_fields();
-    expectApplied('uamswp_fad_education_field_types')->andReturn(['degree' => ['7'], 'specialty' => [8, '9']]);
+    expectApplied('uamswp_fad_education_field_types')->andReturn(['degree' => ['a' => '7'], 'specialty' => [2 => 8, 5 => '9']]);
 
     expect(uamswp_education_field_types())->toBe(['degree' => [7], 'specialty' => [8, 9]]);
 });

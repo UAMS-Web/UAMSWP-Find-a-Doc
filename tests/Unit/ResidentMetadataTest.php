@@ -368,6 +368,8 @@ test('provider education and academic roles keep row order with zero-based keys 
             ['education_type' => 1490, 'school' => 12, 'degree' => 'Doctor of Medicine', 'specialty' => 'Internal Medicine', 'description' => 'Internal medicine residency'],
             // A Residency row whose Degree is hidden by its type: the value stays stored and is left out
             ['education_type' => 1475, 'school' => 12, 'degree' => 'Hidden degree', 'specialty' => 'Surgery', 'description' => ''],
+            // A Postgraduate Education row saved before the fields existed: both shown, neither stored
+            ['education_type' => 1490, 'school' => 12, 'description' => ''],
             // A Medical School row whose Specialty is hidden by its type
             ['education_type' => 1480, 'school' => 12, 'degree' => 'Doctor of Medicine', 'specialty' => 'Hidden specialty', 'description' => 'Honors'],
             // A row saved before the Degree and Specialty fields existed
@@ -399,6 +401,7 @@ test('provider education and academic roles keep row order with zero-based keys 
     expect($data['physician_education'])->toBe([
         ['type' => 'Postgraduate Education', 'school' => 'College of Medicine', 'degree' => 'Doctor of Medicine', 'specialty' => 'Internal Medicine', 'description' => 'Internal medicine residency'],
         ['type' => 'Residency', 'school' => 'College of Medicine', 'degree' => '', 'specialty' => 'Surgery', 'description' => ''],
+        ['type' => 'Postgraduate Education', 'school' => 'College of Medicine', 'degree' => '', 'specialty' => '', 'description' => ''],
         ['type' => 'Medical School', 'school' => 'College of Medicine', 'degree' => 'Doctor of Medicine', 'specialty' => '', 'description' => 'Honors'],
         ['type' => '', 'school' => '', 'degree' => '', 'specialty' => '', 'description' => ''],
     ])->and($data['physician_faculty_appointment'])->toBe([

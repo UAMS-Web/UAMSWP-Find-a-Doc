@@ -10,6 +10,9 @@ declare(strict_types=1);
 // type hides its field, so a value typed under one type and hidden by a later change of type is kept in storage but
 // not shown (#1754).
 
+// A Unit test loads this file once, before the test that would see the call, so no Unit test is credited with it.
+// tests/Integration/PluginLoadTest.php fails without it, since the two load_field filters are then never added.
+// @pest-mutate-ignore: RemoveFunctionCall
 uamswp_education_fields_register_hooks();
 
 /**
@@ -103,7 +106,7 @@ function uamswp_education_field_conditions(string $name): array
 function uamswp_education_field_load_conditions(array $field): array
 {
 
-    $field['conditional_logic'] = uamswp_education_field_conditions(uamswp_fad_str($field['name'] ?? ''));
+    $field['conditional_logic'] = uamswp_education_field_conditions(uamswp_fad_str($field['name'] ?? null));
 
     return $field;
 
