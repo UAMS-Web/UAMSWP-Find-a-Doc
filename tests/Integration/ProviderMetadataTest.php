@@ -127,7 +127,7 @@ final class ProviderMetadataTest extends IntegrationTestCase
         }
 
         update_post_meta($provider, 'physician_education', [
-            ['education_type' => $terms['fellowship'], 'school' => $terms['school_other'], 'description' => 'Advanced training'],
+            ['education_type' => $terms['fellowship'], 'school' => $terms['school_other'], 'degree' => 'Master of Science', 'specialty' => 'Cardiology', 'description' => 'Advanced training'],
             ['education_type' => $terms['residency'], 'school' => $terms['school_uams'], 'description' => 'Foundation'],
         ]);
         update_post_meta($provider, 'physician_academic_appointment', [
@@ -142,8 +142,8 @@ final class ProviderMetadataTest extends IntegrationTestCase
         $data = get_provider_meta(['id' => $provider]);
 
         $this->assertSame([
-            ['type' => 'Fellowship', 'school' => 'Other School', 'description' => 'Advanced training'],
-            ['type' => 'Residency', 'school' => 'UAMS', 'description' => 'Foundation'],
+            ['type' => 'Fellowship', 'school' => 'Other School', 'degree' => 'Master of Science', 'specialty' => 'Cardiology', 'description' => 'Advanced training'],
+            ['type' => 'Residency', 'school' => 'UAMS', 'degree' => '', 'specialty' => '', 'description' => 'Foundation'],
         ], $data['physician_education']);
         $this->assertSame([
             ['department' => 'Surgery', 'title' => 'Assistant Professor'],

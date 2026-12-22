@@ -1973,7 +1973,7 @@
 			"collapsed": "",
 			"min": 0,
 			"max": 0,
-			"layout": "table",
+			"layout": "block",
 			"button_label": "",
 			"sub_fields": [
 				{
@@ -2027,11 +2027,135 @@
 					"allow_null": 1
 				},
 				{
+					"key": "field_physician_appointment_degree",
+					"label": "Degree",
+					"name": "degree",
+					"type": "text",
+					"instructions": "The degree earned, written out rather than abbreviated (e.g., Bachelor of Science).",
+					"required": 0,
+					"conditional_logic": [
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1480"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1490"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1481"
+							}
+						]
+					],
+					"wrapper": {
+						"width": "",
+						"class": "",
+						"id": ""
+					},
+					"default_value": "",
+					"placeholder": "",
+					"prepend": "",
+					"append": "",
+					"maxlength": ""
+				},
+				{
+					"key": "field_physician_appointment_specialty",
+					"label": "Specialty",
+					"name": "specialty",
+					"type": "text",
+					"instructions": "The area of focus or specialization (e.g., Biology, Internal Medicine).",
+					"required": 0,
+					"conditional_logic": [
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "7541"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1494"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "7540"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1476"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1474"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "6001"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1490"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1475"
+							}
+						],
+						[
+							{
+								"field": "field_physician_appointment_education_type",
+								"operator": "==",
+								"value": "1481"
+							}
+						]
+					],
+					"wrapper": {
+						"width": "",
+						"class": "",
+						"id": ""
+					},
+					"default_value": "",
+					"placeholder": "",
+					"prepend": "",
+					"append": "",
+					"maxlength": ""
+				},
+				{
 					"key": "field_physician_appointment_description",
-					"label": "Description",
+					"label": "Notes",
 					"name": "description",
 					"type": "text",
-					"instructions": "Include information like the specific degrees (non-abbreviated) and/or areas of focus or specialization (e.g., Bachelor of Science in Biology).</p><p class='description' style='margin-top: 0.5em;'>Do not repeat the name of the Education or Training Type (e.g., Fellowship). Do not include \"Doctor of Medicine\" as the description for the \"Medical School\" Education or Training Type",
+					"instructions": "Anything else about this education or training that the Degree and Specialty fields do not cover.</p><p class='description' style='margin-top: 0.5em;'>Do not repeat the name of the Education or Training Type (e.g., Fellowship).",
 					"required": 0,
 					"conditional_logic": 0,
 					"wrapper": {

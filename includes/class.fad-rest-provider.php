@@ -251,6 +251,9 @@ function get_provider_meta($object)
 
             $data['physician_education'][$i]['type'] = (get_term(uamswp_fad_int(uamswp_fad_arr($education)['education_type']), 'educationtype')->name ?? '');
             $data['physician_education'][$i]['school'] = (get_term(uamswp_fad_int($education['school']), 'school')->name ?? '');
+            // Rows saved before the Degree and Specialty fields existed have neither key
+            $data['physician_education'][$i]['degree'] = $education['degree'] ?? '';
+            $data['physician_education'][$i]['specialty'] = $education['specialty'] ?? '';
             $data['physician_education'][$i]['description'] = $education['description'];
             $i++;
 

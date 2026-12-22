@@ -364,7 +364,8 @@ test('provider education and academic roles keep row order with zero-based keys 
     // Give every taxonomy its own term so a crossed field or taxonomy cannot pass.
     $this->providerFields += [
         'physician_education' => [
-            ['education_type' => 11, 'school' => 12, 'description' => 'Internal medicine residency'],
+            ['education_type' => 11, 'school' => 12, 'degree' => 'Doctor of Medicine', 'specialty' => 'Internal Medicine', 'description' => 'Internal medicine residency'],
+            // A row saved before the Degree and Specialty fields existed
             ['education_type' => 83, 'school' => 83, 'description' => ''],
         ],
         'physician_academic_appointment' => [
@@ -389,8 +390,8 @@ test('provider education and academic roles keep row order with zero-based keys 
     // Compare complete rows rather than individual names.
     $data = get_provider_meta(['id' => 101]);
     expect($data['physician_education'])->toBe([
-        ['type' => 'Residency', 'school' => 'College of Medicine', 'description' => 'Internal medicine residency'],
-        ['type' => '', 'school' => '', 'description' => ''],
+        ['type' => 'Residency', 'school' => 'College of Medicine', 'degree' => 'Doctor of Medicine', 'specialty' => 'Internal Medicine', 'description' => 'Internal medicine residency'],
+        ['type' => '', 'school' => '', 'degree' => '', 'specialty' => '', 'description' => ''],
     ])->and($data['physician_faculty_appointment'])->toBe([
         ['department' => 'Surgery', 'title' => 'Professor'],
         ['department' => '', 'title' => ''],

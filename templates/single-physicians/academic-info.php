@@ -107,9 +107,20 @@ if ($profile->show_academic_section) { ?>
                                         the_row();
                                         $school_name = uamswp_fad_term_name(get_sub_field('school'), 'school');
                                         $education_type = uamswp_fad_term_name(get_sub_field('education_type'), 'educationtype');
+                                        // Keep the degree, specialty and notes that have a value, in that order
+                                        $education_details = [];
+                                        foreach (['degree', 'specialty', 'description'] as $education_detail_name) {
+                                            $education_detail = trim(uamswp_fad_str(get_sub_field($education_detail_name)));
+                                            if ($education_detail !== '') {
+                                                $education_details[] = $education_detail;
+                                            }
+                                        }
                                         ?>
                                         <dt><?php echo esc_html(uamswp_fad_str($education_type)); ?></dt>
-                                        <dd><?php echo esc_html(uamswp_fad_str($school_name)); ?><?php echo get_sub_field('description') ? '<br /><span class="subtitle">'.esc_html(uamswp_fad_str(get_sub_field('description'))).'</span>' : ''; ?></dd>
+                                        <dd><?php echo esc_html(uamswp_fad_str($school_name)); ?><?php if ($education_details !== []) { ?><br /><span class="subtitle"><?php foreach ($education_details as $education_detail_index => $education_detail) {
+                                            echo $education_detail_index > 0 ? '<br />' : '';
+                                            echo esc_html($education_detail);
+                                        } ?></span><?php } ?></dd>
                                     <?php } ?>
                                     </dl>
                             <?php }
