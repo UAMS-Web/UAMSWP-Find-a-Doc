@@ -68,7 +68,7 @@ Inside shared organization rulesets, **never add the checks to a shared one** (i
 
 Work these in order, not starting at the gate: cheap early steps can void later ones.
 
-1. **State.** `mergeable_state` clean, **not a draft** (the author's switch: read `draft` from the API, and read it back after `gh pr ready`, as `PATCH` ignores it; an announcement elsewhere is not the flip, and a draft is never a merge candidate). **Read the full head SHA, never pad a short one**: `gh api repos/{o}/{r}/pulls/{n} --jq '.head.sha'` must equal `git rev-parse HEAD`, or stop. A `409` guards nothing.
+1. **State.** `mergeable_state` clean, **not a draft** (the author's switch: read `draft` from the API, and read it back after `gh pr ready`, as `PATCH` ignores it; an announcement elsewhere is not the flip, and a draft is never a merge candidate). **Read the full head SHA, never pad a short one**: `gh api repos/{o}/{r}/pulls/{n} --jq '.head.sha'` must equal `git rev-parse HEAD`, or stop. A `409` guards nothing. **On a head Dependabot pushed, a `neutral` `CodeQL` check is expected and is not a red**: default setup does not analyze it, and the default branch does after the merge ([`repository-settings`](../../.claude/skills/repository-settings/SKILL.md), *CodeQL in a sync target*). Nothing else that is `neutral` or skipped passes.
 
 2. **Base freshness.** `git rev-list --count origin/<branch>..origin/main`: non-zero, sync per [`sync-pr-branch`](sync-pr-branch.mdc) and re-run; zero, say so.
 
