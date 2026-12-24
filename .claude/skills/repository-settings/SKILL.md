@@ -94,6 +94,14 @@ One row per setting the checker reads, in the order it reads them. *Public* and 
 
 An exclusion is for vendored third-party code only, and it goes through the shared CodeQL workflow (`UAMS-Web/uams-ci-workflows#130`), never through a path that holds synced scripts. A language is not dropped from a target's default setup because the synced folders are its only code in that language.
 
+### A neutral `CodeQL` result on a Dependabot pull request is expected
+
+**Default setup starts no analysis for a commit Dependabot pushes, so the `CodeQL` check on that head concludes `neutral` ("configurations not found"), and that is not a red** (`UAMS-Web/uams-claude-skills#1298`, decided by the repository owner). Measured on 2026-12-24 across six repositories: no Dependabot-pushed head had a default-setup run or an `Analyze` check, and three of them (`UAMS-Web/aether-targeted-content` #18, #19 and #20) were analyzed and read `success` once a person updated the branch. The `pull_request` workflows ran on every one of those heads, so it is the analysis that is skipped, not the event. GitHub's documentation does not describe this.
+
+- **The merged change is still analyzed:** default setup runs on each push to the default branch, so the merge commit of a Dependabot pull request gets its analysis there.
+- **It covers `neutral` on `CodeQL` only, and only on a head Dependabot pushed.** A head a person pushed (an update-branch merge, a fix commit) is analyzed, and its `CodeQL` must read `success`. A `failure`, any other check that is `neutral` or skipped, or a missing required check is still not a pass.
+- **Rejected: advanced setup in the targets.** A caller of the shared CodeQL workflow analyzes Dependabot pull requests (`UAMS-Web/UAMSWP-shortcodes-ui` does), but it needs default setup turned off in each target's settings and one more pinned workflow to keep current, to scan pull requests that change only manifests, lock files and action pins, which the default branch analyzes on merge anyway.
+
 ## The ruleset family property
 
 The two default-branch organization rulesets target repositories through one single-select organization custom property, `ruleset_family`, instead of a list of repository ids (`UAMS-Web/uams-claude-skills#415`; switched by the owner on 2026-11-02). A new repository gets its rules by being given a value; no ruleset is edited.
