@@ -54,6 +54,16 @@ name: CI chain
 # `vitest` and `mutation-smoke` are classified for all three, on the seeded-fault evidence in
 # UAMS-Web/uams-claude-skills#478 (see the code-quality skill).
 #
+# `browser-tests` is one more optional job, off unless the caller sets `browser-tests: true` (UAMS-Web/uams-claude-skills#1303). It
+# runs after `pint` like `vite-build`, installs Chromium for Playwright on a Linux runner, and runs `browser-tests-command` (default
+# `npm run test:browser`), which starts whatever server its tests need. A failing command fails the chain only for a caller that
+# turned the job on; for any other the job is skipped, which `result` accepts.
+#
+# `compatibility-highest` is another optional job, off unless the caller sets `compatibility-highest: true` (UAMS-Web/uams-claude-skills#1306).
+# It raises `statamic/cms` and its dependencies to the newest versions the caller's constraint allows, in the runner only, then runs
+# `composer stan` and `composer test`, so a change in a newer `statamic/cms` release fails here before a host finds it. A caller that
+# requires the dev-only `uams-web/patches-statamic-cms` has it dropped first, since a host never installs it; a caller that does not is left as it is.
+#
 # Three more optional jobs serve a WordPress plugin (UAMS-Web/uams-claude-skills#607): `floor-lint` (inputs
 # `floor-lint-php` and `floor-lint-command`), `download-archive` (`download-archive-command`) and `phpcs`
 # (`phpcs-command`). Each is off until its boolean input is `true` and Linux only. A plugin caller passes
@@ -63,6 +73,10 @@ name: CI chain
 # the supported floor, is the `integration` input below. Any other shape, such as a single and multisite matrix, stays a
 # plain job in the caller beside the call, listed in the `needs:` of its `CI` job. That job can stand the environment up
 # with the same composite action the `integration` and `mutate` jobs use.
+#
+# `extensions` installs PHP extensions a locked package needs (UAMS-Web/uams-claude-skills#1299). setup-php reads no extension
+# from composer.json, so a caller names them, comma-separated as setup-php does, and each job that runs the caller's setup action
+# first installs them with setup-php on every OS, and fails if one cannot be installed. An empty value adds no step.
 #
 # `integration: true` runs a caller's Integration suite at two points, each from its own locked Composer setup
 # (UAMS-Web/uams-claude-skills#1286). The `integration` job runs the repository's setup action, stands WordPress up from
@@ -319,6 +333,10 @@ on:
         description: Run composer-validate, pint, rector and phpstan, and set up PHP in vite-build. Pass false in a repository with no PHP, such as a JavaScript package (UAMS-Web/uams-ci-workflows#165), together with pest, mutate, changed-tests and integration false, since those jobs need the PHP ones and a skipped job whose input is on fails the chain. vitest and vite-build then run without them.
         type: boolean
         default: true
+      extensions:
+        description: PHP extensions to install on every OS before the caller's setup action runs `composer install`, comma-separated as shivammathur/setup-php names them, such as gd, zip (UAMS-Web/uams-claude-skills#1299). Needed when a locked package requires an extension the runner's PHP lacks, which the Windows leg most often does; setup-php reads no extension from composer.json. The install fails the job when an extension cannot be installed. The default, empty, adds none and every job runs as before.
+        type: string
+        default: ''
       vitest:
         description: Run the vitest job, which runs vitest-command after npm ci.
         type: boolean
@@ -335,6 +353,18 @@ on:
         description: The command the vite-build job runs.
         type: string
         default: npm run build
+      browser-tests:
+        description: Run the browser-tests job, which installs Chromium for Playwright on a Linux runner and runs browser-tests-command after a locked Composer install and npm ci (UAMS-Web/uams-claude-skills#1303). Off by default, so no caller changes until it asks.
+        type: boolean
+        default: false
+      browser-tests-command:
+        description: The command the browser-tests job runs once Chromium is installed. It must start whatever server the tests need, such as through Playwright's webServer setting.
+        type: string
+        default: npm run test:browser
+      compatibility-highest:
+        description: Run the compatibility-highest job, which raises statamic/cms and its dependencies to the newest versions the caller's constraint allows in the runner, then runs composer stan and composer test (UAMS-Web/uams-claude-skills#1306). A caller that requires the dev-only uams-web/patches-statamic-cms has it dropped first. Off by default, so no caller changes until it asks.
+        type: boolean
+        default: false
       mutation-smoke:
         description: Run the mutation-smoke job, which runs mutation-smoke-command with PCOV loaded.
         type: boolean
@@ -605,6 +635,15 @@ jobs:
             echo "minor=$minor" >> "$GITHUB_OUTPUT"
             echo "config.platform.php is $pin; installing PHP $minor."
           fi
+      - name: Install the declared PHP extensions
+        if: inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
       - uses: ./.github/actions/setup
         with:
           php-version: ${{ steps.php.outputs.minor }}
@@ -649,6 +688,15 @@ jobs:
             echo "minor=$minor" >> "$GITHUB_OUTPUT"
             echo "config.platform.php is $pin; installing PHP $minor."
           fi
+      - name: Install the declared PHP extensions
+        if: inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
       - uses: ./.github/actions/setup
         with:
           php-version: ${{ steps.php.outputs.minor }}
@@ -693,6 +741,15 @@ jobs:
             echo "minor=$minor" >> "$GITHUB_OUTPUT"
             echo "config.platform.php is $pin; installing PHP $minor."
           fi
+      - name: Install the declared PHP extensions
+        if: inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
       - uses: ./.github/actions/setup
         with:
           php-version: ${{ steps.php.outputs.minor }}
@@ -823,6 +880,15 @@ jobs:
             echo "minor=$minor" >> "$GITHUB_OUTPUT"
             echo "config.platform.php is $pin; installing PHP $minor."
           fi
+      - name: Install the declared PHP extensions
+        if: inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
       - uses: ./.github/actions/setup
         with:
           php-version: ${{ steps.php.outputs.minor }}
@@ -907,6 +973,15 @@ jobs:
             echo "minor=$minor" >> "$GITHUB_OUTPUT"
             echo "config.platform.php is $pin; installing PHP $minor."
           fi
+      - name: Install the declared PHP extensions
+        if: inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
       - uses: ./.github/actions/setup
         with:
           php-version: ${{ steps.php.outputs.minor }}
@@ -1003,6 +1078,15 @@ jobs:
             echo "config.platform.php is $pin; installing PHP $minor."
           fi
         if: inputs.php-checks
+      - name: Install the declared PHP extensions
+        if: inputs.php-checks && inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
       - uses: ./.github/actions/setup
         if: inputs.php-checks
         with:
@@ -1034,6 +1118,177 @@ jobs:
         env:
           COMMAND: ${{ inputs.vite-build-command }}
         run: bash -c "$COMMAND"
+
+  browser-tests:
+    name: Browser tests (${{ matrix.os }})
+    # `pint` is skipped with `php-checks: false`, which would skip this job too without a status function (UAMS-Web/uams-ci-workflows#165).
+    if: ${{ !cancelled() && inputs.browser-tests && (needs.pint.result == 'success' || !inputs.php-checks) }}
+    needs: [pint]
+    # Legs: Linux only. The job installs Chromium and its system libraries with the package manager of a Linux runner, and one platform shows what the caller's interface does in a browser.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' browser-tests ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' browser-tests ') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The Chromium install below uses a Linux runner's package manager, so a leg elsewhere would fail on an error that names no cause.
+      - name: Browser tests need a Linux leg
+        if: matrix.os != 'ubuntu-latest'
+        run: |
+          echo "::error::the browser-tests job runs on Linux only; keep it off Windows and macOS (all-platform-jobs, windows-jobs)"
+          exit 1
+      - uses: actions/checkout@v7
+      - name: Read the PHP pin
+        id: php
+        shell: bash
+        run: |
+          pin=""
+          if [ -f composer.json ]; then pin=$(jq -r '.config.platform.php // empty' composer.json); fi
+          if [ -z "$pin" ]; then
+            echo "pinned=none" >> "$GITHUB_OUTPUT"
+            echo "minor=8.4" >> "$GITHUB_OUTPUT"
+            echo "No config.platform.php in composer.json; installing the default PHP 8.4."
+          else
+            # The whole value must be a version: a prefix match let `8.4.x` through, and a newline in the pin wrote extra lines to GITHUB_OUTPUT.
+            if ! [[ "$pin" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)*$ ]]; then echo "::error::config.platform.php is '$pin', which is not a version of the form major.minor or major.minor.patch"; exit 1; fi
+            minor=$(printf '%s' "$pin" | grep -oE '^[0-9]+\.[0-9]+')
+            echo "pinned=$pin" >> "$GITHUB_OUTPUT"
+            echo "minor=$minor" >> "$GITHUB_OUTPUT"
+            echo "config.platform.php is $pin; installing PHP $minor."
+          fi
+        if: inputs.php-checks
+      - name: Install the declared PHP extensions
+        if: inputs.php-checks && inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
+      - uses: ./.github/actions/setup
+        if: inputs.php-checks
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+      - name: Report pinned and installed PHP
+        if: inputs.php-checks
+        shell: bash
+        env:
+          PINNED: ${{ steps.php.outputs.pinned }}
+        run: |
+          installed=$(php -r 'echo PHP_VERSION;')
+          echo "PHP pinned: $PINNED, installed: $installed"
+          case "$PINNED" in none|"$installed") ;; *) echo "::warning::config.platform.php pins $PINNED but the runner installed $installed; setup-php installs the newest patch of a minor" ;; esac
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Pin npm
+        if: inputs.npm-version != ''
+        env:
+          NPM_VERSION: ${{ inputs.npm-version }}
+        run: npm install -g "npm@$NPM_VERSION"
+
+      - run: npm ci
+
+      # Browsers are cached by the lock file, so a run that changes no dependency downloads none. The system libraries
+      # come from the package manager and are installed on every run.
+      - name: Cache the Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: playwright-${{ runner.os }}-
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the browser tests
+        env:
+          COMMAND: ${{ inputs.browser-tests-command }}
+        run: bash -c "$COMMAND"
+
+  compatibility-highest:
+    name: Compatibility highest statamic/cms (${{ matrix.os }})
+    if: inputs.compatibility-highest
+    needs: [rector, phpstan]
+    # Legs: Linux only. The guard step reads `composer.json` and `patches.json` with `php -r`, and the job answers one question about the newest release, which one platform settles.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' compatibility-highest ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' compatibility-highest ') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Compatibility highest needs a Linux leg
+        if: matrix.os != 'ubuntu-latest'
+        run: |
+          echo "::error::the compatibility-highest job runs on Linux only; keep it off Windows and macOS (all-platform-jobs, windows-jobs)"
+          exit 1
+      - uses: actions/checkout@v7
+      - name: Read the PHP pin
+        id: php
+        shell: bash
+        run: |
+          pin=""
+          if [ -f composer.json ]; then pin=$(jq -r '.config.platform.php // empty' composer.json); fi
+          if [ -z "$pin" ]; then
+            echo "pinned=none" >> "$GITHUB_OUTPUT"
+            echo "minor=8.4" >> "$GITHUB_OUTPUT"
+            echo "No config.platform.php in composer.json; installing the default PHP 8.4."
+          else
+            # The whole value must be a version: a prefix match let `8.4.x` through, and a newline in the pin wrote extra lines to GITHUB_OUTPUT.
+            if ! [[ "$pin" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)*$ ]]; then echo "::error::config.platform.php is '$pin', which is not a version of the form major.minor or major.minor.patch"; exit 1; fi
+            minor=$(printf '%s' "$pin" | grep -oE '^[0-9]+\.[0-9]+')
+            echo "pinned=$pin" >> "$GITHUB_OUTPUT"
+            echo "minor=$minor" >> "$GITHUB_OUTPUT"
+            echo "config.platform.php is $pin; installing PHP $minor."
+          fi
+      - name: Install the declared PHP extensions
+        if: inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
+      - uses: ./.github/actions/setup
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+
+      # An add-on that requires the dev-only `uams-web/patches-statamic-cms` is held at the locked `statamic/cms`, because that
+      # package requires the exact release its patches fit. A host never installs it (it is `require-dev`, and `patches.json` is
+      # read from the root package only), so this step drops it and its `statamic/cms` patches, and locks the rest again, before
+      # raising: what remains is what a host runs. Where the package is not required, the step changes nothing and says so.
+      - name: Drop the dev-only statamic/cms patches that pin the locked release
+        run: |
+          if ! php -r '$c = json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR); exit(isset($c["require-dev"]["uams-web/patches-statamic-cms"]) ? 0 : 1);'; then
+            echo "uams-web/patches-statamic-cms is not required; nothing to drop."
+            exit 0
+          fi
+          php -r '$f = "patches.json"; $d = json_decode(file_get_contents($f), true, 512, JSON_THROW_ON_ERROR); unset($d["patches"]["statamic/cms"]); file_put_contents($f, json_encode($d, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");'
+          composer remove --dev uams-web/patches-statamic-cms --no-update --no-interaction
+          composer patches-relock --no-interaction
+
+      # The update rewrites `composer.lock` in the runner only. Only the `statamic/cms` dependency closure is raised; the dev tooling stays locked.
+      - name: Raise statamic/cms and its dependencies to their newest allowed versions
+        run: composer update statamic/cms --with-all-dependencies --no-interaction --no-progress
+
+      - name: Show the resolved statamic/cms
+        run: composer show statamic/cms | grep -E '^(name|versions)'
+
+      - run: composer stan
+      - run: composer test
 
   mutation-smoke:
     name: Mutation tooling smoke (${{ matrix.os }})
@@ -1069,6 +1324,15 @@ jobs:
             echo "minor=$minor" >> "$GITHUB_OUTPUT"
             echo "config.platform.php is $pin; installing PHP $minor."
           fi
+      - name: Install the declared PHP extensions
+        if: inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
       - uses: ./.github/actions/setup
         with:
           php-version: ${{ steps.php.outputs.minor }}
@@ -1190,6 +1454,15 @@ jobs:
             echo "minor=$minor" >> "$GITHUB_OUTPUT"
             echo "config.platform.php is $pin; installing PHP $minor."
           fi
+      - name: Install the declared PHP extensions
+        if: inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
       - uses: ./.github/actions/setup
         with:
           php-version: ${{ steps.php.outputs.minor }}
@@ -1399,6 +1672,15 @@ jobs:
             echo "minor=$minor" >> "$GITHUB_OUTPUT"
             echo "config.platform.php is $pin; installing PHP $minor."
           fi
+      - name: Install the declared PHP extensions
+        if: steps.event.outputs.compare == 'true' && inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
       - if: steps.event.outputs.compare == 'true'
         uses: ./.github/actions/setup
         with:
@@ -1467,6 +1749,15 @@ jobs:
             echo "minor=$minor" >> "$GITHUB_OUTPUT"
             echo "config.platform.php is $pin; installing PHP $minor."
           fi
+      - name: Install the declared PHP extensions
+        if: inputs.extensions != ''
+        uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
       - uses: ./.github/actions/setup
         with:
           php-version: ${{ steps.php.outputs.minor }}
@@ -1542,7 +1833,7 @@ jobs:
   # file; scripts/check-templates.mjs in UAMS-Web/uams-claude-skills checks it.
   result:
     name: Chain result
-    needs: [composer-validate, synced-files, no-emoji, aggregate-needs, pint, rector, phpstan, mutation, pest, encoding-guard, vitest, vite-build, mutation-smoke, floor-lint, download-archive, phpcs, guard, dev-lint, changed-tests, integration, integration-floor]
+    needs: [composer-validate, synced-files, no-emoji, aggregate-needs, pint, rector, phpstan, mutation, pest, encoding-guard, vitest, vite-build, mutation-smoke, floor-lint, download-archive, phpcs, guard, dev-lint, changed-tests, integration, integration-floor, browser-tests, compatibility-highest]
     if: always()
     # Legs: Linux only. It reads job results with jq.
     runs-on: ubuntu-latest
@@ -1556,7 +1847,7 @@ jobs:
       - name: Every needed job succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}
-          SWITCHED_OFF: ${{ format('{0}{1}{2}{3}{4}{5}{6}{7}{8}{9}{10}{11}{12}{13}', !inputs.pest && 'pest ' || '', !inputs.encoding-guard && 'encoding-guard ' || '', !inputs.vitest && 'vitest ' || '', !inputs.vite-build && 'vite-build ' || '', !inputs.mutation-smoke && 'mutation-smoke ' || '', !inputs.floor-lint && 'floor-lint ' || '', !inputs.download-archive && 'download-archive ' || '', !inputs.phpcs && 'phpcs ' || '', !inputs.guard && 'guard ' || '', !inputs.dev-lint && 'dev-lint ' || '', !inputs.changed-tests && 'changed-tests ' || '', !inputs.integration && 'integration integration-floor ' || '', (!inputs.mutate && !inputs.mutate-ignore) && 'mutation ' || '', !inputs.php-checks && 'composer-validate pint rector phpstan ' || '') }}
+          SWITCHED_OFF: ${{ format('{0}{1}{2}{3}{4}{5}{6}{7}{8}{9}{10}{11}{12}{13}{14}{15}', !inputs.pest && 'pest ' || '', !inputs.encoding-guard && 'encoding-guard ' || '', !inputs.vitest && 'vitest ' || '', !inputs.vite-build && 'vite-build ' || '', !inputs.mutation-smoke && 'mutation-smoke ' || '', !inputs.floor-lint && 'floor-lint ' || '', !inputs.download-archive && 'download-archive ' || '', !inputs.phpcs && 'phpcs ' || '', !inputs.guard && 'guard ' || '', !inputs.dev-lint && 'dev-lint ' || '', !inputs.changed-tests && 'changed-tests ' || '', !inputs.integration && 'integration integration-floor ' || '', (!inputs.mutate && !inputs.mutate-ignore) && 'mutation ' || '', !inputs.php-checks && 'composer-validate pint rector phpstan ' || '', !inputs.browser-tests && 'browser-tests ' || '', !inputs.compatibility-highest && 'compatibility-highest ' || '') }}
           PHP_CHECKS: ${{ inputs.php-checks }}
         run: |
           results=$(echo "$NEEDS" | jq -r 'to_entries[] | "\(.key) \(.value.result)"')
