@@ -345,6 +345,42 @@ standing instruction to work the body would have re-proposed the rejected option
   if every comment were deleted, would the ticket still be correct and complete? If not, the
   body is not finished.
 
+## Exceptions: a named owner and a monthly review
+
+An exception is a recorded decision to let a check pass over something it would otherwise
+report: a `@pest-mutate-ignore` marker, a band in `tests/skip-baseline.json`, an entry in the
+mutate-ignore breadth baseline, a PHPStan `ignoreErrors` entry, a spell-check dictionary word or
+override, a Composer or npm audit ignore, a job listed in `.github/aggregate-needs-allow.json`,
+or a tool a repository records that it cannot run. Each one has a named owner and a monthly
+review, so it ends when its reason ends instead of outliving it.
+
+- **Beside the entry:** the owner's GitHub handle and the next review date (`YYYY-MM-DD`, at
+  most a month ahead), in the entry's own comment or field where its format has one. Where it
+  has none (a JSON file with no free-text field, or a dictionary whose guard rejects a comment
+  below its header), the tracking issue alone carries them.
+- **In the tracking issue:** the exception's existing issue, or one filed for it, holds an
+  `## Exceptions` section with one entry per exception: the check it affects, the reason, the
+  owner, the next review date, and the condition that removes it.
+- **Each month,** the owner records the outcome in that section, in the body and not a comment
+  (see *Keep the body current* above): the exception was removed, or it stays with the reason
+  restated and the next review date set.
+- **Enforced on what a pull request adds or changes, where a check reads the entries**
+  (UAMS-Web/uams-claude-skills#1322). On a pull request the shared CI chain passes the base
+  commit to two checks of the `pest-testing` skill, which then fail on an entry the change adds
+  or edits without a well-formed owner and date, and leave an untouched entry alone:
+  - `check-skip-baseline.php --base=<ref>`: a band in `tests/skip-baseline.json` carries
+    `"owner": "@<handle>"` and `"review": "YYYY-MM-DD"` beside `expected` and `why`.
+  - `check-mutate-ignore.php --base=<ref>`: a marker has the line
+    `// owner: @<handle>, review: YYYY-MM-DD` directly above it, because the marker's own line
+    may hold nothing but mutator names.
+  - A mutate-ignore breadth baseline entry is a marker, so its owner is that marker's owner line;
+    the breadth check reads no owner of its own.
+
+  The checks require a GitHub handle and a calendar date and never compare the date with today:
+  the monthly review is this section's, not a clock's, so a past date turns nothing red. The
+  other exceptions above (spell-check words, PHPStan `ignoreErrors`, audit ignores, the
+  aggregate allow list, a tool a repository cannot run) are governed by this section alone.
+
 ## Relationships and cross-references
 
 ### Dependencies belong in the edges, never in the body

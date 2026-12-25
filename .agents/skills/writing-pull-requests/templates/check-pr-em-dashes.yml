@@ -1,0 +1,55 @@
+name: Check pull request em dashes
+
+# Fails when a pull request's title, body or any commit message carries an em dash (U+2014), which
+# the no-em-dashes rule bans in titles, bodies and commit messages. The `no-em-dashes` job of the
+# shared CI chain sweeps files; a body and a commit message are not files, and the squash merge
+# writes both into the default branch's history, which is never rewritten
+# (UAMS-Web/uams-claude-skills#1319).
+#
+# Template: .claude/skills/writing-pull-requests/templates/check-pr-em-dashes.yml in
+# UAMS-Web/uams-claude-skills, copied to .github/workflows/check-pr-em-dashes.yml. The template
+# owns the whole copy, this header included. The synced-files skill's check-workflow-copies.mjs
+# fails when the copy differs from the template. The script it runs ships in the same skill, so no
+# repository file is needed beyond the synced .claude/ tree.
+#
+# The title, body and commits are read from the API, so a push or an edit that lands between the
+# event and the run is still what is checked; `edited` re-runs it when a body or title changes. The
+# run fails on a finding (exit 1) and on a check that could not run (exit 2, a failed or truncated
+# read). A failure is fixed by rewording the title or body, or the commit; the check never rewrites
+# anything, and a merged commit is not rewritten.
+#
+# Gated on RUN_REMOTE_CI like the rest of CI: the job carries
+# `if: vars.RUN_REMOTE_CI != 'false'`, so a private repository, where the variable is `false`,
+# skips it before a runner is dispatched and bills no minutes, and a public repository, where the
+# variable is unset, runs it as before. A skipped job reports `skipped`, so a skipped run is not a
+# passing run: nothing has read the pull request while the switch is off. Private repositories keep
+# the local check, `check-no-em-dashes.mjs` and the rule's own audit.
+#
+# The job is not a required status check anywhere; making it one is each repository's own
+# ruleset change.
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize, edited]
+
+# Nothing at the workflow level; the one job states the scopes it needs.
+permissions: {}
+
+jobs:
+  pr-em-dashes:
+    name: Pull request em dashes
+    if: vars.RUN_REMOTE_CI != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check the title, body and commit messages for an em dash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .claude/skills/writing-pull-requests/scripts/check-pr-em-dashes.mjs --repo "$GITHUB_REPOSITORY" --pr "${{ github.event.pull_request.number }}"

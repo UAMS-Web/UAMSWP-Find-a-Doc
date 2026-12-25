@@ -181,7 +181,7 @@ export const BASELINE = [
     { id: 'squash_merge_commit_title', read: (s) => s.repo.squash_merge_commit_title, expect: { public: 'PR_TITLE', private: 'PR_TITLE' } },
     { id: 'squash_merge_commit_message', read: (s) => s.repo.squash_merge_commit_message, expect: { public: 'PR_BODY', private: 'PR_BODY' } },
     { id: 'allow_auto_merge', read: (s) => s.repo.allow_auto_merge, expect: { public: false, private: false } },
-    { id: 'delete_branch_on_merge', read: (s) => s.repo.delete_branch_on_merge, expect: { public: OPEN, private: OPEN } },
+    { id: 'delete_branch_on_merge', read: (s) => s.repo.delete_branch_on_merge, expect: { public: true, private: true } },
     { id: 'allow_update_branch', read: (s) => s.repo.allow_update_branch, expect: { public: true, private: OPEN } },
     { id: 'web_commit_signoff_required', read: (s) => s.repo.web_commit_signoff_required, expect: { public: false, private: false } },
     { id: 'has_issues', read: (s) => s.repo.has_issues, expect: { public: true, private: true } },
@@ -262,7 +262,7 @@ export function matchingSnapshot(visibility) {
             name: `control-${visibility}`, visibility, archived: false,
             allow_squash_merge: true, allow_merge_commit: false, allow_rebase_merge: false,
             squash_merge_commit_title: 'PR_TITLE', squash_merge_commit_message: 'PR_BODY',
-            allow_auto_merge: false, delete_branch_on_merge: false, allow_update_branch: true,
+            allow_auto_merge: false, delete_branch_on_merge: true, allow_update_branch: true,
             web_commit_signoff_required: false, has_issues: true, has_projects: true, has_wiki: false, has_discussions: false,
             security_and_analysis: {
                 secret_scanning: scanning, secret_scanning_push_protection: scanning,
@@ -298,10 +298,13 @@ export function controlFailures(baseline = BASELINE) {
         if (found.length !== 1 || found[0].id !== 'allow_merge_commit') failed.push(`a planted merge-commit departure on a ${visibility} snapshot was not the one departure reported`)
         const open = structuredClone(good)
         open.repo.has_wiki = !open.repo.has_wiki
-        open.repo.delete_branch_on_merge = !open.repo.delete_branch_on_merge
         if (visibility === 'private') open.repo.allow_update_branch = !open.repo.allow_update_branch
         open.dependabot_yml_status = 404
         if (departures(open, baseline).length !== 0) failed.push(`an open-question row was reported as a departure on a ${visibility} snapshot`)
+        const kept = structuredClone(good)
+        kept.repo.delete_branch_on_merge = false
+        const keptFound = departures(kept, baseline)
+        if (keptFound.length !== 1 || keptFound[0].id !== 'delete_branch_on_merge') failed.push(`a ${visibility} snapshot keeping merged head branches was not the one departure reported`)
         const paused = structuredClone(good)
         paused.automated_security_fixes.paused = true
         if (!departures(paused, baseline).some((item) => item.id === 'automated_security_fixes')) failed.push(`paused security updates on a ${visibility} snapshot were not reported`)

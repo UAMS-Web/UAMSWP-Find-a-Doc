@@ -58,7 +58,7 @@ Each name must come from one job only. **`CI`'s `needs:` tracks the jobs; the ru
 
 Inside shared organization rulesets, **never add the checks to a shared one** (it blocks merges wherever those jobs are missing): add a ruleset with only `required_status_checks`, a repository one or an organization one whose `conditions.repository_id.repository_ids` is this repository alone. Organization rulesets need `admin:org` (without it, `404` reads like a missing ruleset); the operator runs `gh auth refresh -h github.com -s admin:org`.
 
-**4. Verify from the rules, not the call**: `rules/branches/main` lists `required_status_checks`, a green pull request reads `clean`, and **one with a required check red or missing reads `blocked`**; until that is seen, enforcement is unknown.
+**4. Verify from the rules, not the call**: `rules/branches/main` lists `required_status_checks`, a green pull request reads `clean`, and **one with a required check red or missing reads `blocked`**; until that is seen, enforcement is unknown. Record what was seen on the ticket or pull request that applied the checks: the pull request, its head, the check that was red or missing, and the `blocked` reading, so a later reader can tell enforcement was observed rather than assumed. When a change alters a check, also show that a missing script or a failed inner job still reaches the required result: a local failure alone cannot show that GitHub blocks the merge.
 
 ## The check
 

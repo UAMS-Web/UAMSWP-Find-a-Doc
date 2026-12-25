@@ -46,6 +46,8 @@ perl -CSD -ne 'printf "%s:%d: %s\n", $ARGV, $., join " ",
 
 **The shared tree sweep has the same limit.** `scripts/check-no-emoji.mjs`, beside this file, sweeps `.claude/`, `docs/`, `.github/`, `README.md`, `AGENTS.md` and `CLAUDE.md` from a repository root (`--root <dir>` names another) and takes no file argument, so it checks what is committed and a draft is read by the `perl` block above. The `no-emoji` job in the `code-quality` CI template runs it.
 
+**The em dash has the same pair.** `scripts/check-no-em-dashes.mjs` sweeps files for `U+2014` outside the no-em-dashes rule's carve-outs and, like the emoji sweep, does not read a draft that is not in the tree; `.claude/skills/writing-pull-requests/scripts/check-pr-em-dashes.mjs` reads a pull request's title, body and commit messages from the API. For a comment draft, count with the rule's own `perl -CSD` block, which needs its two control arms (UAMS-Web/uams-claude-skills#1319).
+
 **Findings are code points, never the character** -- a script that echoes the glyph crashes on exactly the platform the ban exists to protect, and reports the crash as a short result.
 
 ## This prevents. It does not enforce.

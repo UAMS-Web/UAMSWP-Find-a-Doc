@@ -17,13 +17,24 @@ declare(strict_types=1);
  *
  * USAGE
  *     php check-skip-baseline.php --report=<junit.xml> --baseline=<baseline.json>
- *                                 [--band=<name>]
+ *                                 [--band=<name>] [--base=<ref>]
  *
  *     --report    JUnit report written by `pest --log-junit=<path>` (or paratest's merge)
  *     --baseline  The baseline document; see "BASELINE FORMAT"
  *     --band      Which entry of the baseline applies. Defaults to `suite`. Use one name
  *                 per independently-run group of tests (for example `parallel` and
  *                 `serial`), each with its own report.
+ *
+ *     --base      A git revision, normally a pull request's base commit. Every band that
+ *                 is new since <ref>, or whose entry differs from the same band at <ref>,
+ *                 must carry `owner` (a GitHub handle, `@` optional) and `review`
+ *                 (a date written YYYY-MM-DD). The check applies to every band in the
+ *                 document, not only the one --band selects, since the pull request is
+ *                 what added or changed it. A band unchanged since <ref> passes without
+ *                 them, so a repository's existing bands stay green. No date is compared
+ *                 with today: the monthly review is recorded in the tracking issue (the
+ *                 `writing-issues` skill's exceptions section), not by a clock. Without
+ *                 --base nothing about owners is read.
  *
  *     Every option is written `--name=<value>`. The space form (`--band serial`), a bare
  *     or empty option and an unrecognized flag all fail, since each would otherwise be
@@ -32,19 +43,22 @@ declare(strict_types=1);
  * BASELINE FORMAT
  *     {
  *         "bands": {
- *             "suite": { "expected": 3, "why": "Three cases skip when X is unavailable." }
+ *             "suite": { "expected": 3, "why": "Three cases skip when X is unavailable.",
+ *                        "owner": "@example-user", "review": "2027-01-24" }
  *         }
  *     }
  *
  *     `expected` is a non-negative integer, the number of skipped cases the band is
  *     known to produce. `why` is free text and is not read by the script; it is the
- *     reviewer's record of what the skips are. A top-level `_comment` is ignored.
+ *     reviewer's record of what the skips are. `owner` and `review` are read only under
+ *     --base. A top-level `_comment` is ignored.
  *     Raising `expected` is a reviewable change to this file, and the pull request
  *     should say why each new skip is correct.
  *
  * EXIT
  *     0  at or under the baseline
- *     1  above the baseline, or the report, the baseline or the band entry is missing,
+ *     1  above the baseline, a band added or changed since --base without a well-formed
+ *        owner and review, or the report, the baseline or the band entry is missing,
  *        unreadable or malformed. A band that produced no usable report has not been
  *        verified, and treating that as a pass would reinstate the silence this guard
  *        exists to remove.
@@ -158,6 +172,174 @@ function expectedSkipsForBand(string $baselineRaw, string $band): int
     return $expected;
 }
 
+/**
+ * Whether a band entry names a well-formed owner and review date.
+ *
+ * @param  mixed  $entry  The band's entry from the baseline document
+ * @return list<string> What is missing or malformed; empty when both are well formed
+ */
+function ownerProblems($entry): array
+{
+    $problems = [];
+    $owner = is_array($entry) ? ($entry['owner'] ?? null) : null;
+    $review = is_array($entry) ? ($entry['review'] ?? null) : null;
+
+    if (! is_string($owner) || preg_match('/^@?[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/', $owner) !== 1) {
+        $problems[] = 'owner (a GitHub handle)';
+    }
+
+    if (! is_string($review) || ! isIsoDate($review)) {
+        $problems[] = 'review (a date written YYYY-MM-DD)';
+    }
+
+    return $problems;
+}
+
+/**
+ * Whether a string is a calendar date written YYYY-MM-DD. Never compared with today.
+ */
+function isIsoDate(string $value): bool
+{
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $part) !== 1) {
+        return false;
+    }
+
+    return checkdate((int) $part[2], (int) $part[3], (int) $part[1]);
+}
+
+/**
+ * Whether two band entries are the same in every field, compared strictly so that `true` does not
+ * equal a string. The order of the fields does not count.
+ *
+ * @param  mixed  $a
+ * @param  mixed  $b
+ */
+function sameEntry($a, $b): bool
+{
+    if (is_array($a) && is_array($b)) {
+        ksort($a);
+        ksort($b);
+    }
+
+    return $a === $b;
+}
+
+/**
+ * The bands added or changed since the base document that lack a well-formed owner and review.
+ *
+ * A band counts as changed when its entry differs from the same band at the base in any field,
+ * so an edit that removes or breaks the owner of an existing band is caught as well.
+ *
+ * @param  string  $currentRaw  The baseline JSON in the working tree
+ * @param  string|null  $baseRaw  The baseline JSON at the base, or null when the file did not exist there
+ * @return array<string, list<string>> Band name => what is missing
+ *
+ * @throws RuntimeException When either document is not JSON with a `bands` object
+ */
+function unownedChangedBands(string $currentRaw, ?string $baseRaw): array
+{
+    $current = json_decode($currentRaw, true);
+
+    if (! is_array($current) || ! is_array($current['bands'] ?? null)) {
+        throw new RuntimeException('The baseline document has no "bands" object.');
+    }
+
+    $baseBands = [];
+
+    if ($baseRaw !== null) {
+        $base = json_decode($baseRaw, true);
+
+        if (! is_array($base) || ! is_array($base['bands'] ?? null)) {
+            throw new RuntimeException('The baseline document at the base revision has no "bands" object.');
+        }
+
+        $baseBands = $base['bands'];
+    }
+
+    $unowned = [];
+
+    foreach ($current['bands'] as $name => $entry) {
+        if (array_key_exists($name, $baseBands) && sameEntry($baseBands[$name], $entry)) {
+            continue;
+        }
+
+        $problems = ownerProblems($entry);
+
+        if ($problems !== []) {
+            $unowned[(string) $name] = $problems;
+        }
+    }
+
+    return $unowned;
+}
+
+/**
+ * Read a file as it stood at a git revision.
+ *
+ * @return string|null The contents, or null when the revision has no such file
+ *
+ * @throws RuntimeException When git cannot run or the revision does not resolve
+ */
+function fileAtRevision(string $ref, string $path): ?string
+{
+    $git = static function (array $args): array {
+        $process = proc_open(array_merge(['git'], $args), [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+
+        if (! is_resource($process)) {
+            throw new RuntimeException('git could not be started.');
+        }
+
+        $out = (string) stream_get_contents($pipes[1]);
+        $err = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        return [proc_close($process), $out, $err];
+    };
+
+    [$status, , $err] = $git(['rev-parse', '--verify', '--quiet', $ref.'^{commit}']);
+
+    if ($status !== 0) {
+        throw new RuntimeException("The base revision \"{$ref}\" does not resolve to a commit".($err !== '' ? ': '.trim($err) : '').'; fetch it before running with --base.');
+    }
+
+    // Read the baseline at the revision by its path from the repository's top level, so a relative
+    // or an absolute --baseline names the same file. A file the revision does not hold is absent;
+    // any other git failure is an error, never "absent".
+    [$status, $top, $err] = $git(['rev-parse', '--show-toplevel']);
+    $top = realpath(trim($top));
+    $file = realpath($path);
+
+    if ($status !== 0 || $top === false || $file === false) {
+        throw new RuntimeException("{$path} could not be placed in a git checkout to read it at {$ref}".($err !== '' ? ': '.trim($err) : '.'));
+    }
+
+    $top = rtrim($top, '/\\');
+
+    if (strncasecmp($file, $top.DIRECTORY_SEPARATOR, strlen($top) + 1) !== 0) {
+        throw new RuntimeException("{$path} is outside the git checkout at {$top}, so it cannot be read at {$ref}.");
+    }
+
+    $relative = str_replace('\\', '/', substr($file, strlen($top) + 1));
+    [$status, $listed, $err] = $git(['-C', $top, 'ls-tree', '--full-tree', '--name-only', $ref, '--', $relative]);
+
+    if ($status !== 0) {
+        throw new RuntimeException("git could not list {$relative} at {$ref}: ".trim($err));
+    }
+
+    if (trim($listed) === '') {
+        return null;
+    }
+
+    [$status, $out, $err] = $git(['-C', $top, 'show', $ref.':'.$relative]);
+
+    if ($status !== 0) {
+        throw new RuntimeException("git could not read {$path} at {$ref}: ".trim($err));
+    }
+
+    return $out;
+}
+
 $options = getopt('', ['report:', 'baseline:']);
 $report = $options['report'] ?? null;
 $baselinePath = $options['baseline'] ?? null;
@@ -169,20 +351,25 @@ $baselinePath = $options['baseline'] ?? null;
 // value, and a misspelled flag is dropped without a word. Read every argument from argv,
 // and refuse anything that is not one of the three documented `--name=value` forms.
 $band = 'suite';
+$baseRef = null;
 
 foreach (array_slice($argv, 1) as $argument) {
-    if (preg_match('/^--(report|baseline|band)=(.+)$/s', (string) $argument, $flag) !== 1) {
-        fwrite(STDERR, "Skip baseline: unrecognized or valueless argument \"{$argument}\"; every option is written --name=<value> (--report, --baseline, --band).\n");
+    if (preg_match('/^--(report|baseline|band|base)=(.+)$/s', (string) $argument, $flag) !== 1) {
+        fwrite(STDERR, "Skip baseline: unrecognized or valueless argument \"{$argument}\"; every option is written --name=<value> (--report, --baseline, --band, --base).\n");
         exit(1);
     }
 
     if ($flag[1] === 'band') {
         $band = $flag[2];
     }
+
+    if ($flag[1] === 'base') {
+        $baseRef = $flag[2];
+    }
 }
 
 if (! is_string($report) || ! is_string($baselinePath)) {
-    fwrite(STDERR, "Usage: php check-skip-baseline.php --report=<junit.xml> --baseline=<baseline.json> [--band=<name>]\n");
+    fwrite(STDERR, "Usage: php check-skip-baseline.php --report=<junit.xml> --baseline=<baseline.json> [--band=<name>] [--base=<ref>]\n");
     exit(1);
 }
 
@@ -198,7 +385,9 @@ if (! is_file($baselinePath)) {
 
 // A misconfigured guard must read as a failure, not as a stack trace.
 try {
-    $expected = expectedSkipsForBand((string) file_get_contents($baselinePath), $band);
+    $baselineRaw = (string) file_get_contents($baselinePath);
+    $expected = expectedSkipsForBand($baselineRaw, $band);
+    $unowned = $baseRef === null ? [] : unownedChangedBands($baselineRaw, fileAtRevision($baseRef, $baselinePath));
     $skipped = parseSkippedCases((string) file_get_contents($report));
 } catch (RuntimeException $failure) {
     fwrite(STDERR, "Skip baseline: {$failure->getMessage()}\n");
@@ -206,6 +395,14 @@ try {
 }
 
 $result = evaluateSkipBaseline($skipped, $expected);
+
+foreach ($unowned as $name => $problems) {
+    fwrite(STDERR, "Skip baseline: band \"{$name}\" was added or changed since {$baseRef} and is missing a well-formed ".implode(' and ', $problems).". Every exception names its owner and next review date (the writing-issues skill's exceptions section).\n");
+}
+
+if ($result['ok'] && $unowned !== []) {
+    exit(1);
+}
 
 if ($result['ok']) {
     $note = $result['under'] ? ' (below baseline: more tests ran than expected)' : '';

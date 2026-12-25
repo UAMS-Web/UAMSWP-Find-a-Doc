@@ -89,7 +89,7 @@ depend on it.
 
 ## Title
 
-`vX.Y.Z — <Theme>`: an **em dash** (Unicode `U+2014`, shown as `—` in release titles only) with a space either side, never a hyphen, then a
+`vX.Y.Z — <Theme>`: an **em dash** (Unicode `U+2014`, used in release titles only) with a space either side, never a hyphen, then a
 concise Title-Case theme (no trailing period). Examples from the three migration repositories:
 `v0.13.0 — Statamic 6 Upgrade` (`uams-statamic`), `v0.7.0 — WXR XML Sanitization` and
 `v0.5.0 — Security Hardening, Statamic 6, and Split WXR Imports` (`wordpress-importer`),
