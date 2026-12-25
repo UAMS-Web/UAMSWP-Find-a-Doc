@@ -39,6 +39,8 @@ A third exception is not a title: **verbatim text from an external source that i
    # then sweep the files under review
    ```
 
+   **A repository sweeps its tree with the shared script rather than assembling this block.** `.claude/skills/writing-comments/scripts/check-no-em-dashes.mjs` sweeps the path classes the emoji sweep reads (`.claude/`, `docs/`, `.github/`, `README.md`, `AGENTS.md`, `CLAUDE.md`), runs its own positive and negative controls on every invocation, prints the file count before it scans, reports paths and lines rather than the character, honors the carve-outs above and exits 2 when it cannot see. `--include <path>` adds a source or test tree. A repository that already carries first-party prose (step 6) records it once with `--write-baseline`, and the sweep then fails only where a file holds more than it recorded. The `no-em-dashes` job in the `code-quality` CI template runs it, and the `check-pr-em-dashes.yml` workflow from the `writing-pull-requests` skill checks a pull request's title, body and commit messages, which are not files (UAMS-Web/uams-claude-skills#1319).
+
 6. **Existing first-party prose in a target that still carries `U+2014` outside these titles is not yours to rewrite on sight.** Clearing it is a deliberate change on that repository's ticket. Synced shared files must stay clean except for these carve-outs.
 
 ## What this is not

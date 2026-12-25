@@ -342,6 +342,15 @@ Where this repository already has [`adversarial-review`](../rule-adversarial-rev
 
 Where this repository also has [`pcov-setup`](../pcov-setup/SKILL.md) (the `pest` profile), that skill holds the three-pass walk and the instrument check.
 
+### Once the bar is met, it gates
+
+Once a representative full run meets the agreed target for a scope (a repository, or the paths its `mutate` job covers), a regression in that scope fails the required check, so a later pull request cannot fall below the target unnoticed. No new required check and no ruleset change is needed: the `CI` context that the [`code-quality`](../code-quality/SKILL.md) skill's ruleset requires already fails when any job it needs fails.
+
+- **Met means a full run, not a changed-files run.** The `mutate` job on a pull request or a push mutates only the changed files, so it cannot show the whole scope meets the target. Take the evidence from a full run (a scheduled or manually dispatched run of the workflow) and link it on the coverage ticket.
+- **Then the gate.** The caller leaves `mutate` at its default `true`, removes `mutate-advisory: true` if it set it, and does not list the job in `.github/aggregate-needs-allow.json`. A survivor then fails `CI`.
+- **Verify the failure path.** Show once that a regression reaches the required result: a run with a deliberately surviving mutant, or a removed assertion, fails `CI`. A local failure alone does not show the required check fails.
+- **A met target is not lowered to let a pull request through.** A red `mutate` job is fixed by triaging the survivor as step 3 of the [Bar](#bar) says. Turning the gate back to advisory, or lowering `--min`, is a change with its own ticket saying why.
+
 ### Preflight
 
 Before trusting a mutation score:

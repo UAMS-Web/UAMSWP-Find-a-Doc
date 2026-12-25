@@ -183,12 +183,21 @@ jobs:
       # mutate-ignore-paths reads whichever of app, src and tests exist and each existing entry of mutate-paths, so
       # a caller whose mutate-paths names a root file has that file's markers read too (UAMS-Web/uams-ci-workflows#176).
       # An entry that is a pathspec exclusion, or that names nothing in the checkout, is left out with a notice.
+      # On a pull request the base commit is fetched and passed as --base, so a marker the change adds or edits must
+      # carry its owner line (UAMS-Web/uams-claude-skills#1322); the checkout is the pull request's merge commit, so
+      # the diff from the base is the change alone. A push or a scheduled run passes no --base and judges no owner.
       - name: Check the annotations
         shell: bash
         env:
           MUTATE_IGNORE_PATHS: ${{ inputs.mutate-ignore-paths }}
           MUTATE_PATHS: ${{ inputs.mutate-paths }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          base=""
+          if [ -n "$BASE_SHA" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            base="--base=$BASE_SHA"
+          fi
           paths="$MUTATE_IGNORE_PATHS"
           if [ -z "$paths" ]; then
             for p in app src tests $MUTATE_PATHS; do
@@ -199,7 +208,7 @@ jobs:
               fi
             done
           fi
-          php .claude/skills/pest-testing/scripts/check-mutate-ignore.php $paths
+          php .claude/skills/pest-testing/scripts/check-mutate-ignore.php $base $paths
 
   # Measures how many mutants each `@pest-mutate-ignore` annotation removes (UAMS-Web/uams-ci-workflows#173). The
   # `mutate-ignore` job above reads the marker's text; this one runs the `pest-testing` skill's

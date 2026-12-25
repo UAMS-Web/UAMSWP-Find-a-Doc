@@ -64,6 +64,13 @@ name: CI chain
 # `composer stan` and `composer test`, so a change in a newer `statamic/cms` release fails here before a host finds it. A caller that
 # requires the dev-only `uams-web/patches-statamic-cms` has it dropped first, since a host never installs it; a caller that does not is left as it is.
 #
+# `js-mutation` is another optional job, off unless the caller sets `js-mutation: true` (UAMS-Web/uams-claude-skills#1313). It runs StrykerJS
+# with its Vitest runner over the caller's JavaScript source: the files under `js-mutation-paths` (default `src`) that a pull request or a
+# push changes, or every one of them on any other event. The caller keeps its own `stryker.config.*` and installs StrykerJS as dev
+# dependencies. The job plans the files and checks the JSON report with the `js-mutate` action of UAMS-Web/uams-ci-workflows
+# (UAMS-Web/uams-ci-workflows#216), and fails on a survivor, an uncovered mutant, or an annotation (`// Stryker disable next-line <mutator>: <reason>`)
+# with no reason or one that ignores too many mutants on a line. It runs after `pint` like `vitest`, on a Linux runner.
+#
 # Three more optional jobs serve a WordPress plugin (UAMS-Web/uams-claude-skills#607): `floor-lint` (inputs
 # `floor-lint-php` and `floor-lint-command`), `download-archive` (`download-archive-command`) and `phpcs`
 # (`phpcs-command`). Each is off until its boolean input is `true` and Linux only. A plugin caller passes
@@ -358,13 +365,25 @@ on:
         type: boolean
         default: false
       browser-tests-command:
-        description: The command the browser-tests job runs once Chromium is installed. It must start whatever server the tests need, such as through Playwright's webServer setting.
+        description: The command the browser-tests job runs once Chromium is installed. It must start whatever server the tests need, such as through Playwright's webServer setting. A test that draws a map or canvas with WebGL needs headless Chromium launched with `--enable-unsafe-swiftshader`, which is the caller's browser configuration (Playwright's `launchOptions.args`), not this job's (UAMS-Web/uams-claude-skills#1315).
         type: string
         default: npm run test:browser
       compatibility-highest:
         description: Run the compatibility-highest job, which raises statamic/cms and its dependencies to the newest versions the caller's constraint allows in the runner, then runs composer stan and composer test (UAMS-Web/uams-claude-skills#1306). A caller that requires the dev-only uams-web/patches-statamic-cms has it dropped first. Off by default, so no caller changes until it asks.
         type: boolean
         default: false
+      js-mutation:
+        description: Run the js-mutation job, which mutates the caller's JavaScript source with StrykerJS and its Vitest runner, over the files a pull request or push changes or, on any other event, every file under js-mutation-paths (UAMS-Web/uams-claude-skills#1313). The caller keeps its own stryker.config.* and installs StrykerJS as dev dependencies. Off by default, so no caller changes until it asks.
+        type: boolean
+        default: false
+      js-mutation-paths:
+        description: Space-separated directories or files, relative to the repository root, that hold the first-party JavaScript the js-mutation job mutates. Test files, node_modules and vendored copies under them are skipped.
+        type: string
+        default: src
+      js-mutation-timeout-minutes:
+        description: The most minutes the js-mutation job may run.
+        type: number
+        default: 45
       mutation-smoke:
         description: Run the mutation-smoke job, which runs mutation-smoke-command with PCOV loaded.
         type: boolean
@@ -374,7 +393,7 @@ on:
         type: string
         default: ''
       npm-version:
-        description: An npm version range to install globally before npm ci in the Node jobs; empty keeps the one Node ships.
+        description: 'An npm version range to install globally before npm ci in the Node jobs; empty keeps the one Node ships. A repository whose package.json engines require a newer npm than the runner''s Node 22 ships (npm 10.9.9 on 2026-12-24) must pass it, such as ^11.10.0: without it npm ci stops with `npm error code EBADENGINE` and `Required: {"npm":">=11.10.0"}` (UAMS-Web/uams-claude-skills#1315).'
         type: string
         default: ''
       pest-command:
@@ -461,6 +480,22 @@ on:
         description: The test directories the changed-tests job compares, space-separated and relative to the repository root, with no spaces inside a path. Each becomes a `--tests` argument of the script. Name only directories whose tests run without a host application, such as `tests/Unit tests/Integration`. A directory the repository does not have selects no file, so the job reports nothing to compare and succeeds.
         type: string
         default: tests/Unit
+      spell:
+        description: Run the spell job, which checks spelling with the caller's own cspell and its `cspell.json` and word lists (UAMS-Web/uams-ci-workflows#222). On a pull request it checks only the changed files whose names end in md, php, js, mjs, ts, vue, yml or yaml, and passes with a notice when none changed or `cspell.json` excludes every one; on any other event it runs spell-command, the whole-tree check. It installs with `npm ci`, so cspell must be in the caller's `package-lock.json`, and it fails when cspell is not installed. Needs no PHP. Off by default; a caller that leaves it off sees no new job.
+        type: boolean
+        default: false
+      spell-command:
+        description: The command the spell job runs on an event other than a pull request, such as the `spell` script the `spell-check` skill ships. A pull request runs cspell over the changed files instead, so this command never limits to them.
+        type: string
+        default: npm run spell
+      parallel-safety:
+        description: Run the parallel-safety job, which runs the caller's check-parallel-safe-tests script on a PHP runner (UAMS-Web/uams-ci-workflows#222). It installs no Composer package, so the script must read only PHP and the test files. It fails, naming this input, when parallel-safety-script does not exist. Off by default; a caller that leaves it off sees no new job.
+        type: boolean
+        default: false
+      parallel-safety-script:
+        description: The path of the script the parallel-safety job runs with `php`, relative to the repository root. It exits 0 when no test is unsafe to run in parallel and non-zero otherwise.
+        type: string
+        default: scripts/check-parallel-safe-tests.php
     secrets:
       mutate-submodules-token:
         description: A token the mutate job fetches the submodules mutate-submodules names with, in place of the job's own, for a submodule in a private repository (UAMS-Web/uams-ci-workflows#68). It needs read access to every submodule named. Without it the fetch uses the job's own token, which reads only the calling repository. Pass it by name; secrets inherit cannot supply it, since a repository or organization secret's name cannot hold a hyphen.
@@ -571,6 +606,28 @@ jobs:
 
       # Fails, naming the file, line and code point, when prose carries a banned glyph.
       - run: node .claude/skills/writing-comments/scripts/check-no-emoji.mjs
+
+  no-em-dashes:
+    name: No em dashes in durable records (${{ matrix.os }})
+    # Legs: Linux only. It sweeps tracked prose for U+2014 with Node alone; no platform branch in the script.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' no-em-dashes ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' no-em-dashes ') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      # Fails, naming the file and line, on an em dash outside the rule's carve-outs (UAMS-Web/uams-claude-skills#1319).
+      # A repository that already carries some records them once with --write-baseline, which writes
+      # .github/no-em-dash-baseline.json; a later run fails only where a file holds more than it recorded.
+      # The pull request's title, body and commit messages are checked by the check-pr-em-dashes.yml workflow, not here.
+      - run: node .claude/skills/writing-comments/scripts/check-no-em-dashes.mjs
 
   aggregate-needs:
     name: Aggregate needs (${{ matrix.os }})
@@ -927,10 +984,22 @@ jobs:
           if [ -z "$COMMAND" ]; then echo "::error::pest-command is empty"; exit 1; fi
           bash -c "$COMMAND"
 
-      # Fails when more tests were skipped than tests/skip-baseline.json records.
+      # Fails when more tests were skipped than tests/skip-baseline.json records. On a pull request it also fails
+      # on a band the change adds or edits without an owner and review date (UAMS-Web/uams-claude-skills#1322): the
+      # base commit is fetched and passed as --base, and the checkout is the pull request's merge commit, so the
+      # diff from the base is the change alone. A push or a scheduled run passes no --base and judges no owner.
       - name: Skip baseline
         if: ${{ !cancelled() && inputs.pest-command == 'composer test' }}
-        run: php .claude/skills/pest-testing/scripts/check-skip-baseline.php --report=junit.xml --baseline=tests/skip-baseline.json
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base=()
+          if [ -n "$BASE_SHA" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            base=("--base=$BASE_SHA")
+          fi
+          php .claude/skills/pest-testing/scripts/check-skip-baseline.php --report=junit.xml --baseline=tests/skip-baseline.json "${base[@]}"
 
       # Fails when one class takes over 25 percent of the summed class time, or over 900 seconds.
       # The share check is skipped, and the step says so, when the summed class time is under the
@@ -1289,6 +1358,66 @@ jobs:
 
       - run: composer stan
       - run: composer test
+
+  js-mutation:
+    name: JavaScript mutation (${{ matrix.os }})
+    # `pint` is skipped with `php-checks: false`, which would skip this job too without a status function (UAMS-Web/uams-ci-workflows#165).
+    if: ${{ !cancelled() && inputs.js-mutation && (needs.pint.result == 'success' || !inputs.php-checks) }}
+    needs: [pint]
+    # Legs: Linux only. The job answers one question about the caller's JavaScript, which one platform settles, and a mutation run costs a multiple of a test run on every leg.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' js-mutation ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' js-mutation ') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: ${{ inputs.js-mutation-timeout-minutes }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The base commit of a change has to be in the checkout for the changed-files list, so this job reads the whole history.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Pin npm
+        if: inputs.npm-version != ''
+        env:
+          NPM_VERSION: ${{ inputs.npm-version }}
+        run: npm install -g "npm@$NPM_VERSION"
+
+      - run: npm ci
+
+      - name: Plan the JavaScript files to mutate
+        id: plan
+        uses: $/.github/actions/js-mutate
+        with:
+          mode: plan
+          paths: ${{ inputs.js-mutation-paths }}
+          base-sha: ${{ github.event.pull_request.base.sha || github.event.before }}
+          head-sha: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Mutate the planned files
+        id: stryker
+        if: steps.plan.outputs.run == 'true'
+        env:
+          FILES: ${{ steps.plan.outputs.files }}
+        # StrykerJS 10.2.0 writes the JSON report to `reports/mutation/mutation.json`, which the check step reads by default.
+        run: npx stryker run --mutate "$FILES" --reporters json,clear-text
+
+      # Runs after a failed Stryker step too, so the survivors are listed even when the caller's own break threshold stopped it first.
+      - name: Check the report for unexplained survivors
+        if: ${{ !cancelled() && steps.plan.outputs.run == 'true' }}
+        uses: $/.github/actions/js-mutate
+        with:
+          mode: check
+          kind: ${{ steps.plan.outputs.kind }}
+          count: ${{ steps.plan.outputs.count }}
 
   mutation-smoke:
     name: Mutation tooling smoke (${{ matrix.os }})
@@ -1709,6 +1838,140 @@ jobs:
           if [ ${#args[@]} -eq 0 ]; then echo "::error::changed-tests is on but changed-tests-paths is empty"; exit 1; fi
           node .claude/skills/pest-testing/scripts/changed-tests-against-base.mjs "${args[@]}"
 
+  spell:
+    name: Spell check (${{ matrix.os }})
+    if: inputs.spell
+    # Legs: Linux only. cspell reads the same files and the same word lists on any platform, and the changed-file list comes from git, so one platform sees what three do. A caller that wants more names it in `all-platform-jobs`.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' spell ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' spell ') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # A pull request needs the base branch to list its changed files, which a shallow checkout lacks.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: ${{ startsWith(github.event_name, 'pull_request') && 0 || 1 }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Pin npm
+        if: inputs.npm-version != ''
+        env:
+          NPM_VERSION: ${{ inputs.npm-version }}
+        run: npm install -g "npm@$NPM_VERSION"
+
+      - run: npm ci
+
+      # On a pull request cspell reads only the changed files, which is what the pre-push check does; on any other event
+      # the caller's whole-tree command runs. A run that cannot show cspell checked something is a failure, never a pass:
+      # cspell not installed, or no "Files checked" line in its output. A changed file `cspell.json` excludes is not a
+      # failure, since the exclusion is the caller's own.
+      - name: Spell check
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          COMMAND: ${{ inputs.spell-command }}
+        run: |
+          if [[ "$EVENT" != pull_request* ]]; then
+            echo "$EVENT run: running the whole-tree command: $COMMAND"
+            bash -c "$COMMAND"
+            exit 0
+          fi
+          if ! git rev-parse --verify --quiet "origin/$BASE_REF" > /dev/null; then
+            echo "::error::origin/$BASE_REF is not in the checkout, so the changed files cannot be listed"
+            exit 1
+          fi
+          files=()
+          while IFS= read -r -d '' f; do
+            case "$f" in
+              *.md|*.php|*.js|*.mjs|*.ts|*.vue|*.yml|*.yaml) files+=("$f") ;;
+            esac
+          done < <(git diff --name-only --diff-filter=d -z "origin/$BASE_REF...HEAD")
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::notice::No changed file ends in md, php, js, mjs, ts, vue, yml or yaml, so there is nothing to spell check."
+            exit 0
+          fi
+          bin=$(node -e "const p = require('./node_modules/cspell/package.json'); console.log(require('path').join('node_modules', 'cspell', typeof p.bin === 'string' ? p.bin : p.bin.cspell))") || {
+            echo "::error::cspell is not installed: add it to devDependencies and commit package-lock.json (the spell-check skill ships the setup)"
+            exit 1
+          }
+          echo "Checking ${#files[@]} changed file(s) with $bin"
+          status=0
+          out=$(mktemp)
+          node "$bin" lint --dot --no-progress "${files[@]}" > "$out" 2>&1 || status=$?
+          cat "$out"
+          if ! grep -qE 'Files checked:[[:space:]]*[0-9]+' "$out"; then
+            echo "::error::cspell printed no 'Files checked' line, so it cannot be shown that anything was checked"
+            exit 1
+          fi
+          if [ "$status" -ne 0 ]; then echo "::error::cspell reported a problem (status $status)"; exit 1; fi
+          if grep -qE 'Files checked:[[:space:]]*0([^0-9]|$)' "$out"; then
+            echo "::notice::cspell checked none of the ${#files[@]} changed file(s): the caller's cspell.json excludes them."
+          fi
+
+  parallel-safety:
+    name: Parallel-safe tests (${{ matrix.os }})
+    if: inputs.parallel-safety
+    # Legs: Linux only. The script reads PHP files and token streams and its report is the same on any platform. A caller that wants more names it in `all-platform-jobs`.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(contains(format(' {0} ', inputs.all-platform-jobs), ' parallel-safety ') && '["ubuntu-latest","windows-latest","macos-latest"]' || contains(format(' {0} ', inputs.windows-jobs), ' parallel-safety ') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      # The script path is checked before PHP is installed, so a missing script costs no setup.
+      - name: Find the script
+        env:
+          SCRIPT: ${{ inputs.parallel-safety-script }}
+        run: |
+          if [ ! -f "$SCRIPT" ]; then
+            echo "::error::parallel-safety is on but $SCRIPT does not exist: add the script, name it in parallel-safety-script, or set parallel-safety to false"
+            exit 1
+          fi
+      - name: Read the PHP pin
+        id: php
+        shell: bash
+        run: |
+          pin=""
+          if [ -f composer.json ]; then pin=$(jq -r '.config.platform.php // empty' composer.json); fi
+          if [ -z "$pin" ]; then
+            echo "pinned=none" >> "$GITHUB_OUTPUT"
+            echo "minor=8.4" >> "$GITHUB_OUTPUT"
+            echo "No config.platform.php in composer.json; installing the default PHP 8.4."
+          else
+            # The whole value must be a version: a prefix match let `8.4.x` through, and a newline in the pin wrote extra lines to GITHUB_OUTPUT.
+            if ! [[ "$pin" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)*$ ]]; then echo "::error::config.platform.php is '$pin', which is not a version of the form major.minor or major.minor.patch"; exit 1; fi
+            minor=$(printf '%s' "$pin" | grep -oE '^[0-9]+\.[0-9]+')
+            echo "pinned=$pin" >> "$GITHUB_OUTPUT"
+            echo "minor=$minor" >> "$GITHUB_OUTPUT"
+            echo "config.platform.php is $pin; installing PHP $minor."
+          fi
+      - uses: shivammathur/setup-php@v2
+        env:
+          fail-fast: 'true'
+        with:
+          php-version: ${{ steps.php.outputs.minor }}
+          coverage: none
+          extensions: ${{ inputs.extensions }}
+      - name: Run the parallel-safety script
+        env:
+          SCRIPT: ${{ inputs.parallel-safety-script }}
+        run: php "$SCRIPT"
+
   integration:
     name: Integration (${{ matrix.os }})
     if: inputs.integration
@@ -1833,7 +2096,7 @@ jobs:
   # file; scripts/check-templates.mjs in UAMS-Web/uams-claude-skills checks it.
   result:
     name: Chain result
-    needs: [composer-validate, synced-files, no-emoji, aggregate-needs, pint, rector, phpstan, mutation, pest, encoding-guard, vitest, vite-build, mutation-smoke, floor-lint, download-archive, phpcs, guard, dev-lint, changed-tests, integration, integration-floor, browser-tests, compatibility-highest]
+    needs: [composer-validate, synced-files, no-emoji, no-em-dashes, aggregate-needs, pint, rector, phpstan, mutation, pest, encoding-guard, vitest, vite-build, mutation-smoke, floor-lint, download-archive, phpcs, guard, dev-lint, changed-tests, integration, integration-floor, browser-tests, compatibility-highest, js-mutation, spell, parallel-safety]
     if: always()
     # Legs: Linux only. It reads job results with jq.
     runs-on: ubuntu-latest
@@ -1847,7 +2110,7 @@ jobs:
       - name: Every needed job succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}
-          SWITCHED_OFF: ${{ format('{0}{1}{2}{3}{4}{5}{6}{7}{8}{9}{10}{11}{12}{13}{14}{15}', !inputs.pest && 'pest ' || '', !inputs.encoding-guard && 'encoding-guard ' || '', !inputs.vitest && 'vitest ' || '', !inputs.vite-build && 'vite-build ' || '', !inputs.mutation-smoke && 'mutation-smoke ' || '', !inputs.floor-lint && 'floor-lint ' || '', !inputs.download-archive && 'download-archive ' || '', !inputs.phpcs && 'phpcs ' || '', !inputs.guard && 'guard ' || '', !inputs.dev-lint && 'dev-lint ' || '', !inputs.changed-tests && 'changed-tests ' || '', !inputs.integration && 'integration integration-floor ' || '', (!inputs.mutate && !inputs.mutate-ignore) && 'mutation ' || '', !inputs.php-checks && 'composer-validate pint rector phpstan ' || '', !inputs.browser-tests && 'browser-tests ' || '', !inputs.compatibility-highest && 'compatibility-highest ' || '') }}
+          SWITCHED_OFF: ${{ format('{0}{1}{2}{3}{4}{5}{6}{7}{8}{9}{10}{11}{12}{13}{14}{15}{16}{17}{18}', !inputs.pest && 'pest ' || '', !inputs.encoding-guard && 'encoding-guard ' || '', !inputs.vitest && 'vitest ' || '', !inputs.vite-build && 'vite-build ' || '', !inputs.mutation-smoke && 'mutation-smoke ' || '', !inputs.floor-lint && 'floor-lint ' || '', !inputs.download-archive && 'download-archive ' || '', !inputs.phpcs && 'phpcs ' || '', !inputs.guard && 'guard ' || '', !inputs.dev-lint && 'dev-lint ' || '', !inputs.changed-tests && 'changed-tests ' || '', !inputs.integration && 'integration integration-floor ' || '', (!inputs.mutate && !inputs.mutate-ignore) && 'mutation ' || '', !inputs.php-checks && 'composer-validate pint rector phpstan ' || '', !inputs.browser-tests && 'browser-tests ' || '', !inputs.compatibility-highest && 'compatibility-highest ' || '', !inputs.js-mutation && 'js-mutation ' || '', !inputs.spell && 'spell ' || '', !inputs.parallel-safety && 'parallel-safety ' || '') }}
           PHP_CHECKS: ${{ inputs.php-checks }}
         run: |
           results=$(echo "$NEEDS" | jq -r 'to_entries[] | "\(.key) \(.value.result)"')

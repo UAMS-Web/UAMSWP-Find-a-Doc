@@ -7,7 +7,7 @@ name: CI
 # copied to .github/workflows/ci.yml. Delete this header paragraph after reading it.
 #
 # This workflow calls the shared job chain in UAMS-Web/uams-ci-workflows and adds the one job
-# a ruleset requires, `CI`. The chain itself (Composer validate, synced files, no-emoji,
+# a ruleset requires, `CI`. The chain itself (Composer validate, synced files, no-emoji, no-em-dashes,
 # aggregate-needs, Pint, Rector, PHPStan, mutate-ignore, mutate, Pest, and the optional jobs) lives
 # there, in `.github/workflows/ci.yml`, whose source is
 # `.claude/skills/code-quality/templates/ci-reusable.yml` in UAMS-Web/uams-claude-skills
