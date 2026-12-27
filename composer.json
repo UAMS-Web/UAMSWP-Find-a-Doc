@@ -6,7 +6,7 @@
     "require": {
         "php": ">=8.2",
         "uams-web/patches-antecedent-patchwork": "^1.2",
-        "uams-web/patches-pest-plugin-mutate": "^1.4"
+        "uams-web/patches-pest-plugin-mutate": "^1.7.0"
     },
     "require-dev": {
         "brain/monkey": "^2.7",
