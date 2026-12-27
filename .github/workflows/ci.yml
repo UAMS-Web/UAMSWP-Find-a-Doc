@@ -6,7 +6,7 @@ name: CI
 # The lint and unit chain is the shared one, `UAMS-Web/uams-ci-workflows`, called by the
 # `checks` job, so this plugin does not carry a copy that drifts. The call runs the Composer,
 # synced-files, emoji, aggregate-needs, Pint, Rector and PHPStan jobs, the unit suite as
-# `composer test:unit` and the PHP 8.2 floor lint. The unit suite runs on Linux, Windows and macOS. The mutation job is on (#1541): a pull
+# `composer test:unit` and the PHP 8.2 floor lint. The unit suite runs on Linux, Windows and macOS and the other jobs on Linux. The mutation job is on (#1541): a pull
 # request and a push mutate the whole of each first-party PHP file they change (`mutate-paths`), and a manual run
 # and the weekly schedule mutate everything `composer mutate` covers, split across `mutate-shards` jobs under
 # `mutate-full-timeout-minutes`. Any survivor fails its own mutation job, and with it `CI`. `download-archive` and
@@ -55,9 +55,12 @@ jobs:
     # only when the pin moves.
     uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.39.6
     with:
-      # The unit tests run on Linux, Windows and macOS; the chain decides which other jobs do
-      # (UAMS-Web/uams-claude-skills#1387).
-      linux-only: false
+      # The unit tests run on Linux, Windows and macOS and every other job on Linux
+      # (UAMS-Web/uams-claude-skills#1387). The six `@pest-mutate-ignore` markers at the end of a code line
+      # are refused on Windows, so the single `linux-only: false` input waits for the chain release that
+      # moves that check to Linux.
+      linux-only: true
+      all-platform-jobs: pest
       # Mutation testing is on now that the coverage work's slices are closed (#1395, #1541). A pull request or a push
       # mutates the whole of each PHP file it changes; the chain has no input that turns that off while keeping the
       # full pass. A serial full pass takes about 8 to 9 hours, past GitHub's 360-minute job limit, so a scheduled or
