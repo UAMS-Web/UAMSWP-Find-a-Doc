@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "18f9a6c439beaedddb652daa99fddab4",
+    "content-hash": "46e194a019c3799c00c750e09ebdcde6",
     "packages": [
         {
             "name": "antecedent/patchwork",
@@ -864,16 +864,16 @@
         },
         {
             "name": "uams-web/patches-pest-plugin-mutate",
-            "version": "v1.4.0",
+            "version": "v1.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git",
-                "reference": "6091433589d65c8741c409d37066aa137641dc91"
+                "reference": "e9ace59dbf22549b9e98199e050eba8b6e900bc2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/patches-pest-plugin-mutate/zipball/6091433589d65c8741c409d37066aa137641dc91",
-                "reference": "6091433589d65c8741c409d37066aa137641dc91",
+                "url": "https://api.github.com/repos/UAMS-Web/patches-pest-plugin-mutate/zipball/e9ace59dbf22549b9e98199e050eba8b6e900bc2",
+                "reference": "e9ace59dbf22549b9e98199e050eba8b6e900bc2",
                 "shasum": ""
             },
             "require": {
@@ -882,24 +882,83 @@
             "type": "library",
             "extra": {
                 "patches": {
-                    "pestphp/pest-plugin-mutate": {
-                        "Launch each mutant child process so a run cannot score every mutant killed without executing one (temporary; see #2322)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-mutant-process-launch.patch",
-                        "Stop three silent @pest-mutate-ignore parsing defects suppressing nothing or the wrong set (temporary; see #2327)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-annotation-parsing.patch",
-                        "Let a mutant child on Windows run its tests and write files, so its failure is a real kill (temporary; see #2524)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-windows-mutant-child.patch",
-                        "Drop the run's own --filter from each mutant child so a filtered run cannot score every mutant killed (temporary; see #2570)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-drop-run-filter.patch",
-                        "Widen or refuse a mutant child's filter that PCRE cannot compile, or that would pass cmd.exe's command-line limit on Windows, so it cannot score a kill without running a test (temporary; see #2578, #3114)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-windows-filter-length.patch",
-                        "Create the mutations directory and fail on a mutated source that cannot be written, so a run cannot score mutants it never applied (temporary; see #2812)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-write-mutated-source.patch",
-                        "Drop the parallel runner's options (--passthru-php, --processes and the rest) from each mutant child so a parallel run given one cannot score every mutant killed (temporary; see #2926, #2947)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-drop-parallel-runner-options.patch",
-                        "Select tests for a mutated scalar function default, so it is not scored without a test running it (temporary; see UAMS-Web/uams-2020#673)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-function-defaults.patch",
-                        "Propagate a mutation into isolated test processes and reject a test report that ran no tests, so an isolated run cannot score a mutant killed without running a test (temporary; see UAMS-Web/UAMSWP-Logo-List#82)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-isolated-processes.patch",
-                        "Map a class constant mutant to the tests covering its containing class, since a constant initializer has no executable coverage line (temporary)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-class-constant-coverage.patch",
-                        "Skip a node whose own comment carries a matching @pest-mutate-ignore marker, including when the traverser still leaves that node (temporary)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-ignore-annotated-statement.patch",
-                        "Size a mutant child's time limit from the serial work the initial suite stands for, so a --parallel run cannot score a mutant a timeout that no test caused (temporary; see UAMS-Web/patches-pest-plugin-mutate#2)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-mutant-timeout.patch",
-                        "Keep Patchwork in front of the mutation stream wrapper after a pass-through read, so a function a test mocks is still redefined in a mutant child that logs to junit (temporary; see UAMS-Web/patches-pest-plugin-mutate#31)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-stream-wrapper-patchwork.patch",
-                        "Run a mutant child again when it times out once, and score a timeout only when the second attempt times out too, so a transient slowdown of the machine cannot keep --min=100 out of reach (temporary; see UAMS-Web/patches-pest-plugin-mutate#30)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-mutant-timeout-retry.patch"
-                    }
+                    "pestphp/pest-plugin-mutate": [
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-mutant-process-launch.patch",
+                            "description": "Launch each mutant child process so a run cannot score every mutant killed without executing one (temporary; see UAMS-Web/uams-statamic-archive#2322)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-annotation-parsing.patch",
+                            "description": "Stop @pest-mutate-ignore parsing defects suppressing nothing or the wrong set: a bare marker inheriting an earlier marker's names, a marker closed by */ or with nothing after its colon matching no mutator, and every annotation mapped to line 1 in a file with LF endings on Windows (temporary; see UAMS-Web/uams-statamic-archive#2327, UAMS-Web/patches-pest-plugin-mutate#160)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-windows-mutant-child.patch",
+                            "description": "Let a mutant child on Windows run its tests and write files, so its failure is a real kill (temporary; see UAMS-Web/uams-statamic-archive#2524)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-drop-run-filter.patch",
+                            "description": "Drop the run's own --filter, and the spaced value of a --coverage option, from each mutant child so a filtered run cannot score every mutant killed and a --coverage-filter value is not read as a test path (temporary; see UAMS-Web/uams-statamic-archive#2570, UAMS-Web/patches-pest-plugin-mutate#162)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-windows-filter-length.patch",
+                            "description": "Widen or refuse a mutant child's filter that PCRE cannot compile, or that would pass cmd.exe's command-line limit on Windows, so it cannot score a kill without running a test (temporary; see UAMS-Web/uams-statamic-archive#2578, UAMS-Web/uams-statamic-archive#3114)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-write-mutated-source.patch",
+                            "description": "Create the mutations directory, write each mutated source through a temporary file renamed into place, fail on a mutated source that cannot be written (naming the reason the write or rename gave), and rebuild a cached mutation whose mutated file is missing or whose contents no longer hash to its name, so a run cannot score mutants it never applied (temporary; see UAMS-Web/uams-statamic-archive#2812, UAMS-Web/patches-pest-plugin-mutate#147)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-drop-parallel-runner-options.patch",
+                            "description": "Drop the parallel runner's options (--passthru-php, --processes and the rest) from each mutant child so a parallel run given one cannot score every mutant killed (temporary; see UAMS-Web/uams-statamic-archive#2926, UAMS-Web/uams-statamic-archive#2947)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-function-defaults.patch",
+                            "description": "Select tests for a mutated function, method, closure or arrow function parameter default, whether a bare literal or one inside a negation, array or arithmetic expression, so it is not scored without a test running the function (temporary; see UAMS-Web/uams-2020#673)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-no-test-check.patch",
+                            "description": "Score a mutant child that ran no test as untested, not killed, and go on with the run, except for the child that crashed after printing a failed test, after PHPUnit named the test a fatal error ended, after a fatal error named the mutated file (code that does not compile), after PHP's time limit ended it, after the hard memory limit ended it, after Windows reported a stack overflow (exit -1073741571), or after the code's own exit ended it while a test was running (PHPUnit's events log shows a test prepared and not finished), which is scored killed because the mutated code is what failed, and drop the run's own `--log-junit` and `--log-events-text` from each child, which Pest refuses beside the child's own (temporary; see UAMS-Web/UAMSWP-Logo-List#82, UAMS-Web/patches-pest-plugin-mutate#27, UAMS-Web/patches-pest-plugin-mutate#34, UAMS-Web/patches-pest-plugin-mutate#40, UAMS-Web/patches-pest-plugin-mutate#41, UAMS-Web/patches-pest-plugin-mutate#45, UAMS-Web/patches-pest-plugin-mutate#58, UAMS-Web/patches-pest-plugin-mutate#60, UAMS-Web/patches-pest-plugin-mutate#64)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-class-constant-coverage.patch",
+                            "description": "Map a class constant mutant to the tests covering the statements of its class that read the constant, or to the tests covering the class when none of them is covered, and generate it under `--covered-only` when any line of that class is covered, since a constant initializer has no executable coverage line (temporary; see UAMS-Web/patches-pest-plugin-mutate#47)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-ignore-annotated-statement.patch",
+                            "description": "Skip a node whose own comment carries a matching @pest-mutate-ignore marker, including when the traverser still leaves that node (temporary)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-mutant-timeout.patch",
+                            "description": "Size a mutant child's time limit from the serial work the initial suite stands for, using the worker count the initial run used (`--max-processes` included), so a --parallel run cannot score a mutant a timeout that no test caused; a mutant that loops is stopped at that limit, so it takes up to N times as long to score in a --parallel run (two to three times that limit with the retry patch applied too), and a serial run is unchanged (temporary; see UAMS-Web/patches-pest-plugin-mutate#2, UAMS-Web/patches-pest-plugin-mutate#126)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-stream-wrapper-patchwork.patch",
+                            "description": "Keep Patchwork in front of the mutation stream wrapper after a pass-through read, and restore the mutation wrapper when the call throws, so a function a test mocks is still redefined in a mutant child that logs to junit, and answer the stream casts and directory handles Patchwork forwards to a new instance of the wrapper, so mime_content_type() and opendir() work in a child (temporary; see UAMS-Web/patches-pest-plugin-mutate#31, UAMS-Web/patches-pest-plugin-mutate#225)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-mutant-timeout-retry.patch",
+                            "description": "Run a mutant child again when it times out once, and score a timeout only when the second attempt times out too and a third run without the mutation finishes a passing report inside the limit; a mutant that a slow covering test file overruns, or whose third run ends any other way, is scored untested, so a surviving mutant is not scored caught by a one-off slowdown; a child whose launch itself passes the limit counts as one of those timeouts instead of ending the run, and no timeout is scored for a mutant that had such a launch with the mutation on; a looping mutant costs two more runs, about 16.4 to 17.5 s against about 9.8 s at a 5 s limit, measured serial on Windows; a child that Windows could not start (exit -1073741502) is launched once more before it is scored (temporary; see UAMS-Web/patches-pest-plugin-mutate#30, UAMS-Web/patches-pest-plugin-mutate#56, UAMS-Web/patches-pest-plugin-mutate#127, UAMS-Web/patches-pest-plugin-mutate#204, UAMS-Web/patches-pest-plugin-mutate#228)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-url-stat-unreadable.patch",
+                            "description": "Report an existing file that cannot be read as present from the mutation stream wrapper's url_stat(), so code that reads it behind an is_file() or file_exists() check reaches the read in a mutant child, and report a dangling symlink as a link; on Windows is_readable() then reports a file whose read access is denied as readable, which it does not without the wrapper (temporary; see UAMS-Web/patches-pest-plugin-mutate#52, UAMS-Web/patches-pest-plugin-mutate#122)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-isolated-process-activation.patch",
+                            "description": "Give a mutant child the autoloader path PHPUnit needs (the one Composer registered, so a symlinked install works) to start a test run in a separate process, so such a test is no longer scored killed for failing to start, and start the mutation stream wrapper in an isolated PHPUnit child, which has no Pest kernel and so never runs `Mutate::boot()`, once the project lists `src/Autoload.php` under its root `autoload.files`, so an isolated test sees the mutated source; a stale or empty variable no longer stops a process that loads that file (temporary; see UAMS-Web/UAMSWP-Logo-List#82, UAMS-Web/patches-pest-plugin-mutate#125). Split from the no-test check in UAMS-Web/patches-pest-plugin-mutate#92, so each is reported and retired on its own"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-coverage-report.patch",
+                            "description": "Let a mutation run load the coverage report named by PEST_MUTATE_COVERAGE_REPORT instead of running the whole suite to produce one, and leave that report in place so another run can load it; a report that does not exist or cannot be loaded fails the run naming its path, and PEST_MUTATE_SUITE_SECONDS gives the mutant time limit the suite duration the skipped run did not measure (temporary; see UAMS-Web/patches-pest-plugin-mutate#138)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-render-original-once.patch",
+                            "description": "Render the unchanged original once per file contents in Mutation::create() instead of once per mutant, so generating the mutants of a large file no longer parses and pretty-prints that file again for every one of them; the mutants, their ids and their diffs are unchanged (temporary; see UAMS-Web/patches-pest-plugin-mutate#240)"
+                        }
+                    ]
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -914,7 +973,8 @@
                 "issues": "https://github.com/UAMS-Web/patches-pest-plugin-mutate/issues",
                 "source": "https://github.com/UAMS-Web/patches-pest-plugin-mutate"
             },
-            "time": "2026-11-14T04:35:19+00:00"
+            "time": "2026-12-27T03:47:37+00:00",
+            "published-time": "2026-12-27T03:53:03+00:00"
         }
     ],
     "packages-dev": [
