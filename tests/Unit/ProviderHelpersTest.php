@@ -424,6 +424,93 @@ final class ProviderHelpersTest extends UnitTestCase
         $this->assertSame('<p>Custom</p>', \uamswp_spotlight_default_intro(5));
     }
 
+    // The location a spotlight features in the introduction.
+
+    /**
+     * Provider 5 works at the locations in $listed; location 20 is the one an editor picked.
+     *
+     * @param  array<string, mixed>  $location  Location 20's fields.
+     * @param  array<int, mixed>  $listed
+     * @param  array<string, mixed>  $meta  Location 20's post meta.
+     */
+    private function featuredLocation(string $title, array $location, array $listed = ['10', '20'], string $status = 'publish', array $meta = []): void
+    {
+        \uamswp_test_acf_functions();
+        $provider = ['physician_first_name' => 'Ann', 'physician_last_name' => 'Lee', 'physician_title' => 7, 'physician_locations' => $listed];
+        when('get_field')->alias(static fn (string $field, mixed $id = null): mixed => match (true) {
+            is_object($id) => '',
+            $id === 20 => $location[$field] ?? null,
+            default => $provider[$field] ?? '',
+        });
+        when('get_term')->justReturn((object) ['name' => 'Medical Physician Assistant']);
+        when('get_post_status')->justReturn($status);
+        when('get_the_title')->justReturn($title);
+        when('get_post_meta')->alias(static fn (int $id, string $key): mixed => $meta[$key] ?? '');
+    }
+
+    /**
+     * @param  array<string, mixed>  $location
+     * @param  array<string, mixed>  $meta
+     */
+    #[DataProvider('featuredLocations')]
+    public function test_the_introduction_names_the_featured_location(string $title, array $location, string $expected, array $meta = []): void
+    {
+        $this->featuredLocation($title, $location, meta: $meta);
+
+        $this->assertStringStartsWith('<p>Get to know Ann Lee, a medical physician assistant at '.$expected.'. In the Q&amp;A below,', \uamswp_spotlight_default_intro(5, 20));
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public static function featuredLocations(): array
+    {
+        $listed = ['location_gmb_exclude' => '0', 'location_gmb_prefix' => '1'];
+
+        return [
+            'with "the" and the brand' => ['Medical and Surgical Weight Management Clinic', $listed + ['location_prepend_the' => '1'], 'the UAMS Health Medical and Surgical Weight Management Clinic'],
+            'with the brand alone' => ['Renal Clinic', $listed + ['location_prepend_the' => '0'], 'UAMS Health Renal Clinic'],
+            'a name that says UAMS' => ['Internal Medicine Clinic at the UAMS Medical Center', $listed + ['location_prepend_the' => '1'], 'the Internal Medicine Clinic at the UAMS Medical Center'],
+            'a location that asks for no prefix' => ['Proton Center of Arkansas', ['location_gmb_exclude' => '0', 'location_gmb_prefix' => '0', 'location_prepend_the' => '1'], 'the Proton Center of Arkansas'],
+            'an excluded location, whose prefix reads as the default of Yes' => ['Arkansas State Hospital', ['location_gmb_exclude' => '1', 'location_gmb_prefix' => '1', 'location_prepend_the' => '0'], 'Arkansas State Hospital'],
+            'a partner whose listings take no prefix' => ['Jonesboro Clinic', $listed + ['location_prepend_the' => '1'], 'the Jonesboro Clinic', ['schema_brandorg_query' => '1', 'schema_brandorg' => 'arkansas-childrens']],
+            'markup in the name' => ['<b>Eye</b> & Ear', $listed, 'UAMS Health &lt;b&gt;Eye&lt;/b&gt; &amp; Ear'],
+        ];
+    }
+
+    public function test_the_introduction_without_a_title_names_the_featured_location(): void
+    {
+        $this->featuredLocation('Heart Center', ['location_gmb_exclude' => '0', 'location_gmb_prefix' => '1', 'location_prepend_the' => '1']);
+        when('get_term')->justReturn();
+
+        $this->assertStringStartsWith('<p>Get to know Ann Lee of the UAMS Health Heart Center. In the', \uamswp_spotlight_default_intro(5, 20));
+    }
+
+    /**
+     * @param  array<int, mixed>  $listed
+     */
+    #[DataProvider('ignoredLocations')]
+    public function test_the_introduction_keeps_uams_health_when_the_location_cannot_be_named(string $title, array $listed, string $status, int $picked): void
+    {
+        $this->featuredLocation($title, ['location_gmb_exclude' => '0', 'location_gmb_prefix' => '1', 'location_prepend_the' => '1'], $listed, $status);
+
+        $this->assertStringStartsWith('<p>Get to know Ann Lee, a medical physician assistant at UAMS Health. In the', \uamswp_spotlight_default_intro(5, $picked));
+    }
+
+    /**
+     * @return array<string, array{string, array<int, mixed>, string, int}>
+     */
+    public static function ignoredLocations(): array
+    {
+        return [
+            'none picked' => ['Heart Center', ['10', '20'], 'publish', 0],
+            'the provider left it' => ['Heart Center', ['10'], 'publish', 20],
+            'the provider has no locations' => ['Heart Center', [], 'publish', 20],
+            'it is unpublished' => ['Heart Center', ['10', '20'], 'draft', 20],
+            'it has no name' => [' ', ['10', '20'], 'publish', 20],
+        ];
+    }
+
     // The default questions.
 
     public function test_the_default_questions_are_the_six_standard_ones(): void

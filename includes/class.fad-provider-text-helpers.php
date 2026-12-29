@@ -437,6 +437,76 @@ if (
 
 }
 
+// Where a Provider Spotlight says the provider works
+if (
+    // This guard runs when tests/bootstrap.php loads the file, before any test starts, so coverage never credits it.
+    // @pest-mutate-ignore: RemoveNot
+    ! function_exists('uamswp_spotlight_place')
+) {
+
+    /**
+     * "UAMS Health" unless the editor picked a location to feature. A picked
+     * location counts only while it is published and still on the provider's
+     * profile, so the page never names a clinic the provider has left.
+     *
+     * The location's name takes "the" from its own setting, and "UAMS Health"
+     * where its Google Business Profile listing would take it. That keeps the
+     * brand off places UAMS does not run (e.g., Arkansas Children's Hospital).
+     * A name that already says UAMS is left alone.
+     *
+     * @param  int  $provider_id  Provider post ID.
+     * @param  int  $location_id  Location post ID, or 0 for none.
+     * @return string HTML.
+     */
+    function uamswp_spotlight_place($provider_id, $location_id): string
+    {
+
+        $default = 'UAMS Health';
+
+        if (
+            ! $location_id
+            ||
+            ! in_array($location_id, uamswp_spotlight_to_ids(get_field('physician_locations', $provider_id)), true)
+            ||
+            get_post_status($location_id) !== 'publish'
+        ) {
+
+            return $default;
+
+        }
+
+        $name = trim(get_the_title($location_id));
+
+        if ($name === '') {
+
+            return $default;
+
+        }
+
+        // An excluded location has no saved prefix, and ACF then reads the
+        // field's default of Yes, so the exclusion has to be checked as well.
+        $brand = '';
+
+        if (
+            ! str_contains($name, 'UAMS')
+            &&
+            ! UAMSWP_FAD_GBP_Logic::is_yes(get_field('location_gmb_exclude', $location_id))
+            &&
+            UAMSWP_FAD_GBP_Logic::is_yes(get_field('location_gmb_prefix', $location_id))
+        ) {
+
+            $brand = uamswp_fad_gbp_location_prefix_for_location($location_id);
+
+        }
+
+        return (get_field('location_prepend_the', $location_id) ? 'the ' : '')
+            .($brand !== '' ? esc_html($brand).' ' : '')
+            .esc_html($name);
+
+    }
+
+}
+
 // The generated introduction for a Provider Spotlight
 if (
     // This guard runs when tests/bootstrap.php loads the file, before any test starts, so coverage never credits it.
@@ -453,9 +523,10 @@ if (
      * singular verb regardless of pronouns; only the possessive pronoun varies.
      *
      * @param  int  $provider_id  Provider post ID.
+     * @param  int  $location_id  Location to name in place of "UAMS Health", or 0 for none.
      * @return string HTML.
      */
-    function uamswp_spotlight_default_intro($provider_id): string
+    function uamswp_spotlight_default_intro($provider_id, $location_id = 0): string
     {
 
         if (! $provider_id) {
@@ -483,21 +554,24 @@ if (
         // and taxonomy term names, none kses-filtered, and land in an HTML string.
         $medium_html = uamswp_provider_name_html(uamswp_fad_str($names['medium']));
         $short_html = uamswp_provider_name_html(uamswp_fad_str($names['short']));
+        $place_html = uamswp_spotlight_place($provider_id, $location_id);
 
         if ($title) {
 
             $opening = sprintf(
-                'Get to know %1$s, %2$s %3$s at UAMS Health.',
+                'Get to know %1$s, %2$s %3$s at %4$s.',
                 $medium_html,
                 uamswp_indefinite_article($title),
-                esc_html($title)
+                esc_html($title),
+                $place_html
             );
 
         } else {
 
             $opening = sprintf(
-                'Get to know %1$s of UAMS Health.',
-                uamswp_fad_str($medium_html)
+                'Get to know %1$s of %2$s.',
+                uamswp_fad_str($medium_html),
+                $place_html
             );
 
         }
