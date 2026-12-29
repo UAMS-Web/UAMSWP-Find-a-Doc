@@ -517,7 +517,7 @@ if (
      * @param  int  $location_id  Location to name in place of "UAMS Health", or 0 for none.
      * @return string HTML.
      */
-    function uamswp_spotlight_default_intro($provider_id, $location_id = 0): string
+    function uamswp_spotlight_default_intro($provider_id, $location_id): string
     {
 
         if (! $provider_id) {

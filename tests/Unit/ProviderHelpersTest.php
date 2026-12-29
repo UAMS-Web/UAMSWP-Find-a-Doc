@@ -378,7 +378,7 @@ final class ProviderHelpersTest extends UnitTestCase
 
         $this->assertSame(
             '<p>Get to know Dr. Leonard H. McCoy, an optometrist at UAMS Health. In the Q&amp;A below, Dr.&nbsp;McCoy shares what inspired his work in healthcare, his life outside of medicine, and more.</p>',
-            \uamswp_spotlight_default_intro(5)
+            \uamswp_spotlight_default_intro(5, 0)
         );
     }
 
@@ -388,7 +388,7 @@ final class ProviderHelpersTest extends UnitTestCase
 
         $this->assertSame(
             '<p>Get to know Ann Lee of UAMS Health. In the Q&amp;A below, Ann Lee shares what inspired their work in healthcare, their life outside of medicine, and more.</p>',
-            \uamswp_spotlight_default_intro(5)
+            \uamswp_spotlight_default_intro(5, 0)
         );
     }
 
@@ -399,7 +399,7 @@ final class ProviderHelpersTest extends UnitTestCase
             [7 => (object) ['name' => 'Ear & Eye']]
         );
 
-        $html = \uamswp_spotlight_default_intro(5);
+        $html = \uamswp_spotlight_default_intro(5, 0);
 
         $this->assertStringContainsString('Get to know Ann &lt;i&gt;Lee&lt;/i&gt;, an ear &amp; eye at UAMS Health.', $html);
         $this->assertStringContainsString('inspired her work', $html);
@@ -409,8 +409,8 @@ final class ProviderHelpersTest extends UnitTestCase
     {
         $this->provider([]);
 
-        $this->assertSame('', \uamswp_spotlight_default_intro(0));
-        $this->assertSame('', \uamswp_spotlight_default_intro(5));
+        $this->assertSame('', \uamswp_spotlight_default_intro(0, 0));
+        $this->assertSame('', \uamswp_spotlight_default_intro(5, 0));
     }
 
     public function test_the_introduction_filter_receives_the_parts_and_its_result_is_used(): void
@@ -421,7 +421,7 @@ final class ProviderHelpersTest extends UnitTestCase
             ->with(Mockery::type('string'), 5, Mockery::type('array'), 'optometrist', Mockery::on(static fn (mixed $pronouns): bool => is_array($pronouns) && $pronouns['subject'] === 'she'))
             ->andReturn('<p>Custom</p>');
 
-        $this->assertSame('<p>Custom</p>', \uamswp_spotlight_default_intro(5));
+        $this->assertSame('<p>Custom</p>', \uamswp_spotlight_default_intro(5, 0));
     }
 
     // The location a spotlight features in the introduction.
