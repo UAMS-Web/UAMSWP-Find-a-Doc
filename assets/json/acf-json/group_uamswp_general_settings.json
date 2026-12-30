@@ -35,7 +35,7 @@
 				"id": ""
 			},
 			"default_value": "",
-			"placeholder": "Content",
+			"placeholder": "Contents",
 			"prepend": "",
 			"append": "",
 			"maxlength": ""
@@ -174,5 +174,6 @@
 	"acfe_autosync": "",
 	"acfe_form": 0,
 	"acfe_meta": "",
-	"acfe_note": ""
+	"acfe_note": "",
+	"modified": 1798655642
 }
