@@ -495,7 +495,7 @@ function uamswp_resource_provider_spotlight(): void
 
     // Introduction: always generated from the provider. The manual field was
     // removed, so any value left in postmeta from before that is ignored.
-    $intro = uamswp_spotlight_default_intro($provider_id);
+    $intro = uamswp_spotlight_default_intro($provider_id, uamswp_fad_int(get_field('clinical_resource_spotlight_location')));
 
     if ($intro) {
         echo '<h2 class="sr-only">Description</h2>';

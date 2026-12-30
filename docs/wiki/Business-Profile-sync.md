@@ -11,8 +11,9 @@ The Business Profile sync keeps Google Business Profile listings in step with th
 - **On save.** Saving a provider or location, or publishing one by any route, queues a sync of everything that post covers. The first job runs about two minutes later, and each further post in the same save follows 30 seconds after the one before.
 - **Only when it can do something:** the credentials are set, at least one silo is not Off, and the post is published.
 - **A post with nothing new is not sent again.** Each job compares the post with what it last sent and makes no Google call when nothing changed.
-- **On request.** *Queue a sync for all providers and locations* on the settings screen schedules every post, 15 seconds apart, and makes each one send again. It leaves out posts that have no listing in a silo that is on.
+- **On request.** *Queue a sync for all providers and locations* on the settings screen schedules every post, 15 seconds apart, and makes each one send again. It leaves out posts that have no listing in a silo that is on, and posts that already have a sync queued.
 - **From WP-CLI.** `wp uamswp gbp sync` runs a sync at once; see [Syncing listings on demand](Syncing-listings-on-demand.md).
+- **Listings can be five minutes old.** A run compares each profile with a copy of the account's listings that is kept for up to five minutes. An update drops the copy.
 - **One run at a time.** Queued jobs, the command and the daily closing scan share one lock, held for up to five minutes. A queued job that finds the lock held tries again a minute later.
 
 ## Credentials
@@ -83,6 +84,8 @@ An answer of Not applicable is not sent. Provider listings get no attributes.
 
 Google refuses a whole attribute update that names one the listing's category does not take, so the sync reads the attributes the listing accepts and sends only those. An attribute left out is named on the entry as *Not taken by this listing*, and the others are still sent.
 
+**Child locations.** A child location's listing takes these from its parent: the description, the three accessibility and restroom answers, the appointment answer, the answer to the `UAMS Health - ` prefix question and, unless the child overrides it, the location exclusion. The address, map position and images come from the parent too, unless the child overrides them. Its store code and website address include the parent's slug.
+
 **Never written:** hours, posts, questions and answers, additional phone numbers and the opening date. Labels are written only when a listing is closed (see below).
 
 ## Which listings it touches
@@ -90,7 +93,7 @@ Google refuses a whole attribute update that names one the listing's category do
 - **A listing is updated only when it is in its silo's account group** for its kind (provider or location).
 - **A store code found anywhere else**, in the silo's other group, another silo's group or any other group on the account, is logged for review and never created again.
 - **A store code on more than one listing**, or on a different listing from the one the post has stored, is logged for review.
-- **A store code over 64 characters** is logged for review and nothing is sent.
+- **A store code that would be over 64 characters** is not built from the slugs. The sync uses `id--p<provider id>-l<location id>` for a provider listing and `id--l<location id>` for a location listing.
 - **A listing that cannot be created** because it has no name, an incomplete address (lines, city, state and ZIP are all needed) or no primary category Google knows is skipped with *Cannot create, missing ...*.
 
 ## Exclusions
@@ -98,7 +101,7 @@ Google refuses a whole attribute update that names one the listing's category do
 | Field | Where | Effect |
 | --- | --- | --- |
 | *Should this provider be excluded from any bulk imports and updates in Google Business Profiles?* | provider | Yes: none of the provider's listings is created or updated. |
-| *Should this location be excluded from any bulk imports and updates in Google Business Profiles?* | location | Yes: the location's own listing is left alone. |
+| *Should this location be excluded from any bulk imports and updates in Google Business Profiles?* | location | Yes: the location's own listing is left alone. A child location's own answer is read only when it overrides its parent's. |
 | *Should providers at this location be excluded from any bulk imports and updates in Google Business Profiles?* | location | Yes: no provider listing at this location is created or updated. |
 
 Each defaults to No. A child location follows its parent on the location exclusion, Yes or No, and its own answer is not read. Turning on *Override Parent Google Business Profile Exclusion?* on the child makes the child's own answer decide instead. Residents (a provider whose trainee type is Resident), and providers with no published location, are also left out.
@@ -115,9 +118,9 @@ Google limits how many listings an account can create in a day, so the sync send
 
 The settings screen shows two lists, each filtered by action (review, error, create, update, skip) and by silo, with the columns Time, Store code, Silo, Mode, Action and Detail.
 
-- **Run totals** sit above the lists. They count every entry logged by silo and mode (create, update, noop, hold, skip, review and error) from the time shown, and are not trimmed with the lists, so they hold a whole run. A hold is a create held back by the daily budget. Every silo has a row, with zeros when it has logged nothing. *Reset run totals* clears the counts and starts them again.
+- **Run totals** sit above the lists. They count every entry logged by silo and mode (create, update, close, noop, hold, skip, review and error) from the time shown, and are not trimmed with the lists, so they hold a whole run. A hold is a create held back by the daily budget. Every silo has a row, with zeros when it has logged nothing. *Reset run totals* clears the counts and starts them again.
 - **Recent activity** keeps the 300 newest entries and shows up to 100 of them. A listing that already matches is not logged.
-- **Needs attention** keeps one entry per store code for a listing left for review or that failed, up to 1,000, and routine entries cannot push them out. A later run for the same store code that settles it removes the entry: nothing to change, skipped, created, updated or photos sent. A dry run does not settle an entry.
+- **Needs attention** keeps one entry per store code for a listing left for review or that failed, up to 1,000, and routine entries cannot push them out. A later run for the same store code that settles it removes the entry: nothing to change, skipped, created, updated, photos sent or closed. A dry run does not settle an entry.
 - **A failed read of a post** names the post by its title, shown as *For: ...*, so the entry is cleared by that post's next successful sync.
 
 ## The dashboard widget
@@ -148,5 +151,7 @@ For an unpublished profile the count starts on the day it left Published, or on 
 | 14 or more, silo Off | A review entry: *Due to close ... but silo ... is off*. |
 | 14 or more, dry run | Logged as *Dry run, would close ...*. Nothing is written. |
 | 14 or more, Live | The listing is marked permanently closed; its website, description, phone numbers, labels and additional categories are cleared. Its name, address and primary category stay. |
+
+A closing is logged with the action *close*, in a dry run too, and counted under *close* in the run totals for its silo and mode. A successful closing removes the listing's entry from *Needs attention*; a dry run leaves it, and a failed one is logged as an error.
 
 A listing already closed on Google, or no longer on Google, is left alone. The scan can also be run at once with `wp uamswp gbp sync --orphans`.

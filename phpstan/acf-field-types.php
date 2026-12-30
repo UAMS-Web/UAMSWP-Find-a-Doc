@@ -155,6 +155,7 @@ return [
     'clinical_resource_related' => 'array<int, int|string>|false|null',
     'clinical_resource_single_name' => 'string|false|null',
     'clinical_resource_spotlight_image_wide' => 'int|string|false|null',
+    'clinical_resource_spotlight_location' => 'int|string|false|null',
     'clinical_resource_spotlight_phone' => 'string|false|null',
     'clinical_resource_spotlight_provider' => 'int|string|false|null',
     'clinical_resource_spotlight_qa' => 'array<int, mixed>|false|null',

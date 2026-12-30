@@ -1190,7 +1190,9 @@ class UAMSWP_FAD_GBP_Logic
             $reason = $entry['reason'] ?? null;
 
             $settled = in_array($action, ['noop', 'skip'], true)
-                || (in_array($action, ['create', 'update'], true) && in_array($reason, ['Created', 'Updated', 'Photos sent'], true));
+                || (in_array($action, ['create', 'update'], true) && in_array($reason, ['Created', 'Updated', 'Photos sent'], true))
+                // A dry run logs the same action with a reason of its own, and settles nothing.
+                || ($action === 'close' && str_starts_with(uamswp_fad_str($reason), 'Closed ('));
 
             if (! $settled) {
                 return false;
