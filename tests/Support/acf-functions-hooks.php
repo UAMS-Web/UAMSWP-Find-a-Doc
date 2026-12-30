@@ -43,6 +43,8 @@ return [
     ['filter', 'acf/load_field/key=field_schema_brandorg', 'uamswp_fad_acf_load_brandorg_3p', 10, 1],
     ['filter', 'acf/load_field/key=field_schema_brandorg_multiple', 'uamswp_fad_acf_load_brandorg_3p', 10, 1],
     ['filter', 'acf/fields/post_object/query/key=field_clinical_resource_spotlight_provider', 'uamswp_spotlight_provider_query', 10, 3],
+    ['filter', 'acf/fields/post_object/query/key=field_clinical_resource_spotlight_location', 'uamswp_spotlight_location_query', 10, 3],
+    ['action', 'acf/input/admin_enqueue_scripts', 'uamswp_spotlight_editor_script', 10, 1],
     ['filter', 'acf/validate_value/key=field_clinical_resource_excerpt', 'uamswp_spotlight_validate_excerpt', 10, 4],
     ['filter', 'acf/validate_value/key=field_clinical_resource_featured_image', 'uamswp_spotlight_validate_featured_image', 10, 4],
     ['filter', 'acf/validate_value/key=field_clinical_resource_spotlight_provider', 'uamswp_spotlight_validate_provider', 10, 4],

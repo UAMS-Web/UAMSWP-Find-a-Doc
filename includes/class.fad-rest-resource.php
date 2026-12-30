@@ -185,7 +185,7 @@ function get_resource_meta($object)
 
         // The introduction is always generated from the provider (the
         // manual field was removed), so export what a reader sees.
-        $data['clinical_resource_spotlight_intro'] = uamswp_spotlight_default_intro($spotlight_provider);
+        $data['clinical_resource_spotlight_intro'] = uamswp_spotlight_default_intro($spotlight_provider, uamswp_fad_int(get_field('clinical_resource_spotlight_location', $postId)));
 
         $data['clinical_resource_spotlight_image_wide'] = get_field('clinical_resource_spotlight_image_wide', $postId);
         $data['clinical_resource_spotlight_phone'] = get_field('clinical_resource_spotlight_phone', $postId);
