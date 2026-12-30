@@ -478,7 +478,9 @@ function uamswp_fad_gmb_location_table($post_ids = []): array
                 $location_longitude = uamswp_fad_arr($location_map)['lng'];
             }
 
-            $location_gmb_exclude = get_field('location_gmb_exclude', $location_post_id);
+            // A child follows its parent's exclusion unless it overrides, and then its own answer decides.
+            $location_gmb_override = $location_parent_location && UAMSWP_FAD_GBP_Logic::is_yes(get_field('location_gmb_override_parent', $location_child_id));
+            $location_gmb_exclude = get_field('location_gmb_exclude', $location_gmb_override ? $location_child_id : $location_post_id);
             $location_gmb_prefix = get_field('location_gmb_prefix', $location_post_id);
 
             // Create the table. Each location starts from an empty row, and an excluded one adds none.
