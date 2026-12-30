@@ -117,7 +117,7 @@ function uamswp_fad_gbp_reset_counts_action(bool $exit = true): void
  */
 function uamswp_fad_gbp_render_run_counts(array $stored, array $labels): void
 {
-    $outcomes = ['create', 'update', 'noop', 'hold', 'skip', 'review', 'error'];
+    $outcomes = ['create', 'update', 'close', 'noop', 'hold', 'skip', 'review', 'error'];
     $counts = uamswp_fad_arr($stored['counts'] ?? null);
     $since = uamswp_fad_int($stored['since'] ?? null);
 
@@ -168,7 +168,7 @@ function uamswp_fad_gbp_log_filters(array $query): array
     $silo = $query['log_silo'] ?? '';
 
     return [
-        'action' => is_string($action) && in_array($action, ['review', 'error', 'create', 'update', 'skip'], true) ? $action : null,
+        'action' => is_string($action) && in_array($action, ['review', 'error', 'create', 'update', 'close', 'skip'], true) ? $action : null,
         'silo' => is_string($silo) && isset(uamswp_fad_gbp_silos()[$silo]) ? $silo : null,
     ];
 }
@@ -335,7 +335,7 @@ function uamswp_fad_gbp_render_settings_page(): void
             <label>Action
                 <select name="log_action">
                     <option value="">All</option>
-                    <?php foreach (['review', 'error', 'create', 'update', 'skip'] as $action) { ?>
+                    <?php foreach (['review', 'error', 'create', 'update', 'close', 'skip'] as $action) { ?>
                         <option value="<?php echo esc_attr($action); ?>" <?php selected($filters['action'], $action); ?>><?php echo esc_html($action); ?></option>
                     <?php } ?>
                 </select>
