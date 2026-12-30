@@ -118,9 +118,9 @@ Google limits how many listings an account can create in a day, so the sync send
 
 The settings screen shows two lists, each filtered by action (review, error, create, update, skip) and by silo, with the columns Time, Store code, Silo, Mode, Action and Detail.
 
-- **Run totals** sit above the lists. They count every entry logged by silo and mode (create, update, noop, hold, skip, review and error) from the time shown, and are not trimmed with the lists, so they hold a whole run. A hold is a create held back by the daily budget. Every silo has a row, with zeros when it has logged nothing. *Reset run totals* clears the counts and starts them again.
+- **Run totals** sit above the lists. They count every entry logged by silo and mode (create, update, close, noop, hold, skip, review and error) from the time shown, and are not trimmed with the lists, so they hold a whole run. A hold is a create held back by the daily budget. Every silo has a row, with zeros when it has logged nothing. *Reset run totals* clears the counts and starts them again.
 - **Recent activity** keeps the 300 newest entries and shows up to 100 of them. A listing that already matches is not logged.
-- **Needs attention** keeps one entry per store code for a listing left for review or that failed, up to 1,000, and routine entries cannot push them out. A later run for the same store code that settles it removes the entry: nothing to change, skipped, created, updated or photos sent. A dry run does not settle an entry.
+- **Needs attention** keeps one entry per store code for a listing left for review or that failed, up to 1,000, and routine entries cannot push them out. A later run for the same store code that settles it removes the entry: nothing to change, skipped, created, updated, photos sent or closed. A dry run does not settle an entry.
 - **A failed read of a post** names the post by its title, shown as *For: ...*, so the entry is cleared by that post's next successful sync.
 
 ## The dashboard widget
@@ -152,6 +152,6 @@ For an unpublished profile the count starts on the day it left Published, or on 
 | 14 or more, dry run | Logged as *Dry run, would close ...*. Nothing is written. |
 | 14 or more, Live | The listing is marked permanently closed; its website, description, phone numbers, labels and additional categories are cleared. Its name, address and primary category stay. |
 
-A closing, and a dry run of one, is logged with the action `close`. The run totals do not count that action and the action filter does not offer it.
+A closing is logged with the action *close*, in a dry run too, and counted under *close* in the run totals for its silo and mode. A successful closing removes the listing's entry from *Needs attention*; a dry run leaves it, and a failed one is logged as an error.
 
 A listing already closed on Google, or no longer on Google, is left alone. The scan can also be run at once with `wp uamswp gbp sync --orphans`.
