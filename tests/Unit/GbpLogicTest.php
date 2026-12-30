@@ -12,6 +12,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use UAMSWP_FAD_GBP_Logic;
 use UamswpFindADoc\Tests\Support\UnitTestCase;
 
+use function Brain\Monkey\Functions\when;
+
 final class GbpLogicTest extends UnitTestCase
 {
     private const SILOS = [
@@ -688,5 +690,33 @@ final class GbpLogicTest extends UnitTestCase
     {
         $this->assertTrue(UAMSWP_FAD_GBP_Logic::is_settled([['action' => 'update', 'reason' => 'Photos sent']]));
         $this->assertFalse(UAMSWP_FAD_GBP_Logic::is_settled([['action' => 'error', 'reason' => 'Photos sent']]));
+    }
+
+    /**
+     * A closing settles the listing's entry under Needs attention, and a dry run of one does not (#1771).
+     * The entries are those the orphan scan logs.
+     */
+    public function test_a_successful_closing_removes_the_entry_that_announced_it(): void
+    {
+        $attention = UAMSWP_FAD_GBP_Logic::next_attention([], ['store_code' => '101', 'action' => 'review', 'reason' => 'Orphaned (unpublished) since 2026-12-01, 3 days left'], 10);
+        $closed = UAMSWP_FAD_GBP_Logic::next_attention($attention, ['store_code' => '101', 'action' => 'close', 'reason' => 'Closed (unpublished since 2026-12-01): Main Clinic'], 10);
+
+        $this->assertSame([101], array_keys($attention));
+        $this->assertSame([], $closed);
+    }
+
+    public function test_a_dry_run_of_a_closing_leaves_the_entry(): void
+    {
+        $attention = UAMSWP_FAD_GBP_Logic::next_attention([], ['store_code' => '101', 'action' => 'review', 'reason' => 'Due to close'], 10);
+        $after = UAMSWP_FAD_GBP_Logic::next_attention($attention, ['store_code' => '101', 'action' => 'close', 'reason' => 'Dry run, would close (unpublished since 2026-12-01): Main Clinic'], 10);
+
+        $this->assertSame($attention, $after);
+    }
+
+    public function test_close_is_a_known_activity_filter(): void
+    {
+        when('apply_filters')->returnArg(2);
+
+        $this->assertSame('close', uamswp_fad_gbp_log_filters(['log_action' => 'close'])['action']);
     }
 }
