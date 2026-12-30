@@ -367,7 +367,7 @@ function resource_callback_spotlight_stubs(int $portrait, string $intro = '<p>Me
     $filters = new ArrayObject;
 
     when('uamswp_provider_names')->alias(static fn (mixed $id): array => ['medium_attr' => 'Jo Smith, MD ('.var_export($id, true).')']);
-    when('uamswp_spotlight_default_intro')->alias(static fn (mixed $id): string => $intro);
+    when('uamswp_spotlight_default_intro')->alias(static fn (int $id, int $location): string => $location === 0 ? $intro : '<p>Meet '.$id.' at '.$location.'.</p>');
     when('get_post_thumbnail_id')->alias(static fn (mixed $id): int => $id === 12 ? $portrait : 99);
     when('add_filter')->alias(static function (string $hook, mixed $callback) use ($filters): bool {
         $filters[] = ['add '.$hook, $callback];
@@ -410,6 +410,15 @@ test("a Provider Spotlight prints its introduction, then each answered question 
         ->and(array_column($filters->getArrayCopy(), 0))->toBe(['add wp_get_attachment_image_attributes', 'remove wp_get_attachment_image_attributes'])
         ->and($filters[0][1])->toBe($filters[1][1])
         ->and(($filters[0][1])('not an array'))->toBe(['itemprop' => 'image']);
+});
+
+test('a Provider Spotlight passes its featured location to the introduction', function (): void {
+    resource_callback_spotlight_stubs(55);
+    when('have_rows')->justReturn(false);
+
+    $output = resource_callback_output('uamswp_resource_provider_spotlight', ['clinical_resource_spotlight_location' => '20'], ['is_provider_spotlight' => true, 'spotlight_provider' => 12]);
+
+    expect($output)->toContain('<p>Meet 12 at 20.</p>');
 });
 
 test('a Provider Spotlight with no portrait, introduction or questions prints only what it has', function (): void {

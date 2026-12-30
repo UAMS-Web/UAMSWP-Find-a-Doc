@@ -52,9 +52,9 @@ Shown as *Silo `<silo>` has no provider account group* or *... location account 
 
 Shown as *Store code `<code>` is `<n>` characters, over Google's limit of 64; nothing was sent*.
 
-**Cause:** store codes are built from the profile's slugs, and this one is too long for Google.
+**Cause:** the sync replaces a slug-based store code that is too long with a shorter one built from the post IDs, so this message is not expected.
 
-**Fix:** shorten the provider or location slug, then save the profile.
+**Fix:** report it as an [issue](https://github.com/UAMS-Web/UAMSWP-Find-a-Doc/issues), with the store code.
 
 ## Store code is already on another listing, or on several listings
 
@@ -100,7 +100,7 @@ Shown as *Gave up on post `<id>` after 5 rate-limited attempts*, or in WP-CLI as
 
 Shown as *Google API `<METHOD>` failed (`<status>`): `<message>`*, or *Google token exchange failed (`<status>`): `<error>`*.
 
-**Cause:** Google refused the request. The status and Google's message say why: 401 or a token exchange failure usually means a revoked or wrong refresh token; 403 means the account or API is not permitted; 404 means the listing is gone; 400 means a value in the request was refused, and Google's message and any violation it names (for example *STRING_TOO_SHORT*) point at the field. A status of 0 means the request never reached Google, and the message is the site's own connection error. A 5xx answer is retried first; this message appears when the retries are used up.
+**Cause:** Google refused the request. The status and Google's message say why: 401 or a token exchange failure usually means a revoked or wrong refresh token; 403 means the account or API is not permitted; 404 means the listing is gone; 400 means a value in the request was refused, and Google's message and any violation it names (for example *STRING_TOO_SHORT*) point at the field. A status of 0 means the request never reached Google, and the message is the site's own connection error. A 429 or 5xx answer is logged with this message at each refusal and then retried.
 
 **Fix:** act on Google's message. For a token failure, issue a new refresh token and update the constant.
 
@@ -122,7 +122,7 @@ Shown in WP-CLI as *A sync is already running. Try again when it finishes.*
 - the provider is a resident (trainee type Resident), or has no published location;
 - nothing changed since the last sync, so the job makes no call (the Recent activity list does not log a listing that already matches).
 
-**Fix:** check each in turn. `wp uamswp gbp sync --post=<id> --dry-run` prints what the sync would do for the profile and why.
+**Fix:** check each in turn. `wp uamswp gbp sync --post=<id> --dry-run` prints what the sync would do for each listing it builds. An excluded profile, a resident and a provider with no published location have none, so no reason is printed for them.
 
 ## A retired profile's listing stays open
 

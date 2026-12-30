@@ -98,6 +98,55 @@ function uamswp_spotlight_provider_query($args, $field, $post_id)
 
 }
 
+// Limit the Location to Feature field to the featured provider's locations
+//
+// admin/js/acf-spotlight.js sends the provider picked in the form, so the
+// choices are right before the resource is saved. Without it, the stored
+// provider is used.
+
+add_filter('acf/fields/post_object/query/key=field_clinical_resource_spotlight_location', 'uamswp_spotlight_location_query', 10, 3);
+
+/**
+ * @param  array<string, mixed>  $args
+ * @param  array<string, mixed>  $field
+ * @param  mixed  $post_id
+ * @return array<string, mixed>
+ */
+function uamswp_spotlight_location_query($args, $field, $post_id): array
+{
+
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- ACF verifies its nonce before it runs the query filters, and this only narrows the choices.
+    $provider_id = isset($_POST['uamswp_spotlight_provider'])
+        ? uamswp_fad_request_int($_POST, 'uamswp_spotlight_provider')
+        : uamswp_fad_int(get_field('clinical_resource_spotlight_provider', $post_id));
+    // phpcs:enable WordPress.Security.NonceVerification.Missing
+
+    $locations = $provider_id ? uamswp_spotlight_to_ids(get_field('physician_locations', $provider_id)) : [];
+
+    $args['post_status'] = 'publish';
+
+    // WP_Query ignores an empty post__in and would list every location
+    $args['post__in'] = $locations === [] ? [0] : $locations;
+
+    return $args;
+
+}
+
+add_action('acf/input/admin_enqueue_scripts', 'uamswp_spotlight_editor_script');
+
+function uamswp_spotlight_editor_script(): void
+{
+
+    if (get_post_type() !== 'clinical-resource') {
+
+        return;
+
+    }
+
+    wp_enqueue_script('uamswp-acf-spotlight', UAMS_FAD_ROOT_URL.'admin/js/acf-spotlight.js', ['acf-input'], null, true);
+
+}
+
 // Conditional required-ness
 //
 // The Short Description and Featured Image fields are no longer required in

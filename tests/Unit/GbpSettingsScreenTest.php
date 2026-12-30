@@ -166,7 +166,7 @@ test('the activity filters offer each action and silo, with the filtered ones se
 
     $html = gbp_screen_squeeze(gbp_screen());
 
-    expect($html)->toContain('<select name="log_action"><option value="">All</option><option value="review" >review</option><option value="error" selected=\'selected\'>error</option><option value="create" >create</option><option value="update" >update</option><option value="skip" >skip</option></select>')
+    expect($html)->toContain('<select name="log_action"><option value="">All</option><option value="review" >review</option><option value="error" selected=\'selected\'>error</option><option value="create" >create</option><option value="update" >update</option><option value="close" >close</option><option value="skip" >skip</option></select>')
         ->toContain('<select name="log_silo"><option value="">All</option><option value="uams" >UAMS</option><option value="arkansas-childrens" >Arkansas Children&#039;s</option><option value="baptist-health" selected=\'selected\'>Baptist Health</option></select>');
 });
 
@@ -342,12 +342,12 @@ test('the run totals print each silo and mode with a count for every outcome', f
 
     expect($html)->toContain('<h2>Run totals</h2>')
         ->toContain('Counted since 2023-11-14 22:13 UTC.')
-        ->toContain('<thead><tr><th>Silo</th><th>Mode</th><th>create</th><th>update</th><th>noop</th><th>hold</th><th>skip</th><th>review</th><th>error</th></tr></thead>')
-        ->toContain('<tr><td>UAMS</td><td>live</td><td>3</td><td>40</td><td>0</td><td>2</td><td>0</td><td>0</td><td>1</td></tr>')
-        ->toContain('<tr><td>Arkansas Children&#039;s</td><td>dry-run</td><td>0</td><td>7</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
-        ->toContain('<tr><td>No silo</td><td>n/a</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2</td></tr>')
-        ->toContain('<tr><td>new-silo</td><td>live</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>')
-        ->toContain('<tr><td>Baptist Health</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
+        ->toContain('<thead><tr><th>Silo</th><th>Mode</th><th>create</th><th>update</th><th>close</th><th>noop</th><th>hold</th><th>skip</th><th>review</th><th>error</th></tr></thead>')
+        ->toContain('<tr><td>UAMS</td><td>live</td><td>3</td><td>40</td><td>0</td><td>0</td><td>2</td><td>0</td><td>0</td><td>1</td></tr>')
+        ->toContain('<tr><td>Arkansas Children&#039;s</td><td>dry-run</td><td>0</td><td>7</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
+        ->toContain('<tr><td>No silo</td><td>n/a</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2</td></tr>')
+        ->toContain('<tr><td>new-silo</td><td>live</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>')
+        ->toContain('<tr><td>Baptist Health</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
         ->not->toContain('<tr><td>UAMS</td><td>-</td>')
         ->toContain('[nonce uamswp_fad_gbp_reset_counts]')
         ->toContain('[button '.json_encode(['Reset run totals', 'secondary']).']');
@@ -361,9 +361,9 @@ test('the run totals say so when nothing has been counted, and a notice follows 
     $_GET = [];
 
     expect($html)->toContain('<p>Nothing counted yet. A hold is a create held back by the daily budget.</p>')
-        ->toContain('<tr><td>UAMS</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
-        ->toContain('<tr><td>Arkansas Children&#039;s</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
-        ->toContain('<tr><td>Baptist Health</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
+        ->toContain('<tr><td>UAMS</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
+        ->toContain('<tr><td>Arkansas Children&#039;s</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
+        ->toContain('<tr><td>Baptist Health</td><td>-</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
         ->toContain('Run totals reset.');
 });
 
@@ -377,8 +377,8 @@ test('a run total that started one second after the epoch still says when it sta
 test('a run total that is not a list of modes or outcomes counts as zero', function (): void {
     gbp_screen_world(['uamswp_fad_gbp_run_counts' => ['since' => 1_700_000_000, 'counts' => ['uams' => ['live' => 'junk', 'dry-run' => ['update' => 'x']], 'baptist-health' => 'junk']]]);
 
-    expect(gbp_screen_squeeze(gbp_screen()))->toContain('<tr><td>UAMS</td><td>live</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
-        ->toContain('<tr><td>UAMS</td><td>dry-run</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>');
+    expect(gbp_screen_squeeze(gbp_screen()))->toContain('<tr><td>UAMS</td><td>live</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>')
+        ->toContain('<tr><td>UAMS</td><td>dry-run</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>');
 });
 
 test('a save with no modes posted puts every silo in dry-run, and both handlers end the request by default', function (): void {
@@ -405,7 +405,7 @@ test('a save with no modes posted puts every silo in dry-run, and both handlers 
 
 test('the activity filter accepts each known action', function (string $action): void {
     expect(uamswp_fad_gbp_log_filters(['log_action' => $action])['action'])->toBe($action);
-})->with(['review', 'error', 'create', 'update', 'skip']);
+})->with(['review', 'error', 'create', 'update', 'close', 'skip']);
 
 test('an entry with no fields at all prints an empty row', function (): void {
     gbp_screen_world(['uamswp_fad_gbp_log' => [[]]]);
