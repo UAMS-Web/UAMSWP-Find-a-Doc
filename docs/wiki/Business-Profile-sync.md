@@ -140,7 +140,7 @@ A listing is orphaned when:
 - **its provider or location is unpublished** (draft, pending, private, scheduled or in the trash) and no published post stores the same listing; or
 - **a provider no longer lists the location** the listing is for.
 
-For an unpublished profile the count starts on the day it left Published, or on the first daily scan if it left before the scan existed. For a removed location it starts at the provider's next sync in which one of its listings is in a Live silo. Republishing the profile, or adding the location back to the provider, clears it.
+For an unpublished profile the count starts on the day it left Published, or on the first daily scan if it left before the scan existed. For a removed location it starts at the provider's next sync in which one of its listings is in a Live silo, and that holds when the removed location was the provider's only one. Republishing the profile, or adding the location back to the provider, clears it.
 
 | Days orphaned | What happens |
 | --- | --- |

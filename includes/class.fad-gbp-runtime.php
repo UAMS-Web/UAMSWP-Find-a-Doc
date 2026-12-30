@@ -663,6 +663,39 @@ function uamswp_fad_gbp_write_listing_id(array $item, string $name): void
 }
 
 /**
+ * Whether a provider has had every location removed and holds a listing in a Live silo.
+ *
+ * A provider also has no item when it is excluded or a resident, or when its locations are unpublished.
+ * Those still name their locations, so none of them counts here.
+ *
+ * @param  array<int, array<string, mixed>>  $items  All of the provider's items, unfiltered.
+ * @param  array<int, array{account: string, listing: array<string, mixed>}>  $listings  The listings Google returns.
+ * @param  array<string, string>  $modes  The configured mode of each silo.
+ */
+function uamswp_fad_gbp_lost_every_location(int $post_id, array $items, array $listings, array $modes, bool $production): bool
+{
+    if ($items !== [] || get_post_type($post_id) !== 'provider' || get_field('physician_locations', $post_id)) {
+        return false;
+    }
+
+    $stored = uamswp_fad_gbp_stored_names($post_id);
+
+    foreach ($listings as $listing) {
+        if (! in_array(uamswp_fad_str($listing['listing']['name'] ?? ''), $stored, true)) {
+            continue;
+        }
+
+        $silo = uamswp_fad_gbp_silo_for_account($listing['account'], uamswp_fad_gbp_silos());
+
+        if ($silo !== null && UAMSWP_FAD_GBP_Logic::effective_mode($modes[$silo] ?? 'off', $production) === 'live') {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
  * Date the map entries of a provider whose location it no longer has.
  *
  * @param  array<int, array<string, mixed>>  $items  All of the provider's items, unfiltered.
@@ -1138,10 +1171,11 @@ function uamswp_fad_gbp_run_post(int $post_id): void
         $all_items = $items;
         $items = uamswp_fad_gbp_attach_stored_ids($items);
         $gate = uamswp_fad_gbp_create_gate();
+        $listings = uamswp_fad_gbp_index($client);
         $sync = new UAMSWP_FAD_GBP_Sync(
             $client,
             ['silos' => uamswp_fad_gbp_silos(), 'modes' => $modes, 'is_production' => $production] + $gate,
-            UAMSWP_FAD_GBP_Sync::build_index(uamswp_fad_gbp_index($client)),
+            UAMSWP_FAD_GBP_Sync::build_index($listings),
             'uamswp_fad_gbp_log'
         );
 
@@ -1151,7 +1185,8 @@ function uamswp_fad_gbp_run_post(int $post_id): void
             $entries = $sync->run($items);
             uamswp_fad_gbp_store_listing_ids($items, $entries);
 
-            if (in_array('live', array_column($entries, 'mode'), true)) {
+            // A provider with no location has no entry to carry a silo, so its listings say whether one is live.
+            if (in_array('live', array_column($entries, 'mode'), true) || uamswp_fad_gbp_lost_every_location($post_id, $all_items, $listings, $modes, $production)) {
                 uamswp_fad_gbp_mark_orphans($post_id, $all_items);
             }
         } finally {
