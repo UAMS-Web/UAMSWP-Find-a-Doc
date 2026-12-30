@@ -523,6 +523,7 @@ return [
     'location_gmb_cat' => 'array<int, int|string>|false|null',
     'location_gmb_exclude' => 'string|false|null',
     'location_gmb_exclude_providers' => 'string|false|null',
+    'location_gmb_override_parent' => 'string|false|null',
     'location_gmb_prefix' => 'string|false|null',
     'location_hidden' => 'string|false|null',
     'location_holiday_hours' => 'array<int, mixed>|false|null',

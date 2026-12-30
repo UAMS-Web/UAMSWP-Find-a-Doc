@@ -101,7 +101,7 @@ Google refuses a whole attribute update that names one the listing's category do
 | *Should this location be excluded from any bulk imports and updates in Google Business Profiles?* | location | Yes: the location's own listing is left alone. |
 | *Should providers at this location be excluded from any bulk imports and updates in Google Business Profiles?* | location | Yes: no provider listing at this location is created or updated. |
 
-Each defaults to No. Residents (a provider whose trainee type is Resident), and providers with no published location, are also left out.
+Each defaults to No. A child location follows its parent on the location exclusion, Yes or No, and its own answer is not read. Turning on *Override Parent Google Business Profile Exclusion?* on the child makes the child's own answer decide instead. Residents (a provider whose trainee type is Resident), and providers with no published location, are also left out.
 
 ## Daily create budget
 

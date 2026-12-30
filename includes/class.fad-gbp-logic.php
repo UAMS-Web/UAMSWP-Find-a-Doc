@@ -1217,8 +1217,9 @@ class UAMSWP_FAD_GBP_Logic
     /**
      * Turn one location table row into a sync item, or null when the row has no store code.
      *
-     * A location whose own exclusion flag is Yes gets no row from the builder, so an item here
-     * is never an excluded one.
+     * A location excluded by the flag that decides for it gets no row from the builder, so an
+     * item here is never an excluded one. A child location's parent decides, unless the child
+     * overrides its parent, and then the child's own flag does.
      *
      * @param  array<int, mixed>  $row  A row from uamswp_fad_gmb_location_table().
      * @param  array<string, string>  $category_ids  Category display name => resource name.
