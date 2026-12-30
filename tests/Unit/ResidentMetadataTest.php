@@ -463,3 +463,17 @@ test('provider relationship lists stay empty when no selected post is published'
         ->and($data)->not->toHaveKeys(['physician_conditions', 'physician_treatments', 'physician_expertise'])
         ->and([$data['physician_conditions_list'], $data['physician_treatments_list'], $data['physician_expertise_list']])->toBe(['', '', '']);
 });
+
+test('provider podcast sends the player the first of several names', function (string $stored, string $sent): void {
+    $this->providerFields['physician_podcast_name'] = $stored;
+    when('esc_js')->returnArg();
+
+    expect(get_provider_meta(['id' => 101])['provider_podcast'])
+        ->toContain('radiomd_embedded_filtered_doctor("uams","radiomd-embedded-filtered-doctor",303,1837,"'.$sent.'");');
+})->with([
+    'one name' => ['McCoy, Leonard', 'McCoy, Leonard'],
+    'two names' => ['McCoy, Leonard; McCoy, Leonard H.', 'McCoy, Leonard'],
+    'extra spaces' => ['  McCoy, Leonard ; McCoy, L. ', 'McCoy, Leonard'],
+    'leading and trailing semicolons' => [';McCoy, Leonard;', 'McCoy, Leonard'],
+    'empty' => ['', ''],
+]);

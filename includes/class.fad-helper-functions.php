@@ -372,6 +372,26 @@ function uamswp_fad_str(mixed $value): string
 }
 
 /**
+ * The first name in the provider's podcast guest name field, which may hold several names separated by
+ * semicolons. The player filters on one guest, so only this one goes to it. A comma belongs to a name.
+ *
+ * @param  mixed  $names  The stored value of `physician_podcast_name`.
+ * @return string The first name, or an empty string when the field holds none.
+ */
+function uamswp_fad_first_podcast_name(mixed $names): string
+{
+    foreach (explode(';', uamswp_fad_str($names)) as $name) {
+        $name = trim($name);
+
+        if ($name !== '') {
+            return $name;
+        }
+    }
+
+    return '';
+}
+
+/**
  * Whether a provider is a resident: "Is the Provider a Trainee?" is Resident.
  *
  * Every reader that treats a provider as a resident calls this rather than reading the field.
