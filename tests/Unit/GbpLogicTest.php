@@ -719,4 +719,15 @@ final class GbpLogicTest extends UnitTestCase
 
         $this->assertSame('close', uamswp_fad_gbp_log_filters(['log_action' => 'close'])['action']);
     }
+
+    /**
+     * The owned fields are what an update mask is restricted to, so each one is named here (#1782).
+     * A field missing from the list would be dropped from the mask of a change that carried it.
+     */
+    public function test_an_update_mask_keeps_every_owned_field(): void
+    {
+        $changed = array_fill_keys(['title', 'storefrontAddress', 'latlng', 'phoneNumbers', 'websiteUri', 'categories', 'profile', 'regularHours'], 'x');
+
+        $this->assertSame('title,storefrontAddress,latlng,phoneNumbers,websiteUri,categories,profile', UAMSWP_FAD_GBP_Logic::update_mask($changed));
+    }
 }
