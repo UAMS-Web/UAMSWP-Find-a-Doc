@@ -58,6 +58,8 @@ Every post type and taxonomy the plugin registers. All of them are public unless
 
 The two *Google Business Profile Categories* taxonomies supply the categories the [Business Profile sync](Business-Profile-sync.md) writes.
 
+A child location follows its parent on whether the sync leaves it out, unless *Override Parent Google Business Profile Exclusion?* is on for the child.
+
 ### Mobile units
 
 A location with the *Location Types* term whose slug is `mobile-unit` is a mobile unit: it travels, so it has no address to send a patient to. Create the term once in WP-Admin under **Locations > Types of Locations**, with exactly that slug, and set it on each unit. For a mobile unit, and for a child location that takes its street address from one:
@@ -86,3 +88,15 @@ The question itself is stored as `location_hours_variable_calendar`, `1` for Yes
 - **Hours that do not vary:** the typical hours show, as before. A calendar answer or ID left from before is ignored.
 
 The *After Hours* text shows in every case where it showed before.
+
+## Provider worker fields
+
+The General Details tab of a provider profile records three optional facts. Nothing in the plugin acts on them, and no public page, block, export or REST response prints them.
+
+| Field | Choices | Shown when |
+| --- | --- | --- |
+| *Is the Provider Currently a UAMS Worker?* | Yes, No | Always |
+| *UAMS Worker Subtype* | Employee (paid by UAMS), Contingent Worker (works for UAMS without being its employee) | Worker is Yes |
+| *UAMS Employee Subtype* | Regular, Temporary, Less-Than-Annual Appointment (the kind of appointment) | Worker is Yes and the subtype is Employee |
+
+An unanswered field stays empty, which is different from No.

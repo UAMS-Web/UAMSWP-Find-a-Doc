@@ -762,3 +762,18 @@ test('the jump links are headed by the saved Jump Links Title, escaped', functio
 
     expect($output)->toContain('id="jump-links"><h2>On &lt;this&gt; page</h2>');
 });
+
+test('the podcast section sends the player the first of several names', function (string $stored): void {
+    $output = single_physician_markup(['physician_podcast_name' => $stored]);
+
+    expect($output)->toContain('radiomd_embedded_filtered_doctor("uams","radiomd-embedded-filtered-doctor",303,1837,"McCoy, Leonard");');
+})->with([
+    'one name' => 'McCoy, Leonard',
+    'two names' => 'McCoy, Leonard; McCoy, Leonard H.',
+    'extra spaces' => '  McCoy, Leonard ; McCoy, L. ',
+    'leading and trailing semicolons' => ';McCoy, Leonard;',
+]);
+
+test('the podcast section is hidden when the field holds no name', function (string $stored): void {
+    expect(single_physician_markup(['physician_podcast_name' => $stored]))->not->toContain('id="podcast"');
+})->with(['empty' => '', 'only separators' => ' ; ; ']);

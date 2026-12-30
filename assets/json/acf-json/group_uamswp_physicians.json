@@ -370,6 +370,98 @@
 			"maxlength": ""
 		},
 		{
+			"key": "field_physician_uams_worker_query",
+			"label": "Is the Provider Currently a UAMS Worker?",
+			"name": "physician_uams_worker_query",
+			"type": "button_group",
+			"instructions": "Whether this person currently works for UAMS. Leave unanswered if unknown.",
+			"required": 0,
+			"conditional_logic": 0,
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"choices": {
+				"0": "No",
+				"1": "Yes"
+			},
+			"allow_null": 1,
+			"default_value": "",
+			"layout": "horizontal",
+			"return_format": "value"
+		},
+		{
+			"key": "field_physician_uams_worker_subtype",
+			"label": "UAMS Worker Subtype",
+			"name": "physician_uams_worker_subtype",
+			"type": "radio",
+			"instructions": "An employee is paid by UAMS. A contingent worker works for UAMS without being its employee.",
+			"required": 0,
+			"conditional_logic": [
+				[
+					{
+						"field": "field_physician_uams_worker_query",
+						"operator": "==",
+						"value": "1"
+					}
+				]
+			],
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"choices": {
+				"employee": "Employee",
+				"contingent_worker": "Contingent Worker"
+			},
+			"allow_null": 1,
+			"other_choice": 0,
+			"default_value": "",
+			"layout": "vertical",
+			"return_format": "value",
+			"save_other_choice": 0
+		},
+		{
+			"key": "field_physician_uams_employee_subtype",
+			"label": "UAMS Employee Subtype",
+			"name": "physician_uams_employee_subtype",
+			"type": "radio",
+			"instructions": "The kind of appointment the employee holds.",
+			"required": 0,
+			"conditional_logic": [
+				[
+					{
+						"field": "field_physician_uams_worker_query",
+						"operator": "==",
+						"value": "1"
+					},
+					{
+						"field": "field_physician_uams_worker_subtype",
+						"operator": "==",
+						"value": "employee"
+					}
+				]
+			],
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"choices": {
+				"regular": "Regular",
+				"temporary": "Temporary",
+				"less_than_annual_appointment": "Less-Than-Annual Appointment"
+			},
+			"allow_null": 1,
+			"other_choice": 0,
+			"default_value": "",
+			"layout": "vertical",
+			"return_format": "value",
+			"save_other_choice": 0
+		},
+		{
 			"key": "field_physician_brand_tab",
 			"label": "<i class=\"dashicons-networking dashicons\"><\/i> Brand",
 			"name": "",
@@ -563,7 +655,7 @@
 			"label": "UAMS Health Talk Podcast Guest Name",
 			"name": "physician_podcast_name",
 			"type": "text",
-			"instructions": "Include a single guest name as listed in the \"Guests\" dropdown of the embedded player on <a href=\"https://uamshealth.com/podcast/\" title=\"UAMS Health Talk Podcast\" target=\"_blank\">https://uamshealth.com/podcast/</a>.",
+			"instructions": "Include a single guest name as listed in the \"Guests\" dropdown of the embedded player on <a href=\"https://uamshealth.com/podcast/\" title=\"UAMS Health Talk Podcast\" target=\"_blank\">https://uamshealth.com/podcast/</a>. To enter several names, put a semicolon between them (\"Last, First; Last, First M.\"). The player uses only the first name, so put the name on the most recent episode first.",
 			"required": 0,
 			"conditional_logic": 0,
 			"wrapper": {
@@ -3335,5 +3427,5 @@
 			"allow_null": 0
 		}
 	],
-	"modified": false
+	"modified": 1798656225
 }

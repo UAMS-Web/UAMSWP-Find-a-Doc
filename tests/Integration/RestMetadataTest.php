@@ -510,5 +510,15 @@ final class RestMetadataTest extends IntegrationTestCase
         update_post_meta($provider, 'physician_title', $specialty);
         update_term_meta($specialty, 'clinical_specialization_title', 'Cardiologist');
         $this->assertSame('<p>Get to know Ada Lovelace, a cardiologist at UAMS Health. In the Q&amp;A below, Ada Lovelace shares what inspired their work in healthcare, their life outside of medicine, and more.</p>', get_resource_meta(['id' => $id])['clinical_resource_spotlight_intro']);
+
+        // Name the featured location, and only while the provider works there.
+        $location = (int) self::factory()->post->create(['post_type' => 'location', 'post_status' => 'publish', 'post_title' => 'Heart Center']);
+        update_post_meta($location, 'location_prepend_the', '1');
+        update_post_meta($location, 'location_gmb_exclude', '0');
+        update_post_meta($location, 'location_gmb_prefix', '1');
+        update_post_meta($id, 'clinical_resource_spotlight_location', $location);
+        $this->assertStringStartsWith('<p>Get to know Ada Lovelace, a cardiologist at UAMS Health.', get_resource_meta(['id' => $id])['clinical_resource_spotlight_intro']);
+        update_post_meta($provider, 'physician_locations', [(string) $location]);
+        $this->assertStringStartsWith('<p>Get to know Ada Lovelace, a cardiologist at the UAMS Health Heart Center.', get_resource_meta(['id' => $id])['clinical_resource_spotlight_intro']);
     }
 }

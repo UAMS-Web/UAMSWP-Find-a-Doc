@@ -57,6 +57,14 @@ final class GbpLocationFieldsTest extends UnitTestCase
         $this->assertSame(array_search('location_gmb_exclude', $names, true) + 1, array_search('location_gmb_exclude_providers', $names, true));
     }
 
+    public function test_the_parent_override_is_offered_only_on_a_child_location(): void
+    {
+        $override = $this->field('location_gmb_override_parent');
+
+        $this->assertSame([[['field' => 'field_location_parent', 'operator' => '==', 'value' => '1']]], $override['conditional_logic']);
+        $this->assertSame('0', $override['default_value'], 'a child follows its parent until someone says otherwise');
+    }
+
     public function test_field_keys_stay_unique(): void
     {
         $keys = array_column($this->fields(), 'key');

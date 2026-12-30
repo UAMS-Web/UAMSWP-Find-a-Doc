@@ -196,11 +196,11 @@ function get_provider_meta($object)
     $data['physician_npi'] = get_field('physician_npi', $postId);
     $data['physician_youtube_link'] = get_field('physician_youtube_link', $postId);
     $data['physician_hidden'] = get_field('physician_hidden', $postId);
-    $podcast_name = get_field('physician_podcast_name', $postId);
+    $podcast_name = uamswp_fad_first_podcast_name(get_field('physician_podcast_name', $postId));
     $data['provider_podcast'] = '<script type="text/javascript" src="https://radiomd.com/widget/easyXDM.js">
 			</script>
 			<script type="text/javascript">
-				radiomd_embedded_filtered_doctor("uams","radiomd-embedded-filtered-doctor",303,1837,"'.esc_js(uamswp_fad_str($podcast_name)).'");
+				radiomd_embedded_filtered_doctor("uams","radiomd-embedded-filtered-doctor",303,1837,"'.esc_js($podcast_name).'");
 			</script>
 			<style type="text/css">
 				#radiomd-embedded-filtered-tag iframe {
