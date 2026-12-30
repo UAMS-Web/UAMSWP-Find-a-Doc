@@ -681,7 +681,7 @@ function uamswp_fad_gbp_lost_every_location(int $post_id, array $items, array $l
     $stored = uamswp_fad_gbp_stored_names($post_id);
 
     foreach ($listings as $listing) {
-        if (! in_array(uamswp_fad_str($listing['listing']['name'] ?? ''), $stored, true)) {
+        if (! in_array(uamswp_fad_str($listing['listing']['name'] ?? null), $stored, true)) {
             continue;
         }
 
