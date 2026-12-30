@@ -280,7 +280,7 @@ if (has_post_thumbnail()) { ?>
         <?php // Begin Jump Links Section
         if ($profile->show_jump_links_section) { ?>
             <nav class="uams-module less-padding navbar navbar-dark navbar-expand-xs jump-links" id="jump-links">
-                <h2>Contents</h2>
+                <h2><?php echo esc_html(uamswp_fad_jump_links_title()); ?></h2>
                 <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#jump-link-nav" aria-controls="jump-link-nav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>

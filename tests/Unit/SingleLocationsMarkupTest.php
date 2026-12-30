@@ -1404,3 +1404,9 @@ test('the structured data keeps a name with quotes and a closing script tag insi
     expect($output)->toContain('"name": "Heart \"Clinic\" \u003C/script\u003E",')
         ->and($schema['name'])->toBe('Heart "Clinic" </script>');
 });
+
+test('the jump links are headed by the saved Jump Links Title, escaped', function (): void {
+    $output = single_location_markup(['location_parking' => 'x', 'location_appointment' => 'y'], ['option' => ['fad_jump_links_title' => 'On <this> page']]);
+
+    expect($output)->toContain('id="jump-links"><h2>On &lt;this&gt; page</h2>');
+});

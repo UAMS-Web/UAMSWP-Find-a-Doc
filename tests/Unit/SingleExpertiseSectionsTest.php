@@ -474,6 +474,7 @@ test("the appointment band links to this area's locations when it has any, and t
 
 test('the jump links list each section that shows, in page order', function (): void {
     $all = ['show_jump_links_section' => true, 'page_title' => 'Eye Care', 'show_podcast_section' => true, 'show_child_aoe_section' => true, 'show_related_resource_section' => true, 'show_conditions_section' => true, 'show_treatments_section' => true, 'show_providers_section' => true, 'show_locations_section' => true, 'show_related_aoe_section' => true, 'show_appointment_section' => true];
+    when('get_field')->justReturn();
 
     expect(expertise_section_squeeze(expertise_section('uamswp_expertise_jump_links', $all)))->toBe(expertise_section_squeeze('<nav class="uams-module less-padding navbar navbar-dark navbar-expand-xs jump-links" id="jump-links">
             <h2>Contents</h2>
@@ -497,6 +498,8 @@ test('the jump links list each section that shows, in page order', function (): 
 });
 
 test('each jump link shows only with its section, and none print when the jump links do not show', function (string $flag, string $anchor): void {
+    when('get_field')->justReturn();
+
     $output = expertise_section('uamswp_expertise_jump_links', ['show_jump_links_section' => true, 'page_title' => 'Eye Care', $flag => true]);
 
     expect(substr_count($output, 'class="nav-item"'))->toBe(1)
@@ -521,4 +524,12 @@ test('the locations section closes every div it opens', function (): void {
 
     expect(substr_count($output, '<div'))->toBe(5)
         ->and(substr_count($output, '</div>'))->toBe(5);
+});
+
+test('the jump links are headed by the saved Jump Links Title, escaped', function (): void {
+    when('get_field')->alias(static fn (string $name, mixed $id = null): mixed => $name === 'fad_jump_links_title' && $id === 'option' ? 'On <this> page' : null);
+
+    $output = expertise_section('uamswp_expertise_jump_links', ['show_jump_links_section' => true, 'page_title' => 'Eye Care', 'show_podcast_section' => true]);
+
+    expect(expertise_section_squeeze($output))->toContain('<h2>On &lt;this&gt; page</h2>');
 });
