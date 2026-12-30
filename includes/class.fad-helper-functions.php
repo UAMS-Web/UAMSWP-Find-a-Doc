@@ -483,6 +483,16 @@ function uamswp_fad_rich_text(mixed $html): string
     return wp_kses(uamswp_fad_str($html), $allowed);
 }
 
+/**
+ * The heading of a page's jump links section: the Jump Links Title setting, or "Contents" when that is blank.
+ */
+function uamswp_fad_jump_links_title(): string
+{
+    $title = trim(uamswp_fad_str(get_field('fad_jump_links_title', 'option')));
+
+    return $title === '' ? 'Contents' : $title;
+}
+
 // The functions split out of this file load with it, so every caller of the original still finds them.
 // The tests include this file before coverage starts, so no test covers these two lines; the loader tests check that both files load.
 // @pest-mutate-ignore: ConcatRemoveLeft,ConcatRemoveRight,ConcatSwitchSides

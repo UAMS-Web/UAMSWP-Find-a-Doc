@@ -757,6 +757,12 @@ test('an ordinary primary location keeps its city for the title', function (): v
     expect($vars['primary_appointment_city_attr'])->toBe('Little Rock');
 });
 
+test('the jump links are headed by the saved Jump Links Title, escaped', function (): void {
+    $output = single_physician_markup(['physician_podcast_name' => 'Pod', 'physician_research_bio' => 'x', 'fad_jump_links_title' => 'On <this> page']);
+
+    expect($output)->toContain('id="jump-links"><h2>On &lt;this&gt; page</h2>');
+});
+
 test('the podcast section sends the player the first of several names', function (string $stored): void {
     $output = single_physician_markup(['physician_podcast_name' => $stored]);
 

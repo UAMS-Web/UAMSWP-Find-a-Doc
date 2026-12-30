@@ -2,7 +2,7 @@ What each settings screen the plugin adds holds. Every one needs an administrato
 
 | Screen | Holds |
 | --- | --- |
-| Find-a-Doc Settings | General settings, including the Google Maps key. |
+| Find-a-Doc Settings | General settings, including the Google Maps key and Jump Links Title, the heading of the list of jump links on provider, location, condition, treatment and area of expertise pages ("Contents" when blank). |
 | Clinical Providers | Provider labels, the archive page and the main appointment line. |
 | Clinical Locations | Location labels, the archive page, and the alert, after-hours, telemedicine and prescription text. |
 | Clinical Areas of Expertise | Labels and the archive page. |

@@ -774,3 +774,9 @@ test('markup in the title and a call to action prints as text, and a script in t
         ->toContain('<p>Body.</p>')
         ->not->toContain('<script>x()');
 });
+
+test('the jump links are headed by the saved Jump Links Title, escaped', function (): void {
+    $output = single_condition_markup(single_condition_everything(), ['found' => single_condition_found(), 'option' => ['fad_jump_links_title' => 'On <this> page']]);
+
+    expect($output)->toContain('id="jump-links"><h2>On &lt;this&gt; page</h2>');
+});
