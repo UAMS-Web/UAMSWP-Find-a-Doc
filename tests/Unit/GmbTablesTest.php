@@ -1056,3 +1056,35 @@ test('a location with no street, city, state, zip or phone leaves those columns 
 
     expect([$row[2], $row[7], $row[8], $row[10], $row[13]])->toBe(['', '', '', '', '']);
 });
+
+test('a child location follows its parent unless it overrides the exclusion', function (mixed $override, mixed $child_answer, mixed $parent_answer, bool $excluded): void {
+    $parent = gmb_next_id();
+    $child = gmb_next_id();
+    gmb_world(['posts' => [$parent => ['slug' => 'main', 'title' => 'Main'], $child => ['slug' => 'wing', 'title' => 'Wing']], 'fields' => [
+        'location_parent|'.$child => 1,
+        'location_parent_id|'.$child => $parent,
+        'location_gmb_override_parent|'.$child => $override,
+        'location_gmb_exclude|'.$child => $child_answer,
+        'location_gmb_exclude|'.$parent => $parent_answer,
+        'location_hours_group' => ['location_telemed_query' => 0],
+    ]]);
+
+    expect(gmb_build('uamswp_fad_gmb_location_table', [$child])['body'])->toHaveCount($excluded ? 0 : 1);
+})->with([
+    'no override, the child says Yes and the parent No' => ['0', '1', '0', false],
+    'no override, the child says No and the parent Yes' => ['0', '0', '1', true],
+    'never saved override follows the parent' => [null, '1', '0', false],
+    'override, the child says Yes and the parent No' => ['1', '1', '0', true],
+    'override, the child says No and the parent Yes' => ['1', '0', '1', false],
+]);
+
+test('an override left on a location with no parent changes nothing', function (): void {
+    $id = gmb_next_id();
+    gmb_world(['posts' => [$id => ['slug' => 'main', 'title' => 'Main']], 'fields' => [
+        'location_gmb_override_parent|'.$id => '1',
+        'location_gmb_exclude|'.$id => '1',
+        'location_hours_group' => ['location_telemed_query' => 0],
+    ]]);
+
+    expect(gmb_build('uamswp_fad_gmb_location_table', [$id])['body'])->toBe([]);
+});

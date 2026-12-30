@@ -258,6 +258,7 @@ test('clinical resource metadata exports a spotlight only for a published provid
     $this->fields[101] = [
         'clinical_resource_type' => ['value' => $type, 'label' => 'Label'],
         'clinical_resource_spotlight_provider' => $provider,
+        'clinical_resource_spotlight_location' => '601',
         'clinical_resource_spotlight_image_wide' => 77,
         'clinical_resource_spotlight_phone' => '501-555-0100',
         'clinical_resource_spotlight_qa' => [
@@ -271,7 +272,7 @@ test('clinical resource metadata exports a spotlight only for a published provid
     // Only the selected provider has the status under test; any other ID reads as published.
     when('get_post_status')->alias(fn (int $id): string|false => $id === 501 ? $status : 'publish');
     when('get_post_field')->alias(fn (string $field, int $id): string => $field.'-'.$id);
-    when('uamswp_spotlight_default_intro')->alias(fn (int $id): string => 'Introduction for '.$id);
+    when('uamswp_spotlight_default_intro')->alias(fn (int $id, int $location): string => 'Introduction for '.$id.' at '.$location);
 
     // Compare every spotlight key, or require that none is exported.
     $data = get_resource_meta(['id' => 101]);
@@ -283,7 +284,7 @@ test('clinical resource metadata exports a spotlight only for a published provid
             'title' => 'Ann Lee',
             'slug' => 'post_name-501',
         ],
-        'clinical_resource_spotlight_intro' => 'Introduction for 501',
+        'clinical_resource_spotlight_intro' => 'Introduction for 501 at 601',
         'clinical_resource_spotlight_image_wide' => 77,
         'clinical_resource_spotlight_phone' => '501-555-0100',
         'clinical_resource_spotlight_qa' => [

@@ -1,6 +1,6 @@
 A Doc Profile Editor can change only the providers and locations they wrote, unless an editor group gives them more. This guide puts an editor in charge of a set of profiles, either a whole service line or a hand-picked set.
 
-Creating and assigning groups needs an administrator account.
+Creating a group, choosing its editors and applying the service line mapping need an administrator account. A Doc Profile Admin can attach an existing group to a provider or location.
 
 ## Steps
 

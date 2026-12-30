@@ -717,6 +717,41 @@
 			"ui": 1
 		},
 		{
+			"key": "field_clinical_resource_spotlight_location",
+			"label": "Location to Feature",
+			"name": "clinical_resource_spotlight_location",
+			"type": "post_object",
+			"instructions": "Optional. Names one of the featured provider's locations in the introduction, in place of \"UAMS Health\" (e.g., \"a cardiologist at the UAMS Health Heart Center\").<\/p><p class='description' style='margin-top: 0.5em;'>Only locations listed on the featured provider's profile can be selected. Leave it blank to keep \"at UAMS Health.\"<\/p><p class='description' style='margin-top: 0.5em;'>If the provider is later removed from the location, the introduction goes back to \"at UAMS Health.\"",
+			"required": 0,
+			"conditional_logic": [
+				[
+					{
+						"field": "field_clinical_resource_type",
+						"operator": "==",
+						"value": "provider_spotlight"
+					}
+				]
+			],
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"post_type": [
+				"location"
+			],
+			"taxonomy": "",
+			"allow_null": 1,
+			"multiple": 0,
+			"return_format": "id",
+			"acfe_bidirectional": {
+				"acfe_bidirectional_enabled": "0"
+			},
+			"acfe_validate": "",
+			"acfe_update": "",
+			"ui": 1
+		},
+		{
 			"key": "field_clinical_resource_spotlight_qa",
 			"label": "Questions & Answers",
 			"name": "clinical_resource_spotlight_qa",

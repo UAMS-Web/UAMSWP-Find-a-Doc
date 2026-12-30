@@ -126,6 +126,44 @@ test('the featured provider query is limited to published providers', function (
     expect(uamswp_spotlight_provider_query(['s' => 'a', 'post_status' => 'any'], [], 5))->toBe(['s' => 'a', 'post_status' => 'publish']);
 });
 
+test('the featured location query is limited to the published locations of the provider in the form, or else the stored one', function (array $post, array $expected): void {
+    uamswp_test_acf_functions();
+    $_POST = $post;
+    when('wp_unslash')->returnArg();
+    when('sanitize_text_field')->returnArg();
+    when('absint')->alias(static fn (mixed $value): int => abs((int) $value));
+    spot_fields([
+        'clinical_resource_spotlight_provider|42' => 7,
+        'physician_locations|7' => ['10', '20'],
+        'physician_locations|8' => ['30'],
+        'physician_locations|9' => '',
+    ]);
+
+    expect(uamswp_spotlight_location_query(['s' => 'a', 'post_status' => 'any'], [], 42))->toBe(['s' => 'a', 'post_status' => 'publish', 'post__in' => $expected]);
+})->with([
+    'the stored provider' => [[], [10, 20]],
+    'the provider in the form' => [['uamswp_spotlight_provider' => '8'], [30]],
+    'no provider in the form' => [['uamswp_spotlight_provider' => '0'], [0]],
+    'a provider with no locations' => [['uamswp_spotlight_provider' => '9'], [0]],
+]);
+
+test('the spotlight editor script loads after ACF on clinical resources only', function (string|false $type, array $expected): void {
+    uamswp_test_acf_functions();
+    $scripts = new ArrayObject;
+    when('get_post_type')->justReturn($type);
+    when('wp_enqueue_script')->alias(static function (mixed ...$args) use ($scripts): void {
+        $scripts->append($args);
+    });
+
+    uamswp_spotlight_editor_script();
+
+    expect($scripts->getArrayCopy())->toBe($expected);
+})->with([
+    'a clinical resource' => ['clinical-resource', [['uamswp-acf-spotlight', UAMS_FAD_ROOT_URL.'admin/js/acf-spotlight.js', ['acf-input'], null, true]]],
+    'a provider' => ['provider', []],
+    'no post' => [false, []],
+]);
+
 test('the required-field validation leaves a failure from an earlier filter alone', function (string $function): void {
     uamswp_test_acf_functions();
     $_POST = ['acf' => ['field_clinical_resource_type' => 'faq']];
