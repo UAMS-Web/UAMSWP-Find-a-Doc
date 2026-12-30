@@ -208,6 +208,57 @@ final class GbpRunPostTest extends UnitTestCase
         $this->assertCount(1, $this->callsOf('finish_run'));
     }
 
+    /**
+     * A provider with no item, whose one stored listing is in the given account.
+     */
+    private function wireWithoutItems(string $account, mixed $locations = []): void
+    {
+        $this->wire([]);
+        when('get_field')->alias(fn (string $name, mixed $id = null): mixed => $name === 'physician_locations' && $id === 7 ? $locations : null);
+        when('get_post_meta')->alias(fn (int $id, string $key, bool $single) => match ($key) {
+            UAMSWP_FAD_GBP_LISTING_MAP_META => [55 => ['id' => 'locations/1', 'orphaned_since' => null]],
+            default => '',
+        });
+        when('uamswp_fad_gbp_index')->justReturn([
+            ['account' => 'accounts/unknown', 'listing' => ['name' => 'locations/9']],
+            ['account' => $account, 'listing' => ['name' => 'locations/1']],
+        ]);
+    }
+
+    public function test_orphans_are_marked_when_the_last_location_is_removed(): void
+    {
+        // The provider account of the live silo.
+        $this->wireWithoutItems('accounts/112667655000425532878');
+
+        uamswp_fad_gbp_run_post(7);
+
+        $this->assertSame([[7, []]], $this->callsOf('mark_orphans'));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: mixed}>
+     */
+    public static function providersNotToMark(): array
+    {
+        return [
+            'listing in a dry-run silo' => ['accounts/114902564947343534669', []],
+            'listing in an off silo' => ['accounts/109394488038091564790', []],
+            'listing in no known silo' => ['accounts/unknown', []],
+            'locations still named, with no item' => ['accounts/112667655000425532878', [55]],
+        ];
+    }
+
+    #[DataProvider('providersNotToMark')]
+    public function test_orphans_are_not_marked_for_a_provider_without_items(string $account, mixed $locations): void
+    {
+        $this->wireWithoutItems($account, $locations);
+
+        uamswp_fad_gbp_run_post(7);
+
+        $this->assertSame([], $this->callsOf('mark_orphans'));
+        $this->assertCount(1, $this->callsOf('finish_run'));
+    }
+
     public function test_an_unchanged_post_makes_no_google_call_and_writes_nothing(): void
     {
         $items = [self::item('dr-example_main-clinic', 'uams')];
