@@ -35,6 +35,8 @@ The queue runs a sync a couple of minutes after a profile is saved. To sync now,
 
    It reports every orphaned listing and how many days it has left; without `--dry-run`, due listings in a Live silo are closed. `--post`, `--all` and `--silo` do not apply to it.
 
+A profile that is excluded, a resident, or a provider with no published location gets no line saying why it was not synced.
+
 The command does not use the change check the queue relies on, so it always compares each listing with Google, even when the profile has not changed since its last sync.
 
 ## Two more commands
