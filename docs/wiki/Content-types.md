@@ -58,7 +58,7 @@ Every post type and taxonomy the plugin registers. All of them are public unless
 
 The two *Google Business Profile Categories* taxonomies supply the categories the [Business Profile sync](Business-Profile-sync.md) writes.
 
-For a child location, the sync reads whether to leave it out from the parent location, not from the child.
+A child location follows its parent on whether the sync leaves it out, unless *Override Parent Google Business Profile Exclusion?* is on for the child.
 
 ### Mobile units
 

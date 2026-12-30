@@ -84,7 +84,7 @@ An answer of Not applicable is not sent. Provider listings get no attributes.
 
 Google refuses a whole attribute update that names one the listing's category does not take, so the sync reads the attributes the listing accepts and sends only those. An attribute left out is named on the entry as *Not taken by this listing*, and the others are still sent.
 
-**Child locations.** A child location's listing takes these from its parent: the description, the three accessibility and restroom answers, the appointment answer, the answer to the `UAMS Health - ` prefix question and the location exclusion. The address, map position and images come from the parent too, unless the child overrides them. Its store code and website address include the parent's slug.
+**Child locations.** A child location's listing takes these from its parent: the description, the three accessibility and restroom answers, the appointment answer, the answer to the `UAMS Health - ` prefix question and, unless the child overrides it, the location exclusion. The address, map position and images come from the parent too, unless the child overrides them. Its store code and website address include the parent's slug.
 
 **Never written:** hours, posts, questions and answers, additional phone numbers and the opening date. Labels are written only when a listing is closed (see below).
 
@@ -101,10 +101,10 @@ Google refuses a whole attribute update that names one the listing's category do
 | Field | Where | Effect |
 | --- | --- | --- |
 | *Should this provider be excluded from any bulk imports and updates in Google Business Profiles?* | provider | Yes: none of the provider's listings is created or updated. |
-| *Should this location be excluded from any bulk imports and updates in Google Business Profiles?* | location | Yes: the location's own listing is left alone. A child location's own answer is not read: the parent's applies to it. |
+| *Should this location be excluded from any bulk imports and updates in Google Business Profiles?* | location | Yes: the location's own listing is left alone. A child location's own answer is read only when it overrides its parent's. |
 | *Should providers at this location be excluded from any bulk imports and updates in Google Business Profiles?* | location | Yes: no provider listing at this location is created or updated. |
 
-Each defaults to No. Residents (a provider whose trainee type is Resident), and providers with no published location, are also left out.
+Each defaults to No. A child location follows its parent on the location exclusion, Yes or No, and its own answer is not read. Turning on *Override Parent Google Business Profile Exclusion?* on the child makes the child's own answer decide instead. Residents (a provider whose trainee type is Resident), and providers with no published location, are also left out.
 
 ## Daily create budget
 

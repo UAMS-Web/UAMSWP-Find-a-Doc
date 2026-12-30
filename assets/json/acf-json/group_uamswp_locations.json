@@ -5179,6 +5179,36 @@
 			"acfe_settings": ""
 		},
 		{
+			"key": "field_location_gmb_override_parent",
+			"label": "Override Parent Google Business Profile Exclusion?",
+			"name": "location_gmb_override_parent",
+			"type": "button_group",
+			"instructions": "A child location follows its parent location on whether it is excluded from bulk imports and updates in Google Business Profiles. Select Yes to answer for this location instead.",
+			"required": 1,
+			"conditional_logic": [
+				[
+					{
+						"field": "field_location_parent",
+						"operator": "==",
+						"value": "1"
+					}
+				]
+			],
+			"wrapper": {
+				"width": "",
+				"class": "",
+				"id": ""
+			},
+			"choices": {
+				"0": "No",
+				"1": "Yes"
+			},
+			"allow_null": 1,
+			"default_value": "0",
+			"layout": "horizontal",
+			"return_format": "value"
+		},
+		{
 			"key": "field_location_gmb_exclude",
 			"label": "Should this location be excluded from any bulk imports and updates in Google Business Profiles?",
 			"name": "location_gmb_exclude",
@@ -6220,5 +6250,5 @@
 			"endpoint": 1
 		}
 	],
-	"modified": false
+	"modified": 1798656786
 }
