@@ -91,4 +91,4 @@ $profile->academic_admin_title = get_field('physician_academic_admin_title');
 $profile->research_bio = get_field('physician_research_bio');
 $profile->research_interests = get_field('physician_research_interests');
 $profile->research_profiles_link = get_field('physician_research_profiles_link');
-$profile->podcast_name = get_field('physician_podcast_name');
+$profile->podcast_name = uamswp_fad_first_podcast_name(get_field('physician_podcast_name'));
